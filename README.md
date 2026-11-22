@@ -6,7 +6,7 @@ Stack: Next.js 16 (App Router, Server Actions), Supabase (Postgres, RLS, Google 
 
 ## Set up
 
-1. **Supabase**: create a project in the Sydney region. In the SQL editor run `supabase/migrations/0001_schema.sql`, then `0002_rls.sql`.
+1. **Supabase**: create a project in the Sydney region. In the SQL editor run `supabase/migrations/0001_schema.sql`, then `0002_rls.sql`, then `0003_function_privileges.sql`.
 2. **Google sign-in**: Google Cloud > OAuth client (web). Redirect URI: the Supabase callback URL shown under Authentication > Providers > Google. Enable the provider in Supabase with the client ID and secret. Add `https://YOUR-SITE/auth/callback` (and `http://localhost:3000/auth/callback`) to Authentication > URL Configuration > Redirect URLs.
 3. **Env**: copy `.env.example` to `.env.local` and fill in the three values. Set the same in Vercel.
 4. **First admin**: sign in once with your rawtravel.com account, then in the SQL editor:
