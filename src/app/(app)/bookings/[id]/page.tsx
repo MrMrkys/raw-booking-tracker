@@ -1,0 +1,248 @@
+import { notFound } from 'next/navigation'
+import { BookingFields } from '@/components/BookingFields'
+import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, MANILA_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
+import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
+import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
+import { outstandingItems } from '@/lib/outstanding'
+import { requireUser } from '@/lib/session'
+import type { Booking } from '@/lib/types'
+import * as A from '../actions'
+
+type Note = { id: string; category: keyof typeof NOTE_CATEGORY; body: string; author_id: string | null; created_at: string }
+type Log = { id: string; kind: 'ops' | 'manila'; entry_date: string; type: keyof typeof MANILA_TYPE | null; body: string; author_id: string | null; created_at: string }
+type Hist = { id: number; table_name: string; action: string; field: string | null; old_value: string | null; new_value: string | null; changed_by: string | null; changed_at: string }
+
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string }> }) {
+  const { id } = await params
+  const { error, saved } = await searchParams
+  const { sb, me, perms } = await requireUser()
+  const [{ data }, { routes, users }, notes, logs, hist] = await Promise.all([
+    sb.from('bookings').select(BOOKING_SELECT).eq('id', id).maybeSingle<Booking>(),
+    fetchRefs(sb),
+    sb.from('notes').select('*').eq('booking_id', id).order('created_at', { ascending: false }),
+    sb.from('log_entries').select('*').eq('booking_id', id).order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
+    sb.from('change_history').select('*').eq('booking_id', id).order('changed_at', { ascending: false }).limit(100),
+  ])
+  if (!data) notFound()
+  const b = { ...data, travellers: [...data.travellers].sort((a, z) => a.position - z.position) }
+  const today = todayISO()
+  const who = (uid: string | null) => users.find((u) => u.id === uid)?.display_name ?? 'Unknown'
+  const open = outstandingItems(b, today)
+  const canWrite = perms.has('bookings.write')
+  const route = routes.find((r) => r.id === b.route_id)?.name
+  const noteRows = (notes.data ?? []) as Note[]
+  const logRows = (logs.data ?? []) as Log[]
+  const opsLog = logRows.filter((l) => l.kind === 'ops')
+  const manilaLog = logRows.filter((l) => l.kind === 'manila')
+  const timeline = [
+    ...noteRows.map((n) => ({ at: n.created_at, label: NOTE_CATEGORY[n.category], body: n.body, by: n.author_id })),
+    ...logRows.map((l) => ({ at: l.created_at, label: l.kind === 'ops' ? 'Ops log' : 'Manila log', body: l.body, by: l.author_id })),
+  ].sort((a, z) => z.at.localeCompare(a.at))
+  const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
+
+  return (
+    <div className="max-w-5xl grid gap-6">
+      <header>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
+          <span className="chip">{STATUS_LABEL[b.status]}</span>
+          {b.may_contact === 'no' && <span className="chip chip-bad">Do not contact</span>}
+        </div>
+        <p className="text-muted mt-1">
+          <span className="font-mono">{b.vt_ref ?? 'Awaiting VT reference'}</span>
+          {b.extra_vt_refs.length > 0 && <span className="font-mono"> + {b.extra_vt_refs.join(', ')}</span>} · {route} · {fmtDate(b.trip_start_date)}{b.trip_code && ` · ${b.trip_code}`}
+        </p>
+        {error && <p role="alert" className="chip chip-bad mt-3 !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
+        {saved && <p role="status" className="chip chip-ok mt-3 !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
+      </header>
+
+      <section className="card p-4" aria-label="Trail">
+        <ol className="grid grid-cols-2 md:grid-cols-6 gap-3">
+          {MILESTONES.map((m) => {
+            const v = b[m.key as keyof Booking] as string | null
+            return <li key={m.key}><p className="text-xs text-muted">{m.label}</p><p className={v ? 'font-medium' : 'text-muted'}>{v ? fmtDate(v) : 'Not yet'}</p></li>
+          })}
+        </ol>
+        {open.length > 0 && (
+          <p className="mt-4 text-sm"><span className="text-muted">Outstanding: </span>
+            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? 'chip-warn' : ''}`}>{o.label}</span>)}</p>
+        )}
+      </section>
+
+      <section className="card p-4" aria-label="Checklist">
+        <h2 className="font-semibold mb-3">Checklist</h2>
+        <div className="grid gap-3">
+          {CHECKLIST.map((c) => {
+            const row = b.checklist_items.find((i) => i.item === c.key)
+            return (
+              <form key={c.key} action={A.setChecklist.bind(null, id, c.key)} className="grid md:grid-cols-[160px_160px_1fr_auto] gap-2 items-center">
+                <span className="font-medium">{c.label}</span>
+                <select name="status" defaultValue={row?.status ?? 'not_done'} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
+                  {Object.entries(CHECKLIST_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <input name="note" defaultValue={row?.note ?? ''} aria-label={`${c.label} note`} placeholder="Note" className="input" disabled={!canWrite} />
+                {canWrite && <button className="btn">Save</button>}
+              </form>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="card p-4" aria-label="Travellers">
+        <h2 className="font-semibold mb-3">Travellers</h2>
+        <div className="grid gap-4">
+          {b.travellers.map((t) => (
+            <form key={t.id} action={A.updateTraveller.bind(null, id, t.id)} className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+              <div><label className="label">First name</label><input name="first_name" defaultValue={t.first_name} className="input" /></div>
+              <div><label className="label">Surname</label><input name="surname" defaultValue={t.surname} className="input" /></div>
+              <div><label className="label">Room</label>
+                <select name="room_type" defaultValue={t.room_type ?? ''} className="input"><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <div><label className="label">Dietary and medical</label><input name="dietary_medical" defaultValue={t.dietary_medical ?? ''} className="input" /></div>
+              <div><label className="label">Bike height</label><input name="bike_height" defaultValue={t.bike_height ?? ''} className="input" /></div>
+              {canWrite && (
+                <div className="flex gap-2">
+                  <button className="btn">Save</button>
+                  {b.travellers.length > 1 && <button formAction={A.removeTraveller.bind(null, id, t.id)} formNoValidate className="btn btn-danger">Remove</button>}
+                </div>
+              )}
+            </form>
+          ))}
+        </div>
+        {canWrite && (
+          <form action={A.addTraveller.bind(null, id)} className="mt-4 pt-4 border-t border-line grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+            <div><label className="label">First name</label><input name="first_name" required className="input" /></div>
+            <div><label className="label">Surname</label><input name="surname" required className="input" /></div>
+            <div><label className="label">Room</label><select name="room_type" className="input"><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><label className="label">Dietary and medical</label><input name="dietary_medical" className="input" /></div>
+            <div><label className="label">Bike height</label><input name="bike_height" className="input" /></div>
+            <div><button className="btn">Add traveller</button></div>
+          </form>
+        )}
+      </section>
+
+      <section className="card p-4" aria-label="Details">
+        <h2 className="font-semibold mb-3">Booking details</h2>
+        <form action={A.updateBooking.bind(null, id)} className="grid gap-4">
+          <input type="hidden" name="expected" value={b.updated_at} />
+          <fieldset disabled={!canWrite} className="contents"><BookingFields b={b} routes={routes} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} /></fieldset>
+          {canWrite && <div><button className="btn btn-primary">Save changes</button></div>}
+        </form>
+      </section>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        <section className="card p-4" aria-label="Ops log">
+          <h2 className="font-semibold">Ops log</h2>
+          <p className="text-muted text-xs">Owner: {b.ops_owner_id ? who(b.ops_owner_id) : 'not assigned'}</p>
+          {canWrite && (
+            <form action={A.addLog.bind(null, id, 'ops')} className="mt-3 grid gap-2">
+              <input type="date" name="entry_date" defaultValue={today} aria-label="Date" className="input" />
+              <textarea name="body" rows={2} required aria-label="Ops log entry" placeholder="What happened" className="input" />
+              <div><button className="btn">Add entry</button></div>
+            </form>
+          )}
+          <LogList rows={opsLog} who={who} />
+        </section>
+
+        <section className="card p-4" aria-label="Manila">
+          <h2 className="font-semibold">Manila team</h2>
+          <p className="text-muted text-xs">{CONTACT_LABEL[b.may_contact]}{b.manila_followup && ` · Follow-up: ${b.manila_followup}`}</p>
+          {canWrite && (
+            <form action={A.addLog.bind(null, id, 'manila')} className="mt-3 grid gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="date" name="entry_date" defaultValue={today} aria-label="Date" className="input" />
+                <select name="type" aria-label="Type" className="input">{Object.entries(MANILA_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              </div>
+              <textarea name="body" rows={2} required aria-label="Contact log entry" placeholder="Contact made" className="input" />
+              <div><button className="btn">Add contact</button></div>
+            </form>
+          )}
+          <LogList rows={manilaLog} who={who} />
+          <h3 className="font-medium mt-4">Add-ons</h3>
+          <ul className="mt-2 grid gap-1">
+            {b.addons.map((a) => (
+              <li key={a.id} className="flex items-center gap-2">
+                <span>{a.name}</span><span className={`chip ${a.state === 'confirmed' ? 'chip-ok' : 'chip-warn'}`}>{a.state === 'confirmed' ? `Confirmed ${fmtDate(a.confirmed_on)}` : 'Requested'}</span>
+                {canWrite && a.state === 'requested' && <form action={A.confirmAddon.bind(null, id, a.id)}><button className="btn !min-h-7 !px-2">Confirm</button></form>}
+              </li>
+            ))}
+            {!b.addons.length && <li className="text-muted">None</li>}
+          </ul>
+          {canWrite && (
+            <form action={A.addAddon.bind(null, id)} className="mt-3 flex gap-2">
+              <input name="name" required aria-label="Add-on name" placeholder="Add-on requested" className="input" />
+              <button className="btn">Add</button>
+            </form>
+          )}
+        </section>
+      </div>
+
+      <section className="card p-4" aria-label="Notes">
+        <h2 className="font-semibold">Notes and activity</h2>
+        {canWrite && (
+          <form action={A.addNote.bind(null, id)} className="mt-3 grid md:grid-cols-[160px_1fr_auto] gap-2 items-start">
+            <select name="category" aria-label="Category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <textarea name="body" rows={2} required aria-label="Note" placeholder="Add a note" className="input" />
+            <button className="btn">Add note</button>
+          </form>
+        )}
+        <ul className="mt-4 grid gap-3">
+          {timeline.map((t, i) => (
+            <li key={i} className="border-l-2 border-line pl-3">
+              <p className="text-xs text-muted">{t.label} · {who(t.by)} · {fmtDateTime(t.at)}</p>
+              <p className="whitespace-pre-wrap">{t.body}</p>
+            </li>
+          ))}
+          {!timeline.length && <li className="text-muted">No notes yet.</li>}
+        </ul>
+        {Object.keys(b.legacy).length > 0 && (
+          <details className="mt-4"><summary className="cursor-pointer text-muted">Imported values with no field yet</summary>
+            <dl className="mt-2 grid gap-1">{Object.entries(b.legacy).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
+          </details>
+        )}
+      </section>
+
+      <section className="card p-4" aria-label="Change history">
+        <details>
+          <summary className="cursor-pointer font-semibold">Change history ({histRows.length})</summary>
+          <ul className="mt-3 grid gap-1 text-sm">
+            {histRows.map((h) => (
+              <li key={h.id}><span className="text-muted">{fmtDateTime(h.changed_at)} · {who(h.changed_by)} · </span>
+                {h.table_name} {h.action.toLowerCase()}{h.field && <>: <b>{h.field}</b> {h.old_value ?? 'empty'} → {h.new_value ?? 'empty'}</>}</li>
+            ))}
+          </ul>
+        </details>
+      </section>
+
+      {canWrite && (
+        <section className="card p-4 flex flex-wrap gap-4 items-end" aria-label="Status">
+          {b.status === 'cancelled' ? (
+            <form action={A.setStatus.bind(null, id, 'active')}><button className="btn">Restore booking</button></form>
+          ) : (
+            <form action={A.setStatus.bind(null, id, 'cancelled')} className="flex gap-2 items-end">
+              <div><label className="label" htmlFor="reason">Reason for cancelling</label><input id="reason" name="reason" required className="input" /></div>
+              <button className="btn btn-danger">Cancel booking</button>
+            </form>
+          )}
+          {b.status === 'active' && <form action={A.setStatus.bind(null, id, 'completed')}><button className="btn">Mark completed</button></form>}
+          {perms.has('admin.delete') && (
+            <form action={A.deleteBooking.bind(null, id)} className="ml-auto"><button className="btn btn-danger">Delete permanently (admin)</button></form>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function LogList({ rows, who }: { rows: Log[]; who: (id: string | null) => string }) {
+  return (
+    <ul className="mt-3 grid gap-2">
+      {rows.map((l) => (
+        <li key={l.id} className="border-l-2 border-line pl-3">
+          <p className="text-xs text-muted">{fmtDate(l.entry_date)} · {who(l.author_id)}{l.type && ` · ${MANILA_TYPE[l.type]}`}</p>
+          <p className="whitespace-pre-wrap">{l.body}</p>
+        </li>
+      ))}
+      {!rows.length && <li className="text-muted">No entries.</li>}
+    </ul>
+  )
+}

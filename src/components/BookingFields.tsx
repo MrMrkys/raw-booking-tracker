@@ -1,0 +1,74 @@
+import { CONTACT_LABEL, MILESTONES, OTHER_DATES } from '@/lib/domain'
+import type { Booking, StaffUser } from '@/lib/types'
+
+type Props = { b?: Partial<Booking>; routes: { id: string; name: string; active?: boolean }[]; users: StaffUser[]; meId: string; canOverride: boolean }
+
+export function Field({ label, name, children, wide }: { label: string; name: string; children: React.ReactNode; wide?: boolean }) {
+  return <div className={wide ? 'col-span-2 md:col-span-3' : ''}><label className="label" htmlFor={name}>{label}</label>{children}</div>
+}
+const txt = (name: string, v: unknown, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
+  <input id={name} name={name} defaultValue={(v as string) ?? ''} className="input" {...extra} />
+
+/** All booking fields except travellers. Used by both New booking and Edit. */
+export function BookingFields({ b = {}, routes, users, meId, canOverride }: Props) {
+  const staff = users.filter((u) => u.active && u.role)
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <Field label="Route" name="route_id">
+        <select id="route_id" name="route_id" required defaultValue={b.route_id ?? ''} className="input">
+          <option value="" disabled>Choose a route</option>
+          {routes.filter((r) => r.active !== false || r.id === b.route_id).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </Field>
+      <Field label="VT reference (leave blank until it exists in Vuetrip)" name="vt_ref">{txt('vt_ref', b.vt_ref)}</Field>
+      <Field label="Other VT references (comma separated)" name="extra_vt_refs">{txt('extra_vt_refs', b.extra_vt_refs?.join(', '))}</Field>
+      <Field label="Trip code" name="trip_code">{txt('trip_code', b.trip_code)}</Field>
+      <Field label="Trip start date" name="trip_start_date">{txt('trip_start_date', b.trip_start_date, { type: 'date', required: true })}</Field>
+      <Field label="Travel agent" name="travel_agent_name">{txt('travel_agent_name', b.travel_agent_name)}</Field>
+      <Field label="Trip description" name="trip_description" wide>{txt('trip_description', b.trip_description)}</Field>
+      <Field label="Sales agent" name="sales_agent_id">
+        <select id="sales_agent_id" name="sales_agent_id" required defaultValue={b.sales_agent_id ?? meId} className="input">
+          {staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
+        </select>
+      </Field>
+      <Field label="Ops owner" name="ops_owner_id">
+        <select id="ops_owner_id" name="ops_owner_id" defaultValue={b.ops_owner_id ?? ''} className="input">
+          <option value="">Not assigned</option>
+          {staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
+        </select>
+      </Field>
+      <Field label="Manila: may we contact the client?" name="may_contact">
+        <select id="may_contact" name="may_contact" defaultValue={b.may_contact ?? 'unrecorded'} className="input">
+          {Object.entries(CONTACT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </Field>
+
+      <h3 className="col-span-2 md:col-span-3 font-semibold mt-2">Dates</h3>
+      {[...MILESTONES, ...OTHER_DATES].map((d) => <Field key={d.key} label={d.label} name={d.key}>{txt(d.key, b[d.key as keyof Booking], { type: 'date' })}</Field>)}
+      <Field label="Date entered in group trip" name="date_entered_in_group">{txt('date_entered_in_group', b.date_entered_in_group, { type: 'date' })}</Field>
+
+      <h3 className="col-span-2 md:col-span-3 font-semibold mt-2">Price and margin (AUD)</h3>
+      <Field label="Sale price per person" name="price_pp">{txt('price_pp', b.price_pp, { inputMode: 'decimal' })}</Field>
+      <Field label="Discount per person" name="discount_pp">{txt('discount_pp', b.discount_pp, { inputMode: 'decimal' })}</Field>
+      <Field label="Net price per person" name="net">
+        <input id="net" disabled value={b.net_price_pp ?? ''} className="input" aria-describedby="net-help" />
+        <p id="net-help" className="text-xs text-muted mt-1">Calculated: price minus discount.</p>
+      </Field>
+      <Field label="Margin at sell, before discount (%)" name="margin_before_dis">{txt('margin_before_dis', b.margin_before_dis, { inputMode: 'decimal' })}</Field>
+      <Field label="Margin at sell, after discount (%)" name="margin_after_dis">{txt('margin_after_dis', b.margin_after_dis, { inputMode: 'decimal' })}</Field>
+      <Field label="Margin at confirmation (%)" name="margin_at_confirmation">{txt('margin_at_confirmation', b.margin_at_confirmation, { inputMode: 'decimal' })}</Field>
+      <Field label="Margin at booked (%)" name="margin_at_booked">{txt('margin_at_booked', b.margin_at_booked, { inputMode: 'decimal' })}</Field>
+
+      <h3 className="col-span-2 md:col-span-3 font-semibold mt-2">Other</h3>
+      <Field label="Same hotels as (VT reference or booking)" name="same_hotels_as">{txt('same_hotels_as', b.same_hotels_as)}</Field>
+      <Field label="Manila follow-up (clear when done)" name="manila_followup" wide>
+        <textarea id="manila_followup" name="manila_followup" defaultValue={b.manila_followup ?? ''} rows={2} className="input" />
+      </Field>
+      <Field label="Special requests" name="special_requests" wide><textarea id="special_requests" name="special_requests" defaultValue={b.special_requests ?? ''} rows={2} className="input" /></Field>
+      <Field label="Client expectations" name="client_expectations" wide><textarea id="client_expectations" name="client_expectations" defaultValue={b.client_expectations ?? ''} rows={2} className="input" /></Field>
+      {canOverride && (
+        <Field label="Admin only: reason to save dates that break the date rules" name="override_reason" wide>{txt('override_reason', '')}</Field>
+      )}
+    </div>
+  )
+}

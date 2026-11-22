@@ -1,0 +1,25 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Booking, StaffUser } from './types'
+
+export const BOOKING_SELECT = '*, travellers(*), checklist_items(item,status,note,updated_at,updated_by), addons(*)'
+
+/** PostgREST returns at most 1,000 rows per request, so page until the list is complete. */
+export async function fetchBookings(sb: SupabaseClient): Promise<Booking[]> {
+  const out: Booking[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('bookings').select(BOOKING_SELECT).order('id').range(from, from + 999)
+    if (error) throw new Error(error.message)
+    out.push(...((data ?? []) as Booking[]))
+    if (!data || data.length < 1000) break
+  }
+  for (const b of out) b.travellers.sort((a, z) => a.position - z.position)
+  return out
+}
+
+export async function fetchRefs(sb: SupabaseClient) {
+  const [routes, users] = await Promise.all([
+    sb.from('routes').select('id,name,code_prefix,active').order('name'),
+    sb.from('app_users').select('id,email,display_name,initials,role,active').order('display_name'),
+  ])
+  return { routes: (routes.data ?? []) as { id: string; name: string; code_prefix: string | null; active: boolean }[], users: (users.data ?? []) as StaffUser[] }
+}

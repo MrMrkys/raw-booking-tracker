@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
+import { filterBookings } from '@/lib/list'
+import { parseMargin, parseMoney } from '@/lib/numbers'
+import { needsAttention, outstandingItems, paymentState } from '@/lib/outstanding'
+import type { Booking } from '@/lib/types'
+
+describe('parseDate (day-first, as typed in the sheets)', () => {
+  it.each([
+    ['22/10/27', '2027-10-22'], ['30/3/27', '2027-03-30'], ['1/5/2027', '2027-05-01'],
+    ['5 May 2027', '2027-05-05'], ['4 APR 2027', '2027-04-04'], ['17June 2026', '2026-06-17'], ['2027-04-17', '2027-04-17'],
+  ])('%s', (input, want) => expect(parseDate(input).date).toBe(want))
+
+  it('reads real dates at UTC midnight and Excel serials', () => {
+    expect(parseDate(new Date('2026-06-11T00:00:00.000Z')).date).toBe('2026-06-11')
+    expect(parseDate(46000).date).toBe('2025-12-09')
+  })
+  it('uses the default year only when the year is missing', () => {
+    expect(parseDate('25 Apr', { defaultYear: 2027 })).toEqual({ date: '2027-04-25', inferredYear: true })
+    expect(parseDate('25 Apr').date).toBeNull()
+  })
+  it('returns unreadable text instead of dropping it', () => {
+    expect(parseDate('leaving early Sep')).toEqual({ date: null, text: 'leaving early Sep' })
+    expect(parseDate('31/02/27').text).toBe('31/02/27')
+    expect(parseDate('POC phrasebook').text).toBe('POC phrasebook')
+  })
+})
+
+describe('findDateInText (Ops and PI log cells)', () => {
+  it.each([
+    ['06/11 MN', '2026-11-06'], ['14JUL | NB Add on', '2026-07-14'], ['05 June | JR', '2026-06-05'],
+    ['NB 01 JUN 26', '2026-06-01'], ['28/10,5/11 LA', '2026-10-28'],
+  ])('%s', (input, want) => expect(findDateInText(input, 2026)).toBe(want))
+  it('finds nothing in plain text', () => expect(findDateInText('Have requested - pls check', 2026)).toBeNull())
+})
+
+describe('date rules (FR-022, FR-093)', () => {
+  it('rejects impossible combinations', () => {
+    const e = validateDates({ date_booked: '2026-07-10', deposit_paid: '2026-07-01', paid_in_full: '2026-06-01', trip_start_date: '2027-04-01' })
+    expect(e).toEqual(expect.arrayContaining(['Deposit paid is before booked', 'Paid in full is before booked', 'Paid in full is before deposit paid']))
+    expect(validateDates({ date_booked: '2026-07-10', deposit_paid: '2026-07-12' })).toEqual([])
+  })
+  it('flags the wrong-year typo seen in the sheets', () => {
+    const w = suspiciousDates({ date_booked: '2026-07-13', welcome_letter_sent: '2027-07-13', trip_start_date: '2027-04-10' })
+    expect(w).toHaveLength(1)
+  })
+})
+
+describe('numbers', () => {
+  it('margins in every format found in the sheets', () => {
+    expect(parseMargin(0.45).value).toBe(45)
+    expect(parseMargin(45).value).toBe(45)
+    expect(parseMargin('37.5%').value).toBe(37.5)
+    expect(parseMargin('N/A').value).toBeNull()
+    expect(parseMargin('N/A').text).toBeUndefined()
+    expect(parseMargin('multiple bookings')).toEqual({ value: null, text: 'multiple bookings' })
+    expect(parseMargin(145).text).toBe('145')
+  })
+  it('money', () => {
+    expect(parseMoney('$8,350').value).toBe(8350)
+    expect(parseMoney('na').value).toBeNull()
+    expect(parseMoney('see email').text).toBe('see email')
+    expect(parseMoney(-200).text).toBe('-200')
+  })
+})
+
+const base = (o: Partial<Booking> = {}): Booking => ({
+  id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', trip_description: null,
+  trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
+  special_requests: null, client_expectations: null, may_contact: 'unrecorded', manila_followup: null,
+  date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
+  pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
+  price_pp: 8350, discount_pp: 100, net_price_pp: 8250, margin_before_dis: null, margin_after_dis: null,
+  margin_at_confirmation: null, margin_at_booked: null, group_trip_id: null, date_entered_in_group: null,
+  same_hotels_as: null, legacy: {}, updated_at: 'x',
+  travellers: [{ id: 't1', booking_id: 'b1', first_name: 'Jane', surname: 'Smith', is_lead: true, room_type: null, dietary_medical: null, bike_height: null, position: 0 }],
+  checklist_items: ['docs_ready', 'app_created', 'transfers_booked', 'bags_booked'].map((item) => ({ item, status: 'not_done' as const, note: null, updated_at: 'x', updated_by: null })),
+  addons: [], ...o,
+})
+
+describe('outstanding items (FR-023, FR-024)', () => {
+  it('only counts items as due inside their lead time', () => {
+    const far = outstandingItems(base(), '2026-11-22') // 146 days out
+    expect(far.find((o) => o.key === 'docs_ready')?.due).toBe(false)
+    expect(far.find((o) => o.key === 'paid_in_full')?.due).toBe(false)
+    expect(far.find((o) => o.key === 'pack_mailed')?.due).toBe(false)
+    const near = outstandingItems(base(), '2027-02-20') // 56 days out
+    expect(near.find((o) => o.key === 'docs_ready')?.due).toBe(true)
+    expect(near.find((o) => o.key === 'transfers_booked')?.due).toBe(false)
+    expect(near.find((o) => o.key === 'paid_in_full')?.due).toBe(true)
+  })
+  it('missing VT reference, requested add-ons and Manila follow-up are always due', () => {
+    const o = outstandingItems(base({ vt_ref: null, manila_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
+    expect(o.filter((x) => x.due).map((x) => x.label)).toEqual(
+      expect.arrayContaining(['Awaiting VT reference', 'Manila follow-up', 'Add-on to confirm: Bike hire']))
+  })
+  it('Not applicable and Done are not outstanding', () => {
+    const items = base().checklist_items.map((c, i) => ({ ...c, status: i === 0 ? ('done' as const) : ('not_applicable' as const) }))
+    expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('docs_ready')
+    expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('bags_booked')
+  })
+  it('needs attention only for active, future trips', () => {
+    expect(needsAttention(base(), '2027-03-30')).toBe(true)
+    expect(needsAttention(base({ status: 'cancelled' }), '2027-03-30')).toBe(false)
+    expect(needsAttention(base(), '2027-05-01')).toBe(false)
+  })
+  it('payment state', () => {
+    expect(paymentState(base())).toBe('deposit_paid')
+    expect(paymentState(base({ paid_in_full: '2026-12-01' }))).toBe('paid_in_full')
+    expect(paymentState(base({ deposit_paid: null }))).toBe('awaiting_deposit')
+  })
+})
+
+describe('list filters (FR-070..FR-072)', () => {
+  const a = base({ id: 'a', vt_ref: 'A36907', trip_start_date: '2027-04-17' })
+  const b = base({ id: 'b', vt_ref: null, trip_start_date: '2026-12-05', ops_owner_id: 'ops1', paid_in_full: '2026-09-01', trip_code: 'FRC140_2026.12.05',
+    travellers: [{ ...base().travellers[0], id: 't2', first_name: 'Pedro', surname: "O'Brien" }] })
+  const ctx = { today: '2026-11-22', userId: 'ops1' }
+
+  it('searches surname, first name, VT reference and trip code, across all travellers', () => {
+    expect(filterBookings([a, b], { q: "o'brien" }, ctx).map((x) => x.id)).toEqual(['b'])
+    expect(filterBookings([a, b], { q: 'a36907' }, ctx).map((x) => x.id)).toEqual(['a'])
+    expect(filterBookings([a, b], { q: 'frc140 pedro' }, ctx).map((x) => x.id)).toEqual(['b'])
+  })
+  it('saved views', () => {
+    expect(filterBookings([a, b], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
+    expect(filterBookings([a, b], { view: 'next30' }, ctx).map((x) => x.id)).toEqual(['b'])
+    expect(filterBookings([a, b], { view: 'awaiting' }, ctx).map((x) => x.id)).toEqual(['a'])
+  })
+  it('hides cancelled by default and sorts by trip start', () => {
+    const c = base({ id: 'c', status: 'cancelled' })
+    expect(filterBookings([a, b, c], {}, ctx).map((x) => x.id)).toEqual(['b', 'a'])
+    expect(filterBookings([a, b, c], { status: 'any' }, ctx)).toHaveLength(3)
+  })
+  it('filters by outstanding checklist item', () => {
+    const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: 'done' as const })) })
+    expect(filterBookings([a, done], { checklist: 'transfers_booked' }, ctx).map((x) => x.id)).toEqual(['a'])
+  })
+})

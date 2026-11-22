@@ -1,0 +1,23 @@
+'use server'
+import { redirect } from 'next/navigation'
+import { ALLOWED_DOMAIN } from '@/lib/domain'
+import { supabaseServer } from '@/lib/supabase/server'
+
+export async function signInWithGoogle() {
+  const sb = await supabaseServer()
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    // `hd` only pre-selects the company account in Google's picker. The real check is in the callback and the database.
+    options: { redirectTo: `${site}/auth/callback`, queryParams: { hd: ALLOWED_DOMAIN, prompt: 'select_account' } },
+  })
+  if (error || !data.url) redirect('/login?error=start')
+  redirect(data.url)
+}
+
+export async function signOut() {
+  const sb = await supabaseServer()
+  await sb.rpc('log_event', { p_type: 'sign_out' })
+  await sb.auth.signOut()
+  redirect('/login')
+}

@@ -1,0 +1,146 @@
+import { PGlite } from '@electric-sql/pglite'
+import { readdirSync, readFileSync } from 'node:fs'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+// Supabase provides auth.users, auth.uid() and the roles; this stub stands in for them.
+const STUB = `
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create role anon; create role authenticated;
+  grant usage on schema auth, public to anon, authenticated;
+  -- Supabase grants new tables and functions to these roles by default; the migrations then revoke what must not be open.
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+`
+
+let db: PGlite
+const ids: Record<string, string> = {}
+
+async function as<T>(who: string, fn: () => Promise<T>): Promise<T> {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${ids[who]}', false)`)
+  try { return await fn() } finally { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false)`) }
+}
+
+async function addUser(key: string, email: string, role: string | null) {
+  const r = await db.query<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email])
+  ids[key] = r.rows[0].id
+  if (role) await db.query(`update app_users set role = $1 where id = $2`, [role, ids[key]])
+}
+
+beforeAll(async () => {
+  db = new PGlite()
+  await db.exec(STUB)
+  const dir = 'supabase/migrations'
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(`${dir}/${f}`, 'utf8'))
+  await addUser('admin', 'boss@rawtravel.com', 'admin')
+  await addUser('sales', 'sam@rawtravel.com', 'sales_agent')
+  await addUser('norole', 'new@rawtravel.com', null)
+})
+
+const newBooking = async (vt: string | null, extra = '') => {
+  const route = (await db.query<{ id: string }>(`select id from routes limit 1`)).rows[0].id
+  return db.query<{ id: string }>(
+    `insert into bookings (vt_ref, route_id, trip_start_date, sales_agent_id, price_pp, discount_pp ${extra ? ',' + extra.split('=')[0] : ''})
+     values ($1, $2, '2027-04-17', $3, 8350, 100 ${extra ? ',' + extra.split('=')[1] : ''}) returning id`,
+    [vt, route, ids.sales])
+}
+
+describe('sign-in rules (FR-001..FR-003)', () => {
+  it('rejects accounts outside rawtravel.com at the database', async () => {
+    await expect(db.query(`insert into auth.users (email) values ('x@gmail.com')`)).rejects.toThrow(/rawtravel\.com/)
+    await expect(db.query(`insert into auth.users (email) values ('x@rawtravel.com.evil.io')`)).rejects.toThrow()
+  })
+
+  it('creates a role-less staff row that sees no booking data', async () => {
+    const row = (await db.query<{ role: string | null }>(`select role from app_users where id = $1`, [ids.norole])).rows[0]
+    expect(row.role).toBeNull()
+    await newBooking('A1')
+    const seen = await as('norole', () => db.query(`select 1 from bookings`))
+    expect(seen.rows).toHaveLength(0)
+    const own = await as('norole', () => db.query(`select 1 from app_users where id = auth.uid()`))
+    expect(own.rows).toHaveLength(1)
+  })
+
+  it('ends access when a user is disabled', async () => {
+    await addUser('temp', 'temp@rawtravel.com', 'sales_agent')
+    expect((await as('temp', () => db.query(`select 1 from bookings`))).rows.length).toBeGreaterThan(0)
+    await db.query(`update app_users set active = false where id = $1`, [ids.temp])
+    expect((await as('temp', () => db.query(`select 1 from bookings`))).rows).toHaveLength(0)
+  })
+})
+
+describe('bookings (FR-010, FR-011, FR-020, FR-031)', () => {
+  it('creates four checklist items and calculates net price', async () => {
+    const { id } = (await newBooking('A100')).rows[0]
+    const items = await db.query(`select item from checklist_items where booking_id = $1`, [id])
+    expect(items.rows).toHaveLength(4)
+    const b = (await db.query<{ net_price_pp: string }>(`select net_price_pp from bookings where id = $1`, [id])).rows[0]
+    expect(Number(b.net_price_pp)).toBe(8250)
+    await expect(db.query(`update bookings set net_price_pp = 1 where id = $1`, [id])).rejects.toThrow()
+  })
+
+  it('keeps VT references unique ignoring case and spaces, but allows many empty ones', async () => {
+    await newBooking('A200')
+    await expect(newBooking(' a200 ')).rejects.toThrow(/duplicate key/)
+    await newBooking(null)
+    await newBooking(null)
+  })
+
+  it('rejects out-of-range margins', async () => {
+    await expect(newBooking('A300', 'margin_after_dis=145')).rejects.toThrow()
+  })
+})
+
+describe('change history and audit (FR-034, FR-100, FR-101)', () => {
+  it('records field, old value, new value and person for every change', async () => {
+    const { id } = (await newBooking('A400')).rows[0]
+    await as('sales', () => db.query(`update bookings set discount_pp = 250 where id = $1`, [id]))
+    const h = await db.query<Record<string, string>>(
+      `select field, old_value, new_value, changed_by from change_history
+       where booking_id = $1 and field = 'discount_pp'`, [id])
+    expect(h.rows).toEqual([{ field: 'discount_pp', old_value: '100.00', new_value: '250.00', changed_by: ids.sales }])
+  })
+
+  it('cannot be edited or erased by staff', async () => {
+    await expect(as('admin', () => db.query(`delete from change_history`))).rejects.toThrow(/permission denied/)
+    await expect(as('admin', () => db.query(`update audit_events set event_type = 'x'`))).rejects.toThrow(/permission denied/)
+  })
+
+  it('logs role changes, readable only by admins', async () => {
+    await db.query(`update app_users set role = 'finance' where id = $1`, [ids.sales])
+    await db.query(`update app_users set role = 'sales_agent' where id = $1`, [ids.sales])
+    expect((await as('admin', () => db.query(`select 1 from audit_events
+      where event_type = 'user_change' and detail ->> 'user' = 'sam@rawtravel.com' and detail ->> 'role_to' in ('finance', 'sales_agent')`))).rows.length).toBeGreaterThanOrEqual(2)
+    expect((await as('sales', () => db.query(`select 1 from audit_events`))).rows).toHaveLength(0)
+  })
+
+  it('log_event ignores users without a role', async () => {
+    await as('norole', () => db.query(`select log_event('export', '{}')`))
+    await as('sales', () => db.query(`select log_event('export', '{"rows":3}')`))
+    const n = await db.query<{ n: number }>(`select count(*)::int n from audit_events where event_type = 'export'`)
+    expect(n.rows[0].n).toBe(1)
+  })
+})
+
+describe('notes and deletion (FR-016, FR-040)', () => {
+  it('notes are append-only and must carry the author', async () => {
+    const { id } = (await newBooking('A500')).rows[0]
+    await as('sales', () => db.query(`insert into notes (booking_id, body) values ($1, 'Client prefers early start')`, [id]))
+    await expect(as('sales', () => db.query(`update notes set body = 'x'`))).rejects.toThrow(/permission denied/)
+    await expect(as('admin', () => db.query(`delete from notes`))).rejects.toThrow(/permission denied/)
+    await expect(as('sales', () => db.query(
+      `insert into notes (booking_id, body, author_id) values ($1, 'forged', $2)`, [id, ids.admin]))).rejects.toThrow(/row-level security/)
+  })
+
+  it('only admins delete bookings, and the deletion stays in history', async () => {
+    const { id } = (await newBooking('A600')).rows[0]
+    const mine = await as('sales', () => db.query(`delete from bookings where id = $1 returning id`, [id]))
+    expect(mine.rows).toHaveLength(0)
+    const admin = await as('admin', () => db.query(`delete from bookings where id = $1 returning id`, [id]))
+    expect(admin.rows).toHaveLength(1)
+    const h = await db.query(`select 1 from change_history where booking_id = $1 and action = 'delete' and table_name = 'bookings'`, [id])
+    expect(h.rows).toHaveLength(1)
+  })
+})
