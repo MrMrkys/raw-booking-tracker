@@ -15,6 +15,23 @@ export async function signInWithGoogle() {
   redirect(data.url)
 }
 
+/**
+ * TEMPORARY, for trying the MVP before Google sign-in is set up. Off unless PASSWORD_LOGIN=true.
+ * The company-domain rule still applies (database trigger plus the check below).
+ * Remove this, the env var and the demo user once Google sign-in works.
+ */
+export async function signInWithPassword(fd: FormData) {
+  if (process.env.PASSWORD_LOGIN !== 'true') redirect('/login?error=failed')
+  const email = String(fd.get('email') ?? '').trim().toLowerCase()
+  const password = String(fd.get('password') ?? '')
+  if (!email.endsWith('@' + ALLOWED_DOMAIN)) redirect('/login?error=domain')
+  const sb = await supabaseServer()
+  const { error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) redirect('/login?error=password')
+  await sb.rpc('log_event', { p_type: 'sign_in', p_detail: { method: 'password' } })
+  redirect('/bookings')
+}
+
 export async function signOut() {
   const sb = await supabaseServer()
   await sb.rpc('log_event', { p_type: 'sign_out' })
