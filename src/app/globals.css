@@ -5,41 +5,46 @@
    Navigation and card surfaces are frosted glass over a soft ambient background. Dense data and form fields use the
    near-opaque tokens so text keeps 4.5:1 contrast. Guidance: ui-ux-pro-max-skill (blur 10-20px, 1px light border, 4.5:1 text). */
 :root {
+  color-scheme: light dark; /* follows the device; the switch below sets data-theme to force one */
+  /* Each themed token is light-dark(light value, dark value): one source of truth for both modes. */
+
   /* colour: existing semantic tokens */
-  --bg: #f4f3ef;
-  --surface: #ffffff;
-  --ink: #1d1d1b;
-  --muted: #55544f;
-  --line: #e2e0da;
-  --line-strong: #cfccc3;
-  --line-input: #85847d; /* input boundary, 3:1 against the field */
-  --accent: #9a4507;
-  --accent-ink: #ffffff;
-  --accent-soft: #fdf1df;
-  --ok: #3f6212;
-  --ok-soft: #eef5dc;
-  --bad: #b91c1c;
-  --bad-soft: #fdeaea;
-  --warn-soft: #fdf1df;
+  --bg: light-dark(#f4f3ef, #121211);
+  --surface: light-dark(#ffffff, #1e1e1c);
+  --ink: light-dark(#1d1d1b, #ecebe7);
+  --muted: light-dark(#55544f, #adaca5);
+  --line: light-dark(#e2e0da, #2f2f2c);
+  --line-strong: light-dark(#cfccc3, #43423e);
+  --line-input: light-dark(#85847d, #7d7c75);
+  --accent: light-dark(#9a4507, #f0a04b);
+  --accent-ink: light-dark(#ffffff, #1d1d1b);
+  --accent-soft: light-dark(#fdf1df, #33260f);
+  --ok: light-dark(#3f6212, #a3c85a);
+  --ok-soft: light-dark(#eef5dc, #232b12);
+  --bad: light-dark(#b91c1c, #f28b82);
+  --bad-soft: light-dark(#fdeaea, #3a1c1b);
+  --warn-soft: light-dark(#fdf1df, #33260f);
 
   /* colour: glass and ambient background */
-  --glow-1: rgba(245, 158, 11, 0.20);
-  --glow-2: rgba(96, 125, 165, 0.20);
-  --glass: rgba(255, 255, 255, 0.66);
-  --glass-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(29, 29, 27, 0.09);
-  --glass-highlight: rgba(255, 255, 255, 0.75);
-  --field: rgba(255, 255, 255, 0.92);
-  --field-disabled: rgba(29, 29, 27, 0.04);
-  --hover: rgba(29, 29, 27, 0.06);
+  --glow-1: light-dark(rgba(245, 158, 11, 0.20), rgba(240, 160, 75, 0.16));
+  --glow-2: light-dark(rgba(96, 125, 165, 0.20), rgba(90, 120, 175, 0.20));
+  --glass: light-dark(rgba(255, 255, 255, 0.66), rgba(34, 34, 32, 0.62));
+  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(30, 30, 28, 0.86));
+  --glass-border: light-dark(rgba(29, 29, 27, 0.09), rgba(255, 255, 255, 0.11));
+  --glass-highlight: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.06));
+  --field: light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 22, 0.90));
+  --field-disabled: light-dark(rgba(29, 29, 27, 0.04), rgba(255, 255, 255, 0.05));
+  --hover: light-dark(rgba(29, 29, 27, 0.06), rgba(255, 255, 255, 0.07));
+
+  /* depth */
+  --shadow-ink-sm: light-dark(rgba(20, 20, 18, 0.05), rgba(0, 0, 0, 0.35));
+  --shadow-ink-md: light-dark(rgba(20, 20, 18, 0.08), rgba(0, 0, 0, 0.45));
+  --shadow-sm: 0 1px 2px var(--shadow-ink-sm);
+  --shadow-md: 0 10px 32px var(--shadow-ink-md);
   --focus: var(--accent);
 
-  /* depth and blur */
+  /* blur, shape, motion, type */
   --blur: 16px;
-  --shadow-sm: 0 1px 2px rgba(20, 20, 18, 0.05);
-  --shadow-md: 0 10px 32px rgba(20, 20, 18, 0.08);
-
-  /* shape, motion, type */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -48,38 +53,8 @@
   --tracking-title: -0.011em;
   --leading-body: 1.5;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121211;
-    --surface: #1e1e1c;
-    --ink: #ecebe7;
-    --muted: #adaca5;
-    --line: #2f2f2c;
-    --line-strong: #43423e;
-    --line-input: #7d7c75;
-    --accent: #f0a04b;
-    --accent-ink: #1d1d1b;
-    --accent-soft: #33260f;
-    --ok: #a3c85a;
-    --ok-soft: #232b12;
-    --bad: #f28b82;
-    --bad-soft: #3a1c1b;
-    --warn-soft: #33260f;
-
-    --glow-1: rgba(240, 160, 75, 0.16);
-    --glow-2: rgba(90, 120, 175, 0.20);
-    --glass: rgba(34, 34, 32, 0.62);
-    --glass-strong: rgba(30, 30, 28, 0.86);
-    --glass-border: rgba(255, 255, 255, 0.11);
-    --glass-highlight: rgba(255, 255, 255, 0.06);
-    --field: rgba(24, 24, 22, 0.90);
-    --field-disabled: rgba(255, 255, 255, 0.05);
-    --hover: rgba(255, 255, 255, 0.07);
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.45);
-  }
-}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 /* Solid surfaces when the browser lacks backdrop-filter or the person asks for less transparency or more contrast. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass: var(--surface); --glass-strong: var(--surface); --field: var(--surface); }
