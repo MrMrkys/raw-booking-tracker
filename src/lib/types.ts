@@ -33,6 +33,7 @@ export type Booking = {
   extra_vt_refs: string[]
   route_id: string
   trip_code: string | null
+  insightly_url: string | null
   trip_description: string | null
   trip_start_date: string
   status: 'active' | 'completed' | 'cancelled'

@@ -19,11 +19,17 @@ const margin = z.preprocess(blank, z.string().nullable()).transform((v, ctx) => 
   return n
 })
 
+const insightly = z.preprocess(blank, z.string().trim().max(500).nullable().refine((v) => {
+  if (v == null) return true
+  try { const u = new URL(v); return u.protocol === 'https:' && /(^|\.)insightly\.com$/i.test(u.hostname) } catch { return false }
+}, 'The Insightly link must be an https address on insightly.com'))
+
 export const bookingSchema = z.object({
   route_id: z.string().uuid('Choose a route'),
   vt_ref: str,
   extra_vt_refs: z.preprocess(blank, z.string().nullable()).transform((v) => (v ? v.split(/[,\s]+/).filter(Boolean) : [])),
   trip_code: str,
+  insightly_url: insightly,
   trip_description: str,
   trip_start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Trip start date is required'),
   sales_agent_id: z.string().uuid('Choose a sales agent'),

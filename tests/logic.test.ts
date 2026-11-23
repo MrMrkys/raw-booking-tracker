@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
+import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paymentState } from '@/lib/outstanding'
 import type { Booking } from '@/lib/types'
@@ -65,7 +66,7 @@ describe('numbers', () => {
 })
 
 const base = (o: Partial<Booking> = {}): Booking => ({
-  id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', trip_description: null,
+  id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, trip_description: null,
   trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', manila_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
@@ -135,5 +136,15 @@ describe('list filters (FR-070..FR-072)', () => {
   it('filters by outstanding checklist item', () => {
     const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: 'done' as const })) })
     expect(filterBookings([a, done], { checklist: 'transfers_booked' }, ctx).map((x) => x.id)).toEqual(['a'])
+  })
+})
+
+describe('insightly link', () => {
+  const ok = (u: string) => bookingSchema.shape.insightly_url.safeParse(u).success
+  it('accepts only https insightly.com addresses', () => {
+    expect(ok('https://crm.na1.insightly.com/details/Email/271362181')).toBe(true)
+    expect(ok('javascript:alert(1)')).toBe(false)
+    expect(ok('http://crm.na1.insightly.com/x')).toBe(false)
+    expect(ok('https://insightly.com.evil.com/x')).toBe(false)
   })
 })

@@ -1,13 +1,18 @@
 'use server'
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { validateDates } from '@/lib/dates'
 import { CHECKLIST } from '@/lib/domain'
 import { bookingKeys, bookingSchema, noteSchema, readForm, travellerSchema } from '@/lib/schemas'
 import { requirePerm } from '@/lib/session'
 
-const back = (id: string, kind: 'error' | 'saved', msg: string): never =>
-  redirect(`/bookings/${id}?${kind}=${encodeURIComponent(msg)}`)
+/** Returns to the booking, staying on the tab the person was using (the tab is in the page address). */
+async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<never> {
+  let tab = ''
+  try { tab = new URL((await headers()).get('referer') ?? '').searchParams.get('tab') ?? '' } catch {}
+  redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${kind}=${encodeURIComponent(msg)}`)
+}
 const firstIssue = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Check the form'
 
 function parseBooking(fd: FormData) {
@@ -29,10 +34,21 @@ export async function createBooking(fd: FormData) {
   const p = parseBooking(fd)
   if ('error' in p) redirect(`/bookings/new?error=${encodeURIComponent(p.error!)}`)
   const data = p.data!
-  const first = travellerSchema.safeParse({
-    first_name: fd.get('first_name'), surname: fd.get('surname'), room_type: fd.get('room_type'), dietary_medical: fd.get('dietary_medical'), bike_height: fd.get('bike_height'),
-  })
-  if (!first.success) redirect(`/bookings/new?error=${encodeURIComponent(firstIssue(first.error))}`)
+  const fail = (m: string): never => redirect(`/bookings/new?error=${encodeURIComponent(m)}`)
+  const people: (typeof travellerSchema._output)[] = []
+  const leadKey = String(fd.get('lead') ?? '')
+  let leadAt = 0
+  for (let n = 0; n < 60; n++) {
+    if (!fd.has(`t_${n}_first_name`)) continue
+    const t = travellerSchema.safeParse({
+      first_name: fd.get(`t_${n}_first_name`), surname: fd.get(`t_${n}_surname`), room_type: fd.get(`t_${n}_room_type`),
+      dietary_medical: fd.get(`t_${n}_dietary_medical`), bike_height: fd.get(`t_${n}_bike_height`),
+    })
+    if (!t.success) return fail(`Traveller ${people.length + 1}: ${firstIssue(t.error)}`)
+    if (String(n) === leadKey) leadAt = people.length
+    people.push(t.data)
+  }
+  if (!people.length) return fail('Add at least one traveller')
   const rule = await dateRules(data, fd, perms)
   if (!rule.ok) redirect(`/bookings/new?error=${encodeURIComponent(rule.message)}`)
 
@@ -41,7 +57,9 @@ export async function createBooking(fd: FormData) {
     const dupe = error.code === '23505' ? 'That VT reference is already on another booking.' : error.message
     redirect(`/bookings/new?error=${encodeURIComponent(dupe)}`)
   }
-  await sb.from('travellers').insert({ ...first.data, booking_id: row.id, is_lead: true, position: 0 })
+  await sb.from('travellers').insert(people.map((t, i) => ({ ...t, booking_id: row.id, is_lead: i === leadAt, position: i })))
+  const opening = String(fd.get('first_note') ?? '').trim()
+  if (opening) await sb.from('notes').insert({ booking_id: row.id, category: 'general', body: opening.slice(0, 5000), author_id: me.id })
   if (rule.note) await sb.from('notes').insert({ booking_id: row.id, category: 'general', body: rule.note, author_id: me.id })
   revalidatePath('/bookings')
   redirect(`/bookings/${row.id}?saved=Booking created`)
@@ -109,12 +127,27 @@ export async function updateTraveller(id: string, tid: string, fd: FormData) {
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Traveller saved')
 }
 
+/** Exactly one lead passenger: moving the lead clears the previous one. */
+export async function setLead(id: string, tid: string) {
+  const { sb } = await requirePerm('bookings.write')
+  const a = await sb.from('travellers').update({ is_lead: false }).eq('booking_id', id).neq('id', tid)
+  if (a.error) return back(id, 'error', a.error.message)
+  const b = await sb.from('travellers').update({ is_lead: true }).eq('id', tid).eq('booking_id', id)
+  return b.error ? back(id, 'error', b.error.message) : back(id, 'saved', 'Lead passenger changed')
+}
+
 export async function removeTraveller(id: string, tid: string) {
   const { sb } = await requirePerm('bookings.write')
   const { count } = await sb.from('travellers').select('id', { count: 'exact', head: true }).eq('booking_id', id)
   if ((count ?? 0) <= 1) return back(id, 'error', 'A booking needs at least one traveller')
+  const { data: gone } = await sb.from('travellers').select('is_lead').eq('id', tid).eq('booking_id', id).maybeSingle()
   const { error } = await sb.from('travellers').delete().eq('id', tid).eq('booking_id', id)
-  return error ? back(id, 'error', error.message) : back(id, 'saved', 'Traveller removed')
+  if (error) return back(id, 'error', error.message)
+  if (gone?.is_lead) { // the lead was removed: the next traveller becomes lead
+    const { data: next } = await sb.from('travellers').select('id').eq('booking_id', id).order('position').limit(1)
+    if (next?.[0]) await sb.from('travellers').update({ is_lead: true }).eq('id', next[0].id)
+  }
+  return back(id, 'saved', 'Traveller removed')
 }
 
 export async function addNote(id: string, fd: FormData) {
