@@ -29,7 +29,7 @@ export function ImportForm({ routes, users, year }: { routes: Opt[]; users: Opt[
           <ul className="text-sm text-muted">{p.tabs?.map((t) => <li key={t.sheet}>{t.sheet}: {t.rows} bookings, {t.skipped} rows skipped (notes or panel text)</li>)}</ul>
           <details><summary className="cursor-pointer">How columns were read</summary>
             <ul className="mt-2 text-sm grid md:grid-cols-2 gap-x-6">{p.mapping?.map((m) => <li key={m.header}><span className="text-muted">{m.header}</span> → {m.target.startsWith('legacy:') ? 'kept as imported value' : m.target}</li>)}</ul></details>
-          <div className="overflow-x-auto max-h-96 border border-line rounded">
+          <div className="overflow-x-auto max-h-96 border border-line rounded-md">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface"><tr><th className="th">Tab / row</th><th className="th">VT ref</th><th className="th">Client</th><th className="th">Start</th><th className="th">Result</th></tr></thead>
               <tbody>{p.rows.map((r, i) => (

@@ -8,7 +8,7 @@ export default async function NoAccess() {
   const disabled = s.me && !s.me.active
   return (
     <main className="min-h-screen grid place-items-center px-4">
-      <div className="card w-full max-w-md p-6">
+      <div className="card raised w-full max-w-md p-8">
         <h1 className="text-lg font-semibold">{disabled ? 'Your access has been turned off' : 'Waiting for access'}</h1>
         <p className="text-muted mt-2">
           {disabled ? 'Ask an admin if you think this is a mistake.' : `You are signed in as ${s.user.email}, but an admin has not given you a role yet. Ask an admin to assign one, then reload this page.`}

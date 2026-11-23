@@ -11,7 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { error } = await searchParams
   return (
     <main className="min-h-screen grid place-items-center px-4">
-      <div className="card w-full max-w-sm p-6">
+      <div className="card raised w-full max-w-sm p-8">
         <p className="text-xs text-muted tracking-wide uppercase">RAW Travel</p>
         <h1 className="text-xl font-semibold mt-1">Booking tracker</h1>
         <p className="text-muted mt-2">{process.env.PASSWORD_LOGIN === 'true' ? 'Sign in to try the tracker.' : 'Sign in with your company Google account.'}</p>

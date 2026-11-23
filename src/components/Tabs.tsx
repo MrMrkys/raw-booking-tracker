@@ -42,13 +42,13 @@ export function Tabs({ tabs, initial, children }: { tabs: TabDef[]; initial?: st
     <TabCtx.Provider value={{ active, uid }}>
       <div onInvalidCapture={onInvalid}>
         <div ref={list} role="tablist" aria-label="Booking sections" onKeyDown={onKey}
-          className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:thin]">
+          className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:thin] px-1">
           {tabs.map((t) => {
             const on = t.id === active
             return (
               <button key={t.id} type="button" role="tab" data-tab={t.id} id={`${uid}-tab-${t.id}`} aria-selected={on} aria-controls={`${uid}-panel-${t.id}`}
                 tabIndex={on ? 0 : -1} onClick={() => select(t.id)}
-                className={`shrink-0 min-h-11 px-3 -mb-px border-b-2 text-sm cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent ${on ? 'border-accent text-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
+                className={`shrink-0 min-h-11 px-3 -mb-px border-b-2 text-sm cursor-pointer whitespace-nowrap rounded-t-md transition-colors focus-visible:outline-2 focus-visible:outline-accent ${on ? 'border-accent text-ink font-semibold' : 'border-transparent text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
                 {t.label}
                 {t.badge !== undefined && t.badge !== 0 && <span className="ml-1.5 chip !py-0">{t.badge}</span>}
               </button>

@@ -52,7 +52,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
         <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href={sp.view ? `/bookings?view=${sp.view}` : '/bookings'} className="btn">Clear</Link></div>
       </form>
 
-      <div className="card mt-4 overflow-x-auto">
+      <div className="card card-strong mt-4 overflow-x-auto">
         <table className="w-full">
           <thead><tr>
             <th className="th">Client</th><th className="th">VT ref</th><th className="th">Route</th><th className="th">Trip start</th>
@@ -63,7 +63,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               const open = outstandingItems(b, today)
               const due = open.filter((o) => o.due)
               return (
-                <tr key={b.id} className="hover:bg-bg">
+                <tr key={b.id} className="row-hover">
                   <td className="td">
                     <Link href={`/bookings/${b.id}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
