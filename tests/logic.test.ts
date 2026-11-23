@@ -139,6 +139,15 @@ describe('list filters (FR-070..FR-072)', () => {
   })
 })
 
+describe('filter form with blank fields', () => {
+  it('treats the blank Status option as Active and ignores other blank fields', () => {
+    const rows = [base({ id: 'x' }), base({ id: 'y', status: 'cancelled' })]
+    const blanks = { q: '', route: '', status: '', sales: '', ops: '', payment: '', checklist: '', from: '', to: '' }
+    expect(filterBookings(rows, blanks, { today: '2026-11-23', userId: 'u' }).map((b) => b.id)).toEqual(['x'])
+    expect(filterBookings(rows, { ...blanks, status: 'any' }, { today: '2026-11-23', userId: 'u' })).toHaveLength(2)
+  })
+})
+
 describe('insightly link', () => {
   const ok = (u: string) => bookingSchema.shape.insightly_url.safeParse(u).success
   it('accepts only https insightly.com addresses', () => {

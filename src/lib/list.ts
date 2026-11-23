@@ -14,7 +14,7 @@ export type ListParams = {
  */
 export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string }): Booking[] {
   const terms = (p.q ?? '').toLowerCase().split(/\s+/).filter(Boolean)
-  const status = p.status ?? 'active'
+  const status = p.status || 'active' // a blank form value means the default, Active
   return rows
     .filter((b) => {
       if (status !== 'any' && b.status !== status) return false
