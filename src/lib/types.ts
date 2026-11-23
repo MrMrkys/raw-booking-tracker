@@ -34,6 +34,9 @@ export type Booking = {
   route_id: string
   trip_code: string | null
   insightly_url: string | null
+  insightly_id: number | null
+  source: 'manual' | 'import' | 'insightly'
+  needs_review: boolean
   trip_description: string | null
   trip_start_date: string
   status: 'active' | 'completed' | 'cancelled'

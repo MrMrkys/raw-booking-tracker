@@ -1,4 +1,5 @@
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '../dates'
+import { matchRoute } from '../routes'
 import { parseMargin, parseMoney } from '../numbers'
 
 export type Cell = string | number | boolean | Date | null | undefined
@@ -154,7 +155,7 @@ export function parseImport(grid: Cell[][], opts: ImportOptions): ImportResult {
 
     // route: trip-code prefix first, else the route chosen for the file
     const code = String(b.trip_code ?? '').toLowerCase()
-    b.route_id = opts.routes.find((x) => x.code_prefix && code.startsWith(x.code_prefix.toLowerCase()))?.id ?? opts.routeId
+    b.route_id = matchRoute(code, opts.routes)?.id ?? opts.routeId
     if (!b.route_id) row.errors.push('Route missing: choose a route for the file')
 
     // dates

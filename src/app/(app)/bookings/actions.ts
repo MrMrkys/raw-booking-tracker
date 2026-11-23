@@ -183,3 +183,11 @@ export async function confirmAddon(id: string, addonId: string) {
   const { error } = await sb.from('addons').update({ state: 'confirmed', confirmed_on: new Date().toISOString().slice(0, 10), confirmed_by: me.id }).eq('id', addonId).eq('booking_id', id)
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Add-on confirmed')
 }
+
+export async function markReviewed(id: string) {
+  const { sb, me } = await requirePerm('bookings.write')
+  const { error } = await sb.from('bookings').update({ needs_review: false, updated_by: me.id }).eq('id', id)
+  if (error) return back(id, 'error', error.message)
+  revalidatePath('/bookings')
+  return back(id, 'saved', 'Marked as reviewed')
+}

@@ -68,6 +68,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     <Link href={`/bookings/${b.id}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
                     {b.may_contact === 'no' && <span className="chip chip-bad ml-2">Do not contact</span>}
+                    {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
                     {b.status !== 'active' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
                   </td>
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className="chip chip-warn">Awaiting</span>}</td>

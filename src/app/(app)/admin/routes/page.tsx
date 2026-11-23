@@ -16,14 +16,14 @@ export default async function Routes({ searchParams }: { searchParams: Promise<{
         {routes.map((r) => (
           <form key={r.id} action={saveRoute.bind(null, r.id)} className="grid grid-cols-[1fr_140px_70px_auto] gap-3 items-center">
             <input name="name" defaultValue={r.name} aria-label="Route name" className="input" />
-            <input name="code_prefix" defaultValue={r.code_prefix ?? ''} aria-label="Trip-code prefix" placeholder="Prefix" className="input" />
+            <input name="code_prefix" defaultValue={r.code_prefix ?? ''} aria-label="Trip-code prefixes, comma separated" placeholder="Prefixes, e.g. ESC, ESI" className="input" />
             <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={r.active} />On</label>
             <button className="btn">Save</button>
           </form>
         ))}
         <form action={addRoute} className="grid grid-cols-[1fr_140px_auto] gap-3 pt-3 border-t border-line">
           <input name="name" required aria-label="New route name" placeholder="New route" className="input" />
-          <input name="code_prefix" aria-label="Prefix" placeholder="Prefix" className="input" />
+          <input name="code_prefix" aria-label="Trip-code prefixes, comma separated" placeholder="Prefixes, e.g. ESC, ESI" className="input" />
           <button className="btn btn-primary">Add route</button>
         </form>
       </div>

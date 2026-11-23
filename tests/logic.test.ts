@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
+import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
+import { matchRoute } from '@/lib/routes'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paymentState } from '@/lib/outstanding'
@@ -66,7 +68,7 @@ describe('numbers', () => {
 })
 
 const base = (o: Partial<Booking> = {}): Booking => ({
-  id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, trip_description: null,
+  id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
   trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', manila_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
@@ -155,5 +157,48 @@ describe('insightly link', () => {
     expect(ok('javascript:alert(1)')).toBe(false)
     expect(ok('http://crm.na1.insightly.com/x')).toBe(false)
     expect(ok('https://insightly.com.evil.com/x')).toBe(false)
+  })
+})
+
+describe('Insightly intake mapping', () => {
+  const routes = [
+    { id: 'r-fr', name: 'Camino Francés', code_prefix: 'ESC, FRC' },
+    { id: 'r-pt', name: 'Camino Portugués', code_prefix: 'POC' },
+  ]
+  const users = [
+    { id: 'u-admin', email: 'boss@rawtravel.com', role: 'admin', active: true },
+    { id: 'u-sales', email: 'sam@rawtravel.com', role: 'sales_agent', active: true },
+  ]
+  const opp = {
+    OPPORTUNITY_ID: 1001, OPPORTUNITY_NAME: 'ESC1SL / 2027.09.02 / Ann Lee [Lee Family] / Camino Frances - Sarria to Santiago (8 days) / ESC1SL_2027.09.02',
+    OPPORTUNITY_FIELD_23: 'ESC1SL', OPPORTUNITY_FIELD_3: '2027-09-02T00:00:00Z', BID_AMOUNT: 2400, PAX_Count__c: 2,
+    DATE_CREATED_UTC: '2026-11-23T04:53:47.06Z', Room_Type__c: 'Double;Twin', OPPORTUNITY_DETAILS: 'Lee Family',
+  }
+  it('maps a Camino opportunity to a booking with one lead traveller', () => {
+    const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking).toMatchObject({ route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
+    expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
+    expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
+    expect(m.note).toMatch(/confirm it/)
+  })
+  it('falls back to the first admin and to the title for the lead name, and says so', () => {
+    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.sales_agent_id).toBe('u-admin')
+    expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee' })
+    expect(m.note).toMatch(/not an app user/)
+    expect(m.note).toMatch(/opportunity title/)
+  })
+  it('skips trips outside the configured routes and opportunities with no start date', () => {
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users)).toBe(true)
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users)).toBe(true)
+  })
+  it('reads custom fields from the REST list shape', () => {
+    expect(flattenOpportunity({ OPPORTUNITY_ID: 5, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: 'POC1' }] }).OPPORTUNITY_FIELD_23).toBe('POC1')
+  })
+  it('matches several prefixes per route, longest first', () => {
+    expect(matchRoute('frc140_2027.04.14', routes)?.id).toBe('r-fr')
+    expect(matchRoute('XYZ', routes)).toBeUndefined()
   })
 })

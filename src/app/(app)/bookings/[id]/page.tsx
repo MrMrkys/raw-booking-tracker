@@ -64,6 +64,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             ? <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="underline text-accent" title="Open this booking in Insightly">{b.trip_code} ↗</a>
             : b.trip_code}</>}
         </p>
+        {b.needs_review && (
+          <form action={A.markReviewed.bind(null, id)} className="mt-3 flex flex-wrap items-center gap-3 card p-3">
+            <span className="chip chip-warn">From Insightly: check</span>
+            <span className="text-sm">Created automatically. Check the details, add the other travellers, then mark it reviewed.</span>
+            {canWrite && <button className="btn">Mark reviewed</button>}
+          </form>
+        )}
         {error && <p role="alert" className="chip chip-bad mt-3 !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
         {saved && <p role="status" className="chip chip-ok mt-3 !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       </header>

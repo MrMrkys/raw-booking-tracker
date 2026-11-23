@@ -16,7 +16,7 @@ export async function updateSession(request: NextRequest) {
   })
   const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname
-  const open = path === '/login' || path.startsWith('/auth/')
+  const open = path === '/login' || path.startsWith('/auth/') || path === '/api/insightly' // the Insightly call carries its own secret
   if (!user && !open) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
