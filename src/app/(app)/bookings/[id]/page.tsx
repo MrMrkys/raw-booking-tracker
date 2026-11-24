@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { TabPanel, Tabs } from '@/components/Tabs'
@@ -5,6 +6,7 @@ import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, MANILA_TYPE, MILESTONES, NO
 import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { outstandingItems } from '@/lib/outstanding'
+import { CHANNEL_LABEL } from '@/lib/issues'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
 import * as A from '../actions'
@@ -17,12 +19,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { id } = await params
   const { error, saved, tab } = await searchParams
   const { sb, me, perms } = await requireUser()
-  const [{ data }, { routes, users }, notes, logs, hist] = await Promise.all([
+  const [{ data }, { routes, users }, notes, logs, hist, issues] = await Promise.all([
     sb.from('bookings').select(BOOKING_SELECT).eq('id', id).maybeSingle<Booking>(),
     fetchRefs(sb),
     sb.from('notes').select('*').eq('booking_id', id).order('created_at', { ascending: false }),
     sb.from('log_entries').select('*').eq('booking_id', id).order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('change_history').select('*').eq('booking_id', id).order('changed_at', { ascending: false }).limit(100),
+    sb.from('complaints').select('id,client_name,contact_date,channel,summary,resolved_date,handled_by').eq('booking_id', id).order('contact_date', { ascending: false }),
   ])
   if (!data) notFound()
   const b = { ...data, travellers: [...data.travellers].sort((a, z) => a.position - z.position) }
@@ -36,6 +39,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const opsLog = logRows.filter((l) => l.kind === 'ops')
   const manilaLog = logRows.filter((l) => l.kind === 'manila')
   const checklistOpen = CHECKLIST.filter((c) => (b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done') === 'not_done').length
+  const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
 
   const save = canWrite && <div className="mt-4 pt-4 border-t border-line"><button className="btn btn-primary">Save changes</button></div>
@@ -46,6 +50,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     { id: 'checklist', label: 'Checklist', badge: checklistOpen },
     { id: 'logs', label: 'Ops and Manila' },
     { id: 'notes', label: 'Notes', badge: noteRows.length },
+    { id: 'issues', label: 'Client issues', badge: issueRows.filter((i) => !i.resolved_date).length },
     { id: 'history', label: 'History and status' },
   ]
 
@@ -221,6 +226,25 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </li>
             ))}
             {!noteRows.length && <li className="text-muted">No notes yet.</li>}
+          </ul>
+        </TabPanel>
+
+        <TabPanel id="issues">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-muted text-xs">Client issues logged against this booking.</p>
+            {canWrite && <Link href={`/complaints?booking=${id}#new`} className="btn">Log an issue</Link>}
+          </div>
+          <ul className="mt-3 grid gap-2">
+            {issueRows.map((i) => (
+              <li key={i.id} className="border border-line rounded-md p-3">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">{i.client_name}</span><span className="text-muted">{fmtDate(i.contact_date)} · {CHANNEL_LABEL[i.channel]} · handled by {who(i.handled_by)}</span>
+                  {i.resolved_date ? <span className="chip chip-ok">Resolved {fmtDate(i.resolved_date)}</span> : <span className="chip chip-warn">Open</span>}
+                </div>
+                <p className="mt-1 whitespace-pre-wrap break-words">{i.summary}</p>
+              </li>
+            ))}
+            {!issueRows.length && <li className="text-muted">No issues logged.</li>}
           </ul>
         </TabPanel>
 

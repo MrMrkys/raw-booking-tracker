@@ -202,3 +202,23 @@ describe('Insightly intake mapping', () => {
     expect(matchRoute('XYZ', routes)).toBeUndefined()
   })
 })
+
+import { effectiveStatus, isoDate, sortTasks } from '@/lib/issues'
+describe('tasks', () => {
+  it('shows OD automatically for undone tasks past due', () => {
+    expect(effectiveStatus({ status: 'og', due_date: '2026-11-23' }, '2026-11-24')).toBe('od')
+    expect(effectiveStatus({ status: 'problem', due_date: '2026-11-23' }, '2026-11-24')).toBe('od')
+    expect(effectiveStatus({ status: 'done', due_date: '2026-11-23' }, '2026-11-24')).toBe('done')
+    expect(effectiveStatus({ status: 'og', due_date: '2026-11-24' }, '2026-11-24')).toBe('og')
+  })
+  it('sorts overdue first, then priority, then date, done last', () => {
+    const rows = [
+      { id: 'd', status: 'done' as const, due_date: '2026-11-01', priority: 1 },
+      { id: 'b', status: 'og' as const, due_date: '2026-12-01', priority: 1 },
+      { id: 'a', status: 'og' as const, due_date: '2026-11-10', priority: 4 },
+      { id: 'c', status: 'og' as const, due_date: '2026-11-30', priority: 2 },
+    ]
+    expect(sortTasks(rows, '2026-11-24').map((r) => r.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('validates dates', () => { expect(isoDate('2027-02-30x')).toBeNull(); expect(isoDate('2027-05-01')).toBe('2027-05-01') })
+})

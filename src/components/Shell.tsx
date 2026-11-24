@@ -1,4 +1,4 @@
-import { Download, FileUp, ListChecks, Map, Plus, Users } from 'lucide-react'
+import { Download, FileUp, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, Plus, Users } from 'lucide-react'
 import Link from 'next/link'
 import { signOut } from '@/app/login/actions'
 import { AccountMenu } from '@/components/AccountMenu'
@@ -13,6 +13,9 @@ export function Shell({ name, perms, children }: { name: string; perms: Set<stri
         <nav aria-label="Main" className="mt-2 flex md:block gap-1 overflow-x-auto">
           <Link href="/bookings/new" className={`${nav} !text-accent font-medium`}><Plus size={16} />New booking</Link>
           {VIEWS.map((v) => <Link key={v.key} href={`/bookings?view=${v.key}`} className={nav}><ListChecks size={16} />{v.label}</Link>)}
+          <Link href="/complaints" className={nav}><MessageSquareWarning size={16} />Client issues</Link>
+          <Link href="/bulletin" className={nav}><Megaphone size={16} />Bulletin</Link>
+          <Link href="/tasks" className={nav}><ListTodo size={16} />Tasks</Link>
           {perms.has('admin.users') && <Link href="/admin/users" className={nav}><Users size={16} />Users</Link>}
           {perms.has('admin.routes') && <Link href="/admin/routes" className={nav}><Map size={16} />Routes</Link>}
           {perms.has('admin.import') && <Link href="/admin/import" className={nav}><FileUp size={16} />Import</Link>}

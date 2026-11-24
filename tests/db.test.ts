@@ -144,3 +144,28 @@ describe('notes and deletion (FR-016, FR-040)', () => {
     expect(h.rows).toHaveLength(1)
   })
 })
+
+describe('complaints, bulletin, tasks', () => {
+  it('staff log issues; only admins delete them; no-role users see nothing', async () => {
+    const { id } = (await newBooking('C700')).rows[0]
+    const ins = await as('sales', () => db.query(
+      `insert into complaints (booking_id, client_name, contact_date, channel, summary, handled_by) values ($1,'Pat Lee','2027-04-01','phone','Late pickup',$2) returning id`, [id, ids.sales]))
+    const cid = ins.rows[0].id
+    expect((await as('sales', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(0)
+    expect((await as('norole', () => db.query(`select 1 from complaints`))).rows).toHaveLength(0)
+    await expect(as('sales', () => db.query(`update complaints set resolved_date = '2027-03-01' where id = $1`, [cid]))).rejects.toThrow(/check/)
+    expect((await as('admin', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(1)
+  })
+  it('anyone on staff edits the bulletin, and edits are audited', async () => {
+    const r = await as('sales', () => db.query(`insert into bulletin_posts (start_date,end_date,place,message,kind) values ('2027-08-01','2027-08-02','Leon','Fiesta','avoid') returning id`))
+    await as('sales', () => db.query(`update bulletin_posts set message = 'Big fiesta' where id = $1`, [r.rows[0].id]))
+    const a = await db.query(`select event_type from audit_events where event_type like 'bulletin_%' order by id`)
+    expect(a.rows.map((x: { event_type: string }) => x.event_type)).toEqual(expect.arrayContaining(['bulletin_insert', 'bulletin_update']))
+    await expect(as('sales', () => db.query(`insert into bulletin_posts (start_date,end_date,place,message) values ('2027-08-05','2027-08-01','x','y')`))).rejects.toThrow(/check/)
+  })
+  it('tasks: only the assigner or an admin deletes', async () => {
+    const t = await as('sales', () => db.query(`insert into tasks (priority,assigned_by,assigned_to,task,due_date) values (1,$1,$2,'Call hotel','2027-01-05') returning id`, [ids.sales, ids.admin]))
+    expect((await as('admin', () => db.query(`update tasks set status = 'done' where id = $1 returning id`, [t.rows[0].id]))).rows).toHaveLength(1)
+    expect((await as('sales', () => db.query(`delete from tasks where id = $1 returning id`, [t.rows[0].id]))).rows).toHaveLength(1)
+  })
+})
