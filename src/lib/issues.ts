@@ -1,5 +1,6 @@
 export const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
 
+export const HANDLERS = ['German', 'Adrian', 'Daniel'] as const
 export const CHANNEL_LABEL = { phone: 'Phone', email: 'Email', in_person: 'In person' } as const
 export const BULLETIN_KIND = { blackout: 'Blackout', avoid: 'Avoid', book_early: 'Book early', info: 'Info' } as const
 export const ROUTE_LABELS = ['All Camino routes', 'Camino Francés', 'Camino del Norte', 'Camino Portugués', 'Camino Portugués Coastal', 'Camino Primitivo', 'Le Puy']

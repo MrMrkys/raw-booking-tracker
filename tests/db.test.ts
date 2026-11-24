@@ -146,15 +146,18 @@ describe('notes and deletion (FR-016, FR-040)', () => {
 })
 
 describe('complaints, bulletin, tasks', () => {
-  it('staff log issues; only admins delete them; no-role users see nothing', async () => {
+  it('staff log issues with a named handler, destination comes from the booking, anyone may delete (audited)', async () => {
     const { id } = (await newBooking('C700')).rows[0]
-    const ins = await as('sales', () => db.query<{ id: string }>(
-      `insert into complaints (booking_id, client_name, contact_date, channel, summary, handled_by) values ($1,'Pat Lee','2027-04-01','phone','Late pickup',$2) returning id`, [id, ids.sales]))
+    await db.query(`update bookings set destination = 'uk' where id = $1`, [id])
+    const ins = await as('sales', () => db.query<{ id: string; destination: string }>(
+      `insert into complaints (booking_id, client_name, contact_date, channel, summary, handled_by, destination) values ($1,'Pat Lee','2027-04-01','phone','Late pickup','German','camino') returning id, destination`, [id]))
+    expect(ins.rows[0].destination).toBe('uk')   // copied from the booking, whatever the form says
     const cid = ins.rows[0].id
-    expect((await as('sales', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(0)
+    await expect(as('sales', () => db.query(`update complaints set handled_by = 'Bob' where id = $1`, [cid]))).rejects.toThrow(/check/)
     expect((await as('norole', () => db.query(`select 1 from complaints`))).rows).toHaveLength(0)
     await expect(as('sales', () => db.query(`update complaints set resolved_date = '2027-03-01' where id = $1`, [cid]))).rejects.toThrow(/check/)
-    expect((await as('admin', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(1)
+    expect((await as('sales', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(1)
+    expect((await db.query(`select 1 from audit_events where event_type = 'complaint_delete'`)).rows).toHaveLength(1)
   })
   it('anyone on staff edits the bulletin, and edits are audited', async () => {
     const r = await as('sales', () => db.query<{ id: string }>(`insert into bulletin_lines (bulletin_id,start_date,end_date,place,message,kind) select id,'2027-08-01','2027-08-02','Leon','Fiesta','avoid' from bulletins limit 1 returning id`))

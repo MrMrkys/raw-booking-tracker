@@ -39,7 +39,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const opsLog = logRows.filter((l) => l.kind === 'ops')
   const csLog = logRows.filter((l) => l.kind === 'cs')
   const checklistOpen = CHECKLIST.filter((c) => (b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done') === 'not_done').length
-  const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string }[]
+  const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
 
   const save = canWrite && <div className="mt-4 pt-4 border-t border-line"><button className="btn btn-primary">Save changes</button></div>
@@ -238,7 +238,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {issueRows.map((i) => (
               <li key={i.id} className="border border-line rounded-md p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium">{i.client_name}</span><span className="text-muted">{fmtDate(i.contact_date)} · {CHANNEL_LABEL[i.channel]} · handled by {who(i.handled_by)}</span>
+                  <span className="font-medium">{i.client_name}</span><span className="text-muted">{fmtDate(i.contact_date)} · {CHANNEL_LABEL[i.channel]} · handled by {i.handled_by ?? 'not recorded'}</span>
                   {i.resolved_date ? <span className="chip chip-ok">Resolved {fmtDate(i.resolved_date)}</span> : <span className="chip chip-warn">Open</span>}
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words">{i.summary}</p>
