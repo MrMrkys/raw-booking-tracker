@@ -26,17 +26,37 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     q.set('page', String(p))
     return `/bookings?${q}`
   }
-  const viewLabel = VIEWS.find((v) => v.key === sp.view)?.label ?? 'Bookings'
+  const active = params.view ?? 'all'
+  const ctx = { today, userId: me.id }
+  const counts = Object.fromEntries(VIEWS.map((v) => [v.key, filterBookings(all, { view: v.key }, ctx).length]))
+  const viewHref = (k: string) => {
+    const q = new URLSearchParams(Object.entries(sp).filter(([key, v]) => v && key !== 'page' && key !== 'view') as [string, string][])
+    q.set('view', k)
+    return `/bookings?${q}`
+  }
 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">{viewLabel}</h1>
-        <p className="text-muted">{rows.length} of {all.length} bookings</p>
+        <h1 className="text-xl font-semibold">Bookings</h1>
+        <p className="text-muted">{rows.length} shown</p>
       </div>
 
+      <nav aria-label="Booking views" className="mt-4 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]">
+        {VIEWS.map((v) => {
+          const on = v.key === active
+          return (
+            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined}
+              className={`shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
+              {v.label}
+              <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`}>{counts[v.key]}</span>
+            </Link>
+          )
+        })}
+      </nav>
+
       <form method="get" className="card mt-4 p-3 grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-6 items-end">
-        {sp.view && <input type="hidden" name="view" value={sp.view} />}
+        <input type="hidden" name="view" value={active} />
         <div className="col-span-2">
           <label className="label" htmlFor="q">Search name, VT reference or trip code</label>
           <input id="q" name="q" defaultValue={sp.q} className="input" />
@@ -49,7 +69,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
         <Select name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', 'Awaiting VT reference'], ...CHECKLIST.map((c) => [c.key, c.label] as [string, string])]} />
         <div><label className="label" htmlFor="from">Trip start from</label><input id="from" type="date" name="from" defaultValue={sp.from} className="input" /></div>
         <div><label className="label" htmlFor="to">Trip start to</label><input id="to" type="date" name="to" defaultValue={sp.to} className="input" /></div>
-        <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href={sp.view ? `/bookings?view=${sp.view}` : '/bookings'} className="btn">Clear</Link></div>
+        <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href={`/bookings?view=${active}`} className="btn">Clear</Link></div>
       </form>
 
       <div className="card card-strong mt-4 overflow-x-auto">

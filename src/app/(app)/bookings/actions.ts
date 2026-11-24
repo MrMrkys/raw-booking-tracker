@@ -32,9 +32,9 @@ async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set
 export async function createBooking(fd: FormData) {
   const { sb, me, perms } = await requirePerm('bookings.write')
   const p = parseBooking(fd)
-  if ('error' in p) redirect(`/bookings/new?error=${encodeURIComponent(p.error!)}`)
+  if ('error' in p) redirect(`/bookings/new/camino?error=${encodeURIComponent(p.error!)}`)
   const data = p.data!
-  const fail = (m: string): never => redirect(`/bookings/new?error=${encodeURIComponent(m)}`)
+  const fail = (m: string): never => redirect(`/bookings/new/camino?error=${encodeURIComponent(m)}`)
   const people: (typeof travellerSchema._output)[] = []
   const leadKey = String(fd.get('lead') ?? '')
   let leadAt = 0
@@ -50,12 +50,12 @@ export async function createBooking(fd: FormData) {
   }
   if (!people.length) return fail('Add at least one traveller')
   const rule = await dateRules(data, fd, perms)
-  if (!rule.ok) redirect(`/bookings/new?error=${encodeURIComponent(rule.message)}`)
+  if (!rule.ok) redirect(`/bookings/new/camino?error=${encodeURIComponent(rule.message)}`)
 
   const { data: row, error } = await sb.from('bookings').insert({ ...data, created_by: me.id, updated_by: me.id }).select('id').single()
   if (error) {
     const dupe = error.code === '23505' ? 'That VT reference is already on another booking.' : error.message
-    redirect(`/bookings/new?error=${encodeURIComponent(dupe)}`)
+    redirect(`/bookings/new/camino?error=${encodeURIComponent(dupe)}`)
   }
   await sb.from('travellers').insert(people.map((t, i) => ({ ...t, booking_id: row.id, is_lead: i === leadAt, position: i })))
   const opening = String(fd.get('first_note') ?? '').trim()
