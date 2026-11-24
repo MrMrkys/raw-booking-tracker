@@ -91,10 +91,10 @@ describe('parseImport on sheet-shaped rows', () => {
     expect(by('A50001').booking.legacy).toMatchObject({ 'Total Sales Price AUD SE': '13000' })
   })
 
-  it('turns Ops and Manila text into dated log entries, keeping the original text', () => {
+  it('turns Ops and CS text into dated log entries, keeping the original text', () => {
     const x = by('A36907')
     expect(x.logs).toEqual([
-      { kind: 'manila', entry_date: '2026-07-14', type: 'addon_followup', body: '14JUL | NB Add on' },
+      { kind: 'cs', entry_date: '2026-07-14', type: 'addon_followup', body: '14JUL | NB Add on' },
       { kind: 'ops', entry_date: '2026-11-06', type: null, body: '06/11 MN' },
     ])
     expect(x.booking.may_contact).toBe('yes')

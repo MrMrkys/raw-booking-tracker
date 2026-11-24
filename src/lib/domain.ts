@@ -1,11 +1,11 @@
 export const ALLOWED_DOMAIN = 'rawtravel.com'
 
-export const ROLES = ['sales_agent', 'operations', 'manila', 'finance', 'admin'] as const
+export const ROLES = ['sales_agent', 'operations', 'cs', 'finance', 'admin'] as const
 export type Role = (typeof ROLES)[number]
 export const ROLE_LABEL: Record<Role, string> = {
   sales_agent: 'Sales agent',
   operations: 'Operations',
-  manila: 'Manila team',
+  cs: 'CS team (customer service)',
   finance: 'Finance',
   admin: 'Admin',
 }
@@ -44,9 +44,9 @@ export const DATE_LABEL: Record<string, string> = Object.fromEntries(
 
 export const STATUS_LABEL = { active: 'Active', completed: 'Completed', cancelled: 'Cancelled' } as const
 export const NOTE_CATEGORY = {
-  general: 'General', sales: 'Sales', ops: 'Ops', manila: 'Manila', finance: 'Finance', on_trail: 'On trail',
+  general: 'General', sales: 'Sales', ops: 'Ops', cs: 'CS', finance: 'Finance', on_trail: 'On trail',
 } as const
-export const MANILA_TYPE = {
+export const CS_TYPE = {
   insurance_address: 'Insurance, address and contact details', addon_followup: 'Add-on follow-up', other: 'Other',
 } as const
 export const ROOM_LABEL = { single: 'Single', double_twin: 'Double or twin' } as const

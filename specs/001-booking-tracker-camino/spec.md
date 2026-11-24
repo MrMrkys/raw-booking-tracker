@@ -20,7 +20,7 @@
 - Q: Where is client data stored? → A: Sydney, Australia.
 
 ### Session 2026-11-22 (round 2)
-- Q: What does "PI" stand for? → A: It is the Manila team's workstream; the spec keeps the label "PI".
+- Q: What does "PI" stand for? → A: It is the CS team's workstream; the spec keeps the label "PI".
 - Q: What is "Date Requested"? → A: The date the request was sent to suppliers. Kept as a milestone.
 - Q: Where is "Docs Ready" tracked? → A: In the Docs Ready column (header text is missing in some tabs and the column is empty in the sample copy). Kept as a checklist item.
 - Q: Initials-to-person list for import? → A: Skipped for now. Import keeps the original text; mapping initials to users is deferred.
@@ -29,7 +29,7 @@
 
 ## 1. Summary
 
-One internal web application replaces the per-agent spreadsheets. Each **booking** is one record with a consistent structure, a status-based checklist, an Ops owner and log, a Manila follow-up log, and a single notes timeline. All staff signed in with a `@rawtravel.com` Google account can see and edit all bookings, and every change is recorded with who and when.
+One internal web application replaces the per-agent spreadsheets. Each **booking** is one record with a consistent structure, a status-based checklist, an Ops owner and log, a CS follow-up log, and a single notes timeline. All staff signed in with a `@rawtravel.com` Google account can see and edit all bookings, and every change is recorded with who and when.
 
 The MVP covers **Camino routes only**. The route list must be extendable so other destinations can be added later without redesign.
 
@@ -41,11 +41,11 @@ The MVP covers **Camino routes only**. The route list must be extendable so othe
 - One VT reference covers several travellers across rows, using `"` ditto marks, and some cells hold two refs or "TBD".
 - Dates are a mix of real dates and text ("22/10/27", "5 May 2027", "4 APR 2027") and some have the wrong year. Date columns also hold notes ("leaving early Sep", "POC phrasebook").
 - Margins are mixed formats (0.45, 45.0, "multiple bookings", "N/A", "na").
-- Ops and Manila entries are "date + initials" text with no structure ("06/11 MN", "14JUL | NB Add on").
+- Ops and CS entries are "date + initials" text with no structure ("06/11 MN", "14JUL | NB Add on").
 - Hotel request tracking, payments and room allocations sit in separate, mostly hidden, tabs.
 
 **Goals**
-- G1. One consistent booking record that Sales, Ops and the Manila team all work from.
+- G1. One consistent booking record that Sales, Ops and the CS team all work from.
 - G2. At-a-glance visibility of what is outstanding per booking and across bookings.
 - G3. One timeline of notes and logs per booking.
 - G4. Company-only access, with a full change history because everyone can edit.
@@ -67,11 +67,11 @@ All roles can view and edit all bookings and all fields (owner decision). Roles 
 |---|---|---|
 | Sales Agent | Sales team | Owns bookings they create; sees all |
 | Operations Staff | Ops team | Can be assigned as a booking's Ops owner |
-| Manila Team | Manila follow-up team | Writes the contact log and add-on list |
+| Manila Team | CS follow-up team | Writes the contact log and add-on list |
 | Finance | Finance staff | No extra access in MVP |
 | Admin | Team Leader and delegates | Only role that can manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list, and override date rules |
 
-"PI" is the label the sheets use for the Manila team's follow-up work, and the spec keeps that term.
+"PI" is the label the sheets use for the CS team's follow-up work, and the spec keeps that term.
 
 ## 4. User Scenarios & Testing *(mandatory)*
 
@@ -122,7 +122,7 @@ Sales and Ops set the status of Docs ready, App created, Transfers booked and Ba
 1. **Given** a booking, **When** I set a checklist item to Done, **Then** the booking shows who and when.
 2. **Given** an item does not apply, **When** I set it to Not applicable, **Then** it no longer counts as outstanding.
 3. **Given** a checklist item, **When** I add a note (for example "1 bag direct to Santiago"), **Then** the note stays with that item.
-4. **Given** a booking, **When** I view it, **Then** I see one outstanding-items summary from checklist states, missing milestone dates, open Manila follow-ups and a missing VT reference.
+4. **Given** a booking, **When** I view it, **Then** I see one outstanding-items summary from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
 5. **Given** I record a deposit date earlier than the booked date, **When** I save, **Then** it is rejected unless I am an Admin who gives a reason.
 
 ---
@@ -173,9 +173,9 @@ Operations has one assigned owner per booking and a dated log of actions ("reque
 
 ---
 
-### User Story 7 - Manila team contact log and add-ons (Priority: P2)
+### User Story 7 - CS team contact log and add-ons (Priority: P2)
 
-The Manila team records whether the client may be contacted, logs each contact (insurance, address and contact details, add-on follow-up), tracks add-ons from Requested to Confirmed, and notes follow-up needed.
+The CS team records whether the client may be contacted, logs each contact (insurance, address and contact details, add-on follow-up), tracks add-ons from Requested to Confirmed, and notes follow-up needed.
 
 **Why this priority**: Needed for daily Manila work, but the app is useful to Sales and Ops without it.
 
@@ -183,7 +183,7 @@ The Manila team records whether the client may be contacted, logs each contact (
 
 **Acceptance Scenarios**:
 1. **Given** the client may not be contacted, **When** anyone opens the booking, **Then** a prominent "Do not contact" marker shows.
-2. **Given** a contact, **When** the Manila team logs it, **Then** the entry records date, person and type.
+2. **Given** a contact, **When** the CS team logs it, **Then** the entry records date, person and type.
 3. **Given** an add-on, **When** it is recorded, **Then** it shows Requested until someone marks it Confirmed.
 4. **Given** follow-up is needed, **When** it is added, **Then** it appears in the outstanding-items summary and the "Needs attention" view.
 
@@ -293,7 +293,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-020**: System MUST provide four checklist items: Docs ready, App created, Transfers booked, Bags booked. Each has a status (Not done, Done, Not applicable), a free-text note, and who and when.
 - **FR-021**: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
 - **FR-022**: System MUST reject impossible date combinations unless an Admin overrides with a reason.
-- **FR-023**: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open Manila follow-ups and a missing VT reference.
+- **FR-023**: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
 - **FR-024**: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
 
 **Pricing and margin**
@@ -318,7 +318,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-060**: System MUST record whether the client may be contacted (Yes, No, Not recorded) and MUST show a prominent "Do not contact" marker when No.
 - **FR-061**: System MUST provide a dated Manila contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
 - **FR-062**: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
-- **FR-063**: Open Manila follow-ups MUST count as outstanding items.
+- **FR-063**: Open CS follow-ups MUST count as outstanding items.
 
 **Groups**
 - **FR-070**: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
@@ -421,7 +421,7 @@ Source: agent tabs (Adrian, Liz, Lilia, Caleb, Liana) and Groups. Level B = book
 | PI Contacted re Insurance, address & contact details | Split | Manila contact log | B |
 | PI Add-Ons Requested | Keep | Add-on line, state Requested | B |
 | PI Add-Ons Confirmed | Keep | Add-on line, state Confirmed | B |
-| Additional PI Follow-Up | Keep | Manila follow-up (counts as outstanding) | B |
+| Additional PI Follow-Up | Keep | CS follow-up (counts as outstanding) | B |
 | Date entered In GT | Keep (GT = group trip) | Date the booking was entered into the group trip | Group link |
 | Total Sales Price AUD SE | Preserve | Legacy data (price-adjustment log is later) | B |
 | Margin (second) | Preserve | Legacy data | B |

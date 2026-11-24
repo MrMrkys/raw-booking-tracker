@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { TabPanel, Tabs } from '@/components/Tabs'
-import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, MANILA_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
+import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
 import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { outstandingItems } from '@/lib/outstanding'
@@ -12,7 +12,7 @@ import type { Booking } from '@/lib/types'
 import * as A from '../actions'
 
 type Note = { id: string; category: keyof typeof NOTE_CATEGORY; body: string; author_id: string | null; created_at: string }
-type Log = { id: string; kind: 'ops' | 'manila'; entry_date: string; type: keyof typeof MANILA_TYPE | null; body: string; author_id: string | null; created_at: string }
+type Log = { id: string; kind: 'ops' | 'cs'; entry_date: string; type: keyof typeof CS_TYPE | null; body: string; author_id: string | null; created_at: string }
 type Hist = { id: number; table_name: string; action: string; field: string | null; old_value: string | null; new_value: string | null; changed_by: string | null; changed_at: string }
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; tab?: string }> }) {
@@ -37,7 +37,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const noteRows = (notes.data ?? []) as Note[]
   const logRows = (logs.data ?? []) as Log[]
   const opsLog = logRows.filter((l) => l.kind === 'ops')
-  const manilaLog = logRows.filter((l) => l.kind === 'manila')
+  const csLog = logRows.filter((l) => l.kind === 'cs')
   const checklistOpen = CHECKLIST.filter((c) => (b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done') === 'not_done').length
   const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
@@ -48,7 +48,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     { id: 'booking', label: 'Booking details' },
     { id: 'requests', label: 'Special requests' },
     { id: 'checklist', label: 'Checklist', badge: checklistOpen },
-    { id: 'logs', label: 'Ops and Manila' },
+    { id: 'logs', label: 'Ops and CS' },
     { id: 'notes', label: 'Notes', badge: noteRows.length },
     { id: 'issues', label: 'Client issues', badge: issueRows.filter((i) => !i.resolved_date).length },
     { id: 'history', label: 'History and status' },
@@ -174,20 +174,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               )}
               <LogList rows={opsLog} who={who} />
             </section>
-            <section aria-label="Manila">
-              <h2 className="font-semibold">Manila team</h2>
-              <p className="text-muted text-xs">{CONTACT_LABEL[b.may_contact]}{b.manila_followup && ` · Follow-up: ${b.manila_followup}`}</p>
+            <section aria-label="CS">
+              <h2 className="font-semibold">CS team</h2>
+              <p className="text-muted text-xs">{CONTACT_LABEL[b.may_contact]}{b.cs_followup && ` · Follow-up: ${b.cs_followup}`}</p>
               {canWrite && (
-                <form action={A.addLog.bind(null, id, 'manila')} className="mt-3 grid gap-2">
+                <form action={A.addLog.bind(null, id, 'cs')} className="mt-3 grid gap-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input type="date" name="entry_date" defaultValue={today} aria-label="Date" className="input" />
-                    <select name="type" aria-label="Type" className="input">{Object.entries(MANILA_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                    <select name="type" aria-label="Type" className="input">{Object.entries(CS_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                   </div>
                   <textarea name="body" rows={2} required aria-label="Contact log entry" placeholder="Contact made" className="input" />
                   <div><button className="btn">Add contact</button></div>
                 </form>
               )}
-              <LogList rows={manilaLog} who={who} />
+              <LogList rows={csLog} who={who} />
               <h3 className="font-medium mt-4">Add-ons</h3>
               <ul className="mt-2 grid gap-1">
                 {b.addons.map((a) => (
@@ -288,7 +288,7 @@ function LogList({ rows, who }: { rows: Log[]; who: (id: string | null) => strin
     <ul className="mt-3 grid gap-2">
       {rows.map((l) => (
         <li key={l.id} className="border-l-2 border-line pl-3">
-          <p className="text-xs text-muted">{fmtDate(l.entry_date)} · {who(l.author_id)}{l.type && ` · ${MANILA_TYPE[l.type]}`}</p>
+          <p className="text-xs text-muted">{fmtDate(l.entry_date)} · {who(l.author_id)}{l.type && ` · ${CS_TYPE[l.type]}`}</p>
           <p className="whitespace-pre-wrap">{l.body}</p>
         </li>
       ))}

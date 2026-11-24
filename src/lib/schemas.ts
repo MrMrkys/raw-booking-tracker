@@ -38,7 +38,7 @@ export const bookingSchema = z.object({
   special_requests: str,
   client_expectations: str,
   may_contact: z.enum(['yes', 'no', 'unrecorded']).default('unrecorded'),
-  manila_followup: str,
+  cs_followup: str,
   same_hotels_as: str,
   date_entered_in_group: date,
   price_pp: money, discount_pp: money,
@@ -61,6 +61,6 @@ export const travellerSchema = z.object({
   bike_height: str,
 })
 export const noteSchema = z.object({
-  category: z.enum(['general', 'sales', 'ops', 'manila', 'finance', 'on_trail']).default('general'),
+  category: z.enum(['general', 'sales', 'ops', 'cs', 'finance', 'on_trail']).default('general'),
   body: z.string().trim().min(1, 'Write something first').max(5000),
 })

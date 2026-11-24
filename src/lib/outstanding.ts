@@ -4,7 +4,7 @@ import type { Booking } from './types'
 
 export type Outstanding = { key: string; label: string; due: boolean }
 
-type Input = Pick<Booking, 'vt_ref' | 'trip_start_date' | 'status' | 'checklist_items' | 'addons' | 'manila_followup'> &
+type Input = Pick<Booking, 'vt_ref' | 'trip_start_date' | 'status' | 'checklist_items' | 'addons' | 'cs_followup'> &
   Partial<Record<(typeof MILESTONES)[number]['key'], string | null>>
 
 /** FR-023: everything still open on a booking. `due` = inside its lead time before the trip (FR-024). */
@@ -21,7 +21,7 @@ export function outstandingItems(b: Input, today: string): Outstanding[] {
     if ('lead' in m && !b[m.key]) out.push({ key: m.key, label: m.label, due: due(m.lead) })
   }
   for (const a of b.addons) if (a.state === 'requested') out.push({ key: 'addon:' + a.id, label: `Add-on to confirm: ${a.name}`, due: true })
-  if (b.manila_followup?.trim()) out.push({ key: 'manila_followup', label: 'Manila follow-up', due: true })
+  if (b.cs_followup?.trim()) out.push({ key: 'cs_followup', label: 'CS follow-up', due: true })
   return out
 }
 

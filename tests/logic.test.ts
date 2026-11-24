@@ -70,7 +70,7 @@ describe('numbers', () => {
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
   trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
-  special_requests: null, client_expectations: null, may_contact: 'unrecorded', manila_followup: null,
+  special_requests: null, client_expectations: null, may_contact: 'unrecorded', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
   price_pp: 8350, discount_pp: 100, net_price_pp: 8250, margin_before_dis: null, margin_after_dis: null,
@@ -92,10 +92,10 @@ describe('outstanding items (FR-023, FR-024)', () => {
     expect(near.find((o) => o.key === 'transfers_booked')?.due).toBe(false)
     expect(near.find((o) => o.key === 'paid_in_full')?.due).toBe(true)
   })
-  it('missing VT reference, requested add-ons and Manila follow-up are always due', () => {
-    const o = outstandingItems(base({ vt_ref: null, manila_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
+  it('missing VT reference, requested add-ons and CS follow-up are always due', () => {
+    const o = outstandingItems(base({ vt_ref: null, cs_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
     expect(o.filter((x) => x.due).map((x) => x.label)).toEqual(
-      expect.arrayContaining(['Awaiting VT reference', 'Manila follow-up', 'Add-on to confirm: Bike hire']))
+      expect.arrayContaining(['Awaiting VT reference', 'CS follow-up', 'Add-on to confirm: Bike hire']))
   })
   it('Not applicable and Done are not outstanding', () => {
     const items = base().checklist_items.map((c, i) => ({ ...c, status: i === 0 ? ('done' as const) : ('not_applicable' as const) }))

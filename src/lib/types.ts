@@ -46,7 +46,7 @@ export type Booking = {
   special_requests: string | null
   client_expectations: string | null
   may_contact: 'yes' | 'no' | 'unrecorded'
-  manila_followup: string | null
+  cs_followup: string | null
   date_booked: string | null
   welcome_letter_sent: string | null
   deposit_paid: string | null

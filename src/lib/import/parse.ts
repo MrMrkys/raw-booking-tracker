@@ -19,7 +19,7 @@ export type ImportRow = {
   travellers: { first_name: string; surname: string; is_lead: boolean; room_type: string | null; dietary_medical: string | null; bike_height: string | null; position: number }[]
   checklist: { item: string; status: 'not_done' | 'done' | 'not_applicable'; note: string | null }[]
   notes: { category: string; body: string }[]
-  logs: { kind: 'ops' | 'manila'; entry_date: string; type: string | null; body: string }[]
+  logs: { kind: 'ops' | 'cs'; entry_date: string; type: string | null; body: string }[]
   addons: { name: string; state: 'requested' | 'confirmed' }[]
   errors: string[]
   warnings: string[]
@@ -60,7 +60,7 @@ const ALIASES: Record<string, string> = {
   'pi contact y n': 'pi_may_contact',
   'pi contacted re insurance address contact details': 'pi_contacted',
   'pi add ons requested': 'addon_requested', 'pi add ons confirmed': 'addon_confirmed',
-  'additional pi follow up': 'manila_followup',
+  'additional pi follow up': 'cs_followup',
   'date entered in gt': 'date_entered_in_group',
   notes: 'notes',
 }
@@ -196,14 +196,14 @@ export function parseImport(grid: Cell[][], opts: ImportOptions): ImportResult {
       if (Math.abs(calc - netFile) > 0.5) row.warnings.push(`Net price in file (${netFile}) differs from price minus discount (${calc})`) // FR-097
     }
 
-    // Manila (PI)
+    // CS (PI)
     const mc = pick('pi_may_contact')
     b.may_contact = YES.test(mc) ? 'yes' : /^(n|no)$/i.test(mc) ? 'no' : 'unrecorded'
     if (mc && b.may_contact === 'unrecorded') legacy['PI Contact Y/N'] = mc
-    b.manila_followup = distinct(rs.map((r) => one(r, 'manila_followup'))).join('\n') || null
+    b.cs_followup = distinct(rs.map((r) => one(r, 'cs_followup'))).join('\n') || null
     for (const t of distinct(rs.map((r) => one(r, 'pi_contacted')))) {
       if (/^(y|yes|n|no)$/i.test(t)) legacy['PI Contacted'] = t
-      else row.logs.push({ kind: 'manila', entry_date: findDateInText(t, opts.logYear) ?? `${opts.logYear}-01-01`, type: /add[\s-]?on/i.test(t) ? 'addon_followup' : 'insurance_address', body: t })
+      else row.logs.push({ kind: 'cs', entry_date: findDateInText(t, opts.logYear) ?? `${opts.logYear}-01-01`, type: /add[\s-]?on/i.test(t) ? 'addon_followup' : 'insurance_address', body: t })
     }
     for (const [t, state] of [['addon_requested', 'requested'], ['addon_confirmed', 'confirmed']] as const)
       for (const name of distinct(rs.map((r) => one(r, t)))) row.addons.push({ name, state })

@@ -76,13 +76,13 @@ export function RequestsSection({ b = {} }: { b?: Partial<Booking> }) {
       <Field label="Special requests" name="special_requests" wide><textarea id="special_requests" name="special_requests" defaultValue={b.special_requests ?? ''} rows={4} className="input" /></Field>
       <Field label="Client expectations" name="client_expectations" wide><textarea id="client_expectations" name="client_expectations" defaultValue={b.client_expectations ?? ''} rows={4} className="input" /></Field>
       <Field label="Same hotels as (VT reference or booking)" name="same_hotels_as">{txt('same_hotels_as', b.same_hotels_as)}</Field>
-      <Field label="Manila: may we contact the client?" name="may_contact">
+      <Field label="CS: may we contact the client?" name="may_contact">
         <select id="may_contact" name="may_contact" defaultValue={b.may_contact ?? 'unrecorded'} className="input">
           {Object.entries(CONTACT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Field>
-      <Field label="Manila follow-up (clear when done)" name="manila_followup" wide>
-        <textarea id="manila_followup" name="manila_followup" defaultValue={b.manila_followup ?? ''} rows={3} className="input" />
+      <Field label="CS follow-up (clear when done)" name="cs_followup" wide>
+        <textarea id="cs_followup" name="cs_followup" defaultValue={b.cs_followup ?? ''} rows={3} className="input" />
       </Field>
     </div>
   )

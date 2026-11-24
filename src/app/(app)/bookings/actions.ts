@@ -158,14 +158,14 @@ export async function addNote(id: string, fd: FormData) {
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Note added')
 }
 
-/** Ops log and Manila contact log share one table (FR-051, FR-061). */
-export async function addLog(id: string, kind: 'ops' | 'manila', fd: FormData) {
+/** Ops log and CS contact log share one table (FR-051, FR-061). */
+export async function addLog(id: string, kind: 'ops' | 'cs', fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const body = String(fd.get('body') ?? '').trim()
   const entry_date = String(fd.get('entry_date') ?? '')
   if (!body) return back(id, 'error', 'Write something first')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(entry_date)) return back(id, 'error', 'Choose a date')
-  const type = kind === 'manila' ? String(fd.get('type') || 'other') : null
+  const type = kind === 'cs' ? String(fd.get('type') || 'other') : null
   const { error } = await sb.from('log_entries').insert({ booking_id: id, kind, entry_date, type, body, author_id: me.id })
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Log entry added')
 }
