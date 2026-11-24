@@ -67,15 +67,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Bookings</h1>
-        <p className="text-muted">{rows.length} shown</p>
-      </div>
-
-      <div className="mt-4"><DestinationBar path="/bookings" dest={dest} /></div>
-
-      <div className="mt-3">
-        <ListToolbar action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
+      <ListToolbar title="Bookings" aside={<p>{rows.length} shown</p>} action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
           hidden={{ view: validView, month }}
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <FilterGrid>
@@ -90,7 +82,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bookings" className="btn">Clear</Link></div>
           </FilterGrid>
         </ListToolbar>
-      </div>
+
+      <div className="mt-3"><DestinationBar path="/bookings" dest={dest} /></div>
 
       <nav aria-label="Booking views" className={`mt-3 ${bar}`}>
         {VIEWS.map((v) => {

@@ -7,8 +7,8 @@ import { useId, useState } from 'react'
  * The same top bar on every list: search, a filter icon that opens the filter panel, and the "new" button.
  * One GET form holds the search and every filter field, so pressing Enter or Apply applies them together.
  */
-export function ListToolbar({ action, q, searchLabel, placeholder, activeFilters = 0, hidden = {}, newButton, children }: {
-  action: string; q?: string; searchLabel: string; placeholder: string; activeFilters?: number
+export function ListToolbar({ title, aside, action, q, searchLabel, placeholder, activeFilters = 0, hidden = {}, newButton, children }: {
+  title: string; aside?: React.ReactNode; action: string; q?: string; searchLabel: string; placeholder: string; activeFilters?: number
   hidden?: Record<string, string | undefined>; newButton?: React.ReactNode; children?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -16,19 +16,23 @@ export function ListToolbar({ action, q, searchLabel, placeholder, activeFilters
   return (
     <form method="get" action={action} role="search" aria-label={searchLabel}>
       {Object.entries(hidden).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
-      <div className="flex items-center gap-2">
-        <div className="relative grow">
-          <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input name="q" type="search" defaultValue={q} placeholder={placeholder} aria-label={searchLabel} className="input !min-h-10 !pl-9" />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <h1 className="text-xl font-semibold">{title}</h1>
+        <div className="flex min-w-[15rem] max-w-2xl grow basis-96 items-center gap-2">
+          <div className="relative grow">
+            <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input name="q" type="search" defaultValue={q} placeholder={placeholder} aria-label={searchLabel} className="input !min-h-10 !pl-9" />
+          </div>
+          {children && (
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} aria-label={activeFilters ? `Filters, ${activeFilters} active` : 'Filters'} title="Filters"
+              className={`btn !min-h-10 !px-3 relative shrink-0 ${open || activeFilters ? '!border-[var(--accent)]' : ''}`}>
+              <SlidersHorizontal size={18} aria-hidden />
+              {activeFilters > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-xs font-semibold text-[var(--accent-ink)]">{activeFilters}</span>}
+            </button>
+          )}
+          {newButton}
         </div>
-        {children && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} aria-label={activeFilters ? `Filters, ${activeFilters} active` : 'Filters'} title="Filters"
-            className={`btn !min-h-10 !px-3 relative ${open || activeFilters ? '!border-[var(--accent)]' : ''}`}>
-            <SlidersHorizontal size={18} aria-hidden />
-            {activeFilters > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-xs font-semibold text-[var(--accent-ink)]">{activeFilters}</span>}
-          </button>
-        )}
-        {newButton}
+        {aside && <div className="ml-auto text-muted">{aside}</div>}
       </div>
       {children && <div id={id} hidden={!open} className="card card-strong mt-3 p-3">{children}</div>}
     </form>

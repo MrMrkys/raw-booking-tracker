@@ -32,7 +32,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const href = (s: (typeof slots)[number], route?: string) => `/bookings?view=all&from=${s.from}&to=${s.to}${route ? `&route=${route}` : ''}`
 
   return (
-    <div className="max-w-5xl grid gap-5">
+    <div className="grid gap-5">
       <h1 className="text-xl font-semibold">Dashboard</h1>
 
       <section aria-label="Booking counts" className="grid grid-cols-2 lg:grid-cols-5 gap-3">

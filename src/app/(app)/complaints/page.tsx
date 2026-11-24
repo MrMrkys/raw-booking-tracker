@@ -16,7 +16,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
-  if (dest !== 'camino') return <div className="grid gap-4 max-w-6xl"><h1 className="text-xl font-semibold">Client issues</h1><DestinationBar path="/complaints" dest={dest} /><DestinationComingSoon dest={dest} what="Client issues" /></div>
+  if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Client issues</h1><DestinationBar path="/complaints" dest={dest} /><DestinationComingSoon dest={dest} what="Client issues" /></div>
   const [{ data }, { data: prefill }] = await Promise.all([
     sb.from('complaints').select('*, bookings(vt_ref,trip_code)').eq('destination', dest).order('contact_date', { ascending: false }).limit(500),
     booking ? sb.from('bookings').select('id,vt_ref').eq('id', booking).maybeSingle() : Promise.resolve({ data: null }),
@@ -32,13 +32,8 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   if (needle) rows = rows.filter((r) => `${r.client_name} ${ref(r.bookings)} ${r.summary}`.toLowerCase().includes(needle))
 
   return (
-    <div className="max-w-6xl grid gap-4">
-      <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Client issues</h1>
-        <p className="text-muted">{rows.length} shown</p>
-      </div>
-      <DestinationBar path="/complaints" dest={dest} />
-      <ListToolbar action="/complaints" q={q} searchLabel="Search client, VT reference or summary" placeholder="Search client, VT reference or summary" activeFilters={filterCount}
+    <div className="grid gap-4">
+      <ListToolbar title="Client issues" aside={<p>{rows.length} shown</p>} action="/complaints" q={q} searchLabel="Search client, VT reference or summary" placeholder="Search client, VT reference or summary" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/complaints?new=1" label="Log a client issue" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="show" label="Status" value={show} blank={null} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
@@ -47,6 +42,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
           <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/complaints" className="btn">Clear</Link></div>
         </FilterGrid>
       </ListToolbar>
+      <DestinationBar path="/complaints" dest={dest} />
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
@@ -72,7 +68,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
 
 
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="stack-table w-full text-sm">
           <thead><tr><th className="th">Itinerary</th><th className="th">Client</th><th className="th">Contact</th><th className="th">Issue</th><th className="th">Handled by</th><th className="th">Resolved</th></tr></thead>
           <tbody>
             {rows.map((r) => (
@@ -80,7 +76,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
                 <td className="td whitespace-nowrap"><Link href={`/bookings/${r.booking_id}?tab=issues`} className="underline text-accent">{ref(r.bookings)}</Link><br /><span className="text-xs text-muted">{destinationName(r.destination as 'camino')}</span></td>
                 <td className="td">{r.client_name}</td>
                 <td className="td whitespace-nowrap">{fmtDate(r.contact_date)}<br /><span className="text-muted text-xs">{CHANNEL_LABEL[r.channel]}</span></td>
-                <td className="td min-w-64">
+                <td className="td stack-full min-w-64">
                   <p className="whitespace-pre-wrap break-words">{r.summary}</p>
                   {canWrite && (
                     <details className="mt-2"><summary className="cursor-pointer text-xs text-muted">Edit, resolve or delete</summary>

@@ -16,7 +16,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
-  if (dest !== 'camino') return <div className="grid gap-4 max-w-6xl"><h1 className="text-xl font-semibold">Tasks</h1><DestinationBar path="/tasks" dest={dest} /><DestinationComingSoon dest={dest} what="Tasks" /></div>
+  if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Tasks</h1><DestinationBar path="/tasks" dest={dest} /><DestinationComingSoon dest={dest} what="Tasks" /></div>
   const { users } = await fetchRefs(sb)
   const staff = users.filter((u) => u.active && u.role)
   const name = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'
@@ -33,13 +33,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   rows = sortTasks(rows, today)
 
   return (
-    <div className="max-w-6xl grid gap-4">
-      <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Tasks</h1>
-        <p className="text-muted">{rows.length} shown</p>
-      </div>
-      <DestinationBar path="/tasks" dest={dest} />
-      <ListToolbar action="/tasks" q={q} searchLabel="Search tasks" placeholder="Search task, notes or person" activeFilters={filterCount}
+    <div className="grid gap-4">
+      <ListToolbar title="Tasks" aside={<p>{rows.length} shown</p>} action="/tasks" q={q} searchLabel="Search tasks" placeholder="Search task, notes or person" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/tasks?new=1" label="New task" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="who" label="Show tasks" value={who} blank={null}
@@ -48,6 +43,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/tasks" className="btn">Clear</Link></div>
         </FilterGrid>
       </ListToolbar>
+      <DestinationBar path="/tasks" dest={dest} />
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && isNew && (
@@ -68,7 +64,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       <p className="text-xs text-muted">Priority: {[1, 2, 3, 4].map((n) => `${n} ${PRIORITY_LABEL[n]}`).join(' · ')}. OD appears by itself when a task is past its due date and not Done.</p>
 
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="stack-table w-full text-sm">
           <thead><tr><th className="th">Pri</th><th className="th">Task</th><th className="th">Assigned by</th><th className="th">Assigned to</th><th className="th">Due</th><th className="th">Status</th></tr></thead>
           <tbody>
             {rows.map((t) => {
@@ -76,7 +72,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
               return (
                 <tr key={t.id} className="row-hover">
                   <td className="td" title={PRIORITY_LABEL[t.priority]}><span className="chip">{t.priority}</span></td>
-                  <td className="td min-w-64">
+                  <td className="td stack-full min-w-64">
                     <p className="whitespace-pre-wrap break-words">{t.task}</p>
                     {t.notes && <p className="text-xs text-muted mt-1 whitespace-pre-wrap break-words">{t.notes}</p>}
                     {canWrite && (

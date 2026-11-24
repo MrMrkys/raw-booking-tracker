@@ -42,11 +42,7 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Destination bulletin</h1>
-      </div>
-      <DestinationBar path="/bulletin" dest={dest} />
-      <ListToolbar action="/bulletin" q={q} searchLabel="Search bulletin lines" placeholder="Search location, update or route" activeFilters={filterCount}
+      <ListToolbar title="Destination bulletin" aside={<p>{bulletins.length} {bulletins.length === 1 ? "bulletin" : "bulletins"}</p>} action="/bulletin" q={q} searchLabel="Search bulletin lines" placeholder="Search location, update or route" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/bulletin?new=1" label="New bulletin" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="kind" label="Type" value={kind} options={Object.entries(BULLETIN_KIND)} />
@@ -54,6 +50,7 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
           <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bulletin" className="btn">Clear</Link></div>
         </FilterGrid>
       </ListToolbar>
+      <DestinationBar path="/bulletin" dest={dest} />
       {canWrite && isNew && (
         <section aria-label="New bulletin" className="card card-strong p-4">
           <h2 className="font-semibold">New bulletin</h2>
@@ -82,16 +79,16 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
             </div>
 
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack-table w-full text-sm">
                 <thead><tr><th className="th">Dates</th><th className="th">Location</th><th className="th w-full">Update</th><th className="th">Route</th><th className="th">Type</th></tr></thead>
                 <tbody>
                   {lines.map((l) => {
                     const past = l.end_date < today
                     return (
                       <tr key={l.id} className={`row-hover ${past ? 'opacity-60' : ''}`}>
-                        <td className="td whitespace-nowrap font-medium">{range(l)}{past && <span className="chip ml-2">Past</span>}</td>
-                        <td className="td whitespace-nowrap">{l.place}</td>
-                        <td className="td">
+                        <td className="td stack-full whitespace-nowrap font-medium">{range(l)}{past && <span className="chip ml-2">Past</span>}</td>
+                        <td className="td stack-full whitespace-nowrap max-md:text-muted">{l.place}</td>
+                        <td className="td stack-full">
                           <p className="break-words">{l.message}</p>
                           {canWrite && (
                             <details className="mt-2"><summary className="cursor-pointer text-xs text-muted">Edit or remove</summary>
