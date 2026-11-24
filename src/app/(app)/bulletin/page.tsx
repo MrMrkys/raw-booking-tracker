@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react'
+import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { getDestination } from '@/lib/destination'
 import { fmtDate } from '@/lib/format'
@@ -23,8 +25,8 @@ function LineFields({ l }: { l?: Line }) {
   )
 }
 
-export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string }> }) {
-  const { error, saved, kind, hidepast } = await searchParams
+export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string; new?: string }> }) {
+  const { error, saved, kind, hidepast, new: isNew } = await searchParams
   const { sb, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
@@ -39,8 +41,20 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid gap-4">
-      <h1 className="text-xl font-semibold">Destination bulletin</h1>
+      <div className="flex items-baseline justify-between gap-4 flex-wrap">
+        <h1 className="text-xl font-semibold">Destination bulletin</h1>
+        {canWrite && <Link href="/bulletin?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />New bulletin</Link>}
+      </div>
       <DestinationBar path="/bulletin" dest={dest} />
+      {canWrite && isNew && (
+        <section aria-label="New bulletin" className="card card-strong p-4">
+          <h2 className="font-semibold">New bulletin</h2>
+          <form action={createBulletin} className="mt-3 flex flex-wrap items-end gap-2">
+            <div className="grow max-w-md"><label className="label" htmlFor="new-title">Title</label><input id="new-title" name="title" required maxLength={200} placeholder="e.g. Camino Reminders 2028" className="input" /></div>
+            <button className="btn btn-primary">Create</button><Link href="/bulletin" className="btn">Cancel</Link>
+          </form>
+        </section>
+      )}
       <datalist id="routes">{ROUTE_LABELS.map((r) => <option key={r} value={r} />)}</datalist>
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
@@ -49,16 +63,6 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
         <a href={hidepast ? '/bulletin?hidepast=1' : '/bulletin'} className={`chip ${!kind ? 'chip-warn' : ''}`}>All types</a>
         {Object.entries(BULLETIN_KIND).map(([k, v]) => <a key={k} href={q({ kind: k })} className={`chip ${kind === k ? 'chip-warn' : ''}`}>{v}</a>)}
         <a href={hidepast ? '/bulletin' + (kind ? `?kind=${kind}` : '') : q({ hidepast: '1' })} className="chip ml-auto">{hidepast ? 'Show past lines' : 'Hide past lines'}</a>
-        {canWrite && (
-          <details className="relative">
-            <summary className="btn btn-primary cursor-pointer list-none">New bulletin</summary>
-            <form action={createBulletin} className="card card-strong raised absolute right-0 z-10 mt-2 w-80 p-3 grid gap-2">
-              <label className="label" htmlFor="new-title">Title</label>
-              <input id="new-title" name="title" required maxLength={200} placeholder="e.g. Camino Reminders 2028" className="input" />
-              <button className="btn btn-primary">Create</button>
-            </form>
-          </details>
-        )}
       </div>
 
       {bulletins.map((b) => {

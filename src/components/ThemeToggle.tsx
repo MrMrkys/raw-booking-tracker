@@ -3,10 +3,10 @@ import { Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 type Pref = 'system' | 'light' | 'dark'
-const OPTIONS: { value: Pref; label: string; Icon: typeof Sun }[] = [
-  { value: 'system', label: 'Match device', Icon: Monitor },
-  { value: 'light', label: 'Light', Icon: Sun },
-  { value: 'dark', label: 'Dark', Icon: Moon },
+const OPTIONS: { value: Pref; label: string; short: string; Icon: typeof Sun }[] = [
+  { value: 'system', label: 'Match device', short: 'Auto', Icon: Monitor },
+  { value: 'light', label: 'Light', short: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', short: 'Dark', Icon: Moon },
 ]
 
 const read = (): Pref => {
@@ -14,7 +14,7 @@ const read = (): Pref => {
 }
 
 /** System / Light / Dark. The choice is kept in this browser and applied as data-theme on <html> (see the script in the root layout). */
-export function ThemeToggle() {
+export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   const [pref, setPref] = useState<Pref>('system')
   useEffect(() => {
     setPref(read())
@@ -32,11 +32,11 @@ export function ThemeToggle() {
   }
 
   return (
-    <div role="group" aria-label="Colour theme" className="inline-flex rounded-md border p-0.5 gap-0.5 bg-[var(--glass-strong)]" style={{ borderColor: 'var(--line-strong)' }}>
-      {OPTIONS.map(({ value, label, Icon }) => (
+    <div role="group" aria-label="Colour theme" className={`${labelled ? 'grid grid-cols-3 w-full' : 'inline-flex'} rounded-[var(--radius-md)] border p-0.5 gap-0.5 bg-[var(--field)]`} style={{ borderColor: 'var(--line-strong)' }}>
+      {OPTIONS.map(({ value, label, short, Icon }) => (
         <button key={value} type="button" onClick={() => choose(value)} aria-pressed={pref === value} aria-label={label} title={label}
-          className={`inline-grid place-items-center size-8 rounded-sm cursor-pointer transition-colors ${pref === value ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
-          <Icon size={15} aria-hidden />
+          className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-sm)] cursor-pointer transition-colors text-sm ${labelled ? 'min-h-9 px-2' : 'size-8'} ${pref === value ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
+          <Icon size={15} aria-hidden />{labelled && short}
         </button>
       ))}
     </div>

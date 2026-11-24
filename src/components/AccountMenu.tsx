@@ -24,17 +24,17 @@ export function AccountMenu({ name, signOutAction }: { name: string; signOutActi
   return (
     <div ref={root} className="fixed z-40 right-4 bottom-4" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
       {open && (
-        <div role="dialog" aria-label="Account" className="card raised card-strong absolute bottom-full right-0 mb-2 w-64 p-4 grid gap-4">
-          <div className="min-w-0">
-            <p className="text-xs text-muted">Signed in as</p>
-            <p className="font-medium truncate">{name}</p>
+        <div role="dialog" aria-label="Account" className="card raised card-strong absolute bottom-full right-0 mb-3 w-72 overflow-hidden">
+          <div className="flex items-center gap-3 p-4">
+            <span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-sm font-semibold">{initials(name)}</span>
+            <div className="min-w-0"><p className="font-medium truncate">{name}</p><p className="text-xs text-muted">Signed in</p></div>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted">Theme</span>
-            <ThemeToggle />
+          <div className="border-t border-line p-4">
+            <p id="appearance" className="text-xs font-medium text-muted mb-2">Appearance</p>
+            <ThemeToggle labelled />
           </div>
-          <form action={signOutAction}>
-            <button className="btn w-full justify-center"><LogOut size={15} aria-hidden /> Sign out</button>
+          <form action={signOutAction} className="border-t border-line p-2">
+            <button className="nav-link w-full cursor-pointer"><LogOut size={15} aria-hidden /> Sign out</button>
           </form>
         </div>
       )}

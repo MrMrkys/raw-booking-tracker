@@ -5,7 +5,7 @@ import { getDestination } from '@/lib/destination'
 import { isoDate, str } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
 
-const go = (kind: 'error' | 'saved', msg: string): never => redirect(`/tasks?${kind}=${encodeURIComponent(msg)}`)
+const go = (kind: 'error' | 'saved', msg: string, extra = ''): never => redirect(`/tasks?${extra}${kind}=${encodeURIComponent(msg)}`)
 
 function parse(fd: FormData) {
   const priority = Number(str(fd, 'priority')), due = isoDate(str(fd, 'due_date')), status = str(fd, 'status') || 'og'
@@ -21,9 +21,9 @@ function parse(fd: FormData) {
 export async function createTask(fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const p = parse(fd)
-  if ('error' in p) return go('error', p.error!)
+  if ('error' in p) return go('error', p.error!, 'new=1&')
   const { error } = await sb.from('tasks').insert({ ...p.data!, destination: await getDestination(), assigned_by: me.id, updated_by: me.id })
-  if (error) return go('error', error.message)
+  if (error) return go('error', error.message, 'new=1&')
   revalidatePath('/tasks')
   return go('saved', 'Task added')
 }

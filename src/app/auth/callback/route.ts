@@ -16,5 +16,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=domain`)
   }
   await sb.rpc('log_event', { p_type: 'sign_in' })
-  return NextResponse.redirect(`${origin}/bookings`)
+  return NextResponse.redirect(`${origin}/dashboard`)
 }

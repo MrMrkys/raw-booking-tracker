@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { getDestination } from '@/lib/destination'
@@ -10,8 +11,8 @@ import { createComplaint, updateComplaint } from './actions'
 type Row = { id: string; booking_id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string;
   bookings: { vt_ref: string | null; trip_code: string | null } | null }
 
-export default async function Complaints({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; booking?: string; show?: string; q?: string }> }) {
-  const { error, saved, booking, show = 'open', q = '' } = await searchParams
+export default async function Complaints({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; booking?: string; show?: string; q?: string; new?: string }> }) {
+  const { error, saved, booking, show = 'open', q = '', new: isNew } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
@@ -38,14 +39,20 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-6xl grid gap-4">
-      <h1 className="text-xl font-semibold">Client issues</h1>
+      <div className="flex items-baseline justify-between gap-4 flex-wrap">
+        <h1 className="text-xl font-semibold">Client issues</h1>
+        <div className="flex items-center gap-4">
+          <p className="text-muted">{rows.length} shown</p>
+          {canWrite && <Link href="/complaints?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />Log a client issue</Link>}
+        </div>
+      </div>
       <DestinationBar path="/complaints" dest={dest} />
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
-      {canWrite && (
-        <details id="new" open={!!booking} className="card p-4">
-          <summary className="cursor-pointer font-medium">Log a client issue</summary>
+      {canWrite && (isNew || booking) && (
+        <section id="new" aria-label="Log a client issue" className="card card-strong p-4">
+          <h2 className="font-semibold">Log a client issue</h2>
           <form action={createComplaint} className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-3">
             <div className="col-span-2 md:col-span-3"><label className="label" htmlFor="booking_id">Booking (itinerary)</label>
               <select id="booking_id" name="booking_id" required defaultValue={booking ?? ''} className="input">
@@ -60,9 +67,9 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
             <div><label className="label" htmlFor="handled_by">Handled by</label>
               <select id="handled_by" name="handled_by" required defaultValue={me.id} className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
             <div><label className="label" htmlFor="resolved_date">Resolved date (when resolved)</label><input id="resolved_date" name="resolved_date" type="date" className="input" /></div>
-            <div className="flex items-end"><button className="btn btn-primary">Log issue</button></div>
+            <div className="flex items-end gap-2"><button className="btn btn-primary">Log issue</button><Link href="/complaints" className="btn">Cancel</Link></div>
           </form>
-        </details>
+        </section>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

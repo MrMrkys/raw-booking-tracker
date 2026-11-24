@@ -22,16 +22,16 @@ function parse(fd: FormData) {
 export async function createComplaint(fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const p = parse(fd)
-  if ('error' in p) return go('error', p.error!)
+  if ('error' in p) return go('error', p.error!, 'new=1&')
   const bookingId = str(fd, 'booking_id')
-  if (!bookingId) return go('error', 'Choose the booking this issue belongs to')
+  if (!bookingId) return go('error', 'Choose the booking this issue belongs to', 'new=1&')
   const { data: b } = await sb.from('bookings').select('id,travellers(first_name,surname,is_lead)').eq('id', bookingId).maybeSingle()
-  if (!b) return go('error', 'That booking was not found')
+  if (!b) return go('error', 'That booking was not found', 'new=1&')
   const lead = (b.travellers as { first_name: string; surname: string; is_lead: boolean }[]).find((t) => t.is_lead) ?? (b.travellers as { first_name: string; surname: string }[])[0]
   const client = p.data!.client_name || (lead ? `${lead.first_name} ${lead.surname}` : '')
-  if (!client) return go('error', 'Enter the client name')
+  if (!client) return go('error', 'Enter the client name', 'new=1&')
   const { error } = await sb.from('complaints').insert({ ...p.data!, client_name: client, booking_id: b.id, created_by: me.id, updated_by: me.id })
-  if (error) return go('error', error.message)
+  if (error) return go('error', error.message, 'new=1&')
   revalidatePath('/complaints'); revalidatePath(`/bookings/${b.id}`)
   return go('saved', 'Issue logged')
 }

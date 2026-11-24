@@ -8,7 +8,7 @@ export function Shell({ name, perms, children }: { name: string; perms: Set<stri
   return (
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
       <aside className="glass-bar border-b md:border-b-0 md:border-r p-3 md:min-h-screen md:sticky md:top-0 md:self-start">
-        <Link href="/bookings" className="block px-3 py-2 font-semibold tracking-tight">RAW Travel <span className="text-muted font-normal">Bookings</span></Link>
+        <Link href="/dashboard" className="block px-3 py-2 font-semibold tracking-tight">RAW Travel <span className="text-muted font-normal">Bookings</span></Link>
         <nav aria-label="Main" className="mt-2 flex md:block gap-1 overflow-x-auto">
           <Link href="/dashboard" className={nav}><LayoutDashboard size={16} />Dashboard</Link>
           <Link href="/bookings" className={nav}><ListChecks size={16} />Bookings</Link>

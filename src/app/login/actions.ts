@@ -29,7 +29,7 @@ export async function signInWithPassword(fd: FormData) {
   const { error } = await sb.auth.signInWithPassword({ email, password })
   if (error) redirect('/login?error=password')
   await sb.rpc('log_event', { p_type: 'sign_in', p_detail: { method: 'password' } })
-  redirect('/bookings')
+  redirect('/dashboard')
 }
 
 export async function signOut() {
