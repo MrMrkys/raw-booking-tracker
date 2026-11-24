@@ -33,7 +33,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
 
   return (
     <div className="grid gap-4">
-      <ListToolbar title="Client issues" aside={<p>{rows.length} shown</p>} action="/complaints" q={q} searchLabel="Search client, VT reference or summary" placeholder="Search client, VT reference or summary" activeFilters={filterCount}
+      <ListToolbar title="Client issues" action="/complaints" q={q} searchLabel="Search client, VT reference or summary" placeholder="Search client, VT reference or summary" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/complaints?new=1" label="Log a client issue" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="show" label="Status" value={show} blank={null} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />

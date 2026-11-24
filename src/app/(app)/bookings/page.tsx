@@ -67,7 +67,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <ListToolbar title="Bookings" aside={<p>{rows.length} shown</p>} action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
+      <ListToolbar title="Bookings" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
           hidden={{ view: validView, month }}
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <FilterGrid>

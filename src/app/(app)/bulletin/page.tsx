@@ -42,7 +42,7 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid gap-4">
-      <ListToolbar title="Destination bulletin" aside={<p>{bulletins.length} {bulletins.length === 1 ? "bulletin" : "bulletins"}</p>} action="/bulletin" q={q} searchLabel="Search bulletin lines" placeholder="Search location, update or route" activeFilters={filterCount}
+      <ListToolbar title="Destination bulletin" action="/bulletin" q={q} searchLabel="Search bulletin lines" placeholder="Search location, update or route" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/bulletin?new=1" label="New bulletin" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="kind" label="Type" value={kind} options={Object.entries(BULLETIN_KIND)} />

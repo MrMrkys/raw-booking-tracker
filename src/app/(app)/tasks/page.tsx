@@ -34,7 +34,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="grid gap-4">
-      <ListToolbar title="Tasks" aside={<p>{rows.length} shown</p>} action="/tasks" q={q} searchLabel="Search tasks" placeholder="Search task, notes or person" activeFilters={filterCount}
+      <ListToolbar title="Tasks" action="/tasks" q={q} searchLabel="Search tasks" placeholder="Search task, notes or person" activeFilters={filterCount}
         newButton={canWrite ? <NewButton href="/tasks?new=1" label="New task" /> : undefined}>
         <FilterGrid>
           <FilterSelect name="who" label="Show tasks" value={who} blank={null}
