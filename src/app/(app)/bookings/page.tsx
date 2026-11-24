@@ -1,6 +1,7 @@
-import { Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { getDestination } from '@/lib/destination'
 import { CHECKLIST, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchRefs } from '@/lib/data'
@@ -10,6 +11,7 @@ import { outstandingItems, paymentState } from '@/lib/outstanding'
 import { requireUser } from '@/lib/session'
 
 const PAGE = 50
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 type SP = Record<string, string | undefined>
 const PAYMENT = { awaiting_deposit: 'Awaiting deposit', deposit_paid: 'Deposit paid', paid_in_full: 'Paid in full' }
 
@@ -29,67 +31,96 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const today = todayISO()
   const [everything, { routes, users }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
   const all = everything.filter((b) => b.destination === dest)
-  const params: ListParams = { ...sp, view: sp.view && VIEWS.some((v) => v.key === sp.view) ? (sp.view as ViewKey) : undefined }
-  const rows = filterBookings(all, params, { today, userId: me.id })
+  const ctx = { today, userId: me.id }
+
+  // Month quick filter: ?month=YYYY-MM shows every booking starting in that month, whatever the view tab.
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month ?? '') ? sp.month : undefined
+  const q = (sp.q ?? '').trim()
+  const validView = sp.view && VIEWS.some((v) => v.key === sp.view) ? (sp.view as ViewKey) : undefined
+  // Opening Bookings shows My bookings first; searching looks across every active booking unless a tab was chosen.
+  const active: ViewKey | undefined = validView ?? (month ? undefined : q ? 'all' : 'mine')
+  const range = month ? { from: `${month}-01`, to: `${month}-${String(new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate()).padStart(2, '0')}` } : {}
+  const params: ListParams = { ...sp, ...range, ...(sp.from ? { from: sp.from } : {}), ...(sp.to ? { to: sp.to } : {}), view: validView ?? (month ? undefined : active) }
+  const rows = filterBookings(all, params, ctx)
   const page = Math.max(1, Number(sp.page) || 1)
   const shown = rows.slice((page - 1) * PAGE, page * PAGE)
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
   const userName = new Map(users.map((u) => [u.id, u.display_name]))
   const link = (p: number) => {
-    const q = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== 'page') as [string, string][])
-    q.set('page', String(p))
-    return `/bookings?${q}`
+    const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== 'page') as [string, string][])
+    qs.set('page', String(p))
+    return `/bookings?${qs}`
   }
-  const active = params.view ?? 'all'
-  const ctx = { today, userId: me.id }
   const counts = Object.fromEntries(VIEWS.map((v) => [v.key, filterBookings(all, { view: v.key }, ctx).length]))
-  const viewHref = (k: string) => {
-    const q = new URLSearchParams(Object.entries(sp).filter(([key, v]) => v && key !== 'page' && key !== 'view') as [string, string][])
-    q.set('view', k)
-    return `/bookings?${q}`
-  }
+  const viewHref = (k: string) => `/bookings?view=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+  const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to'].filter((k) => sp[k]).length
+
+  const upcoming = all.filter((b) => b.status === 'active' && b.trip_start_date >= today).map((b) => b.trip_start_date).sort()[0]
+  const year = Number(/^\d{4}$/.test(sp.year ?? '') ? sp.year : month ? month.slice(0, 4) : (upcoming ?? today).slice(0, 4))
+  const perMonth = Array.from({ length: 12 }, (_, i) => {
+    const key = `${year}-${String(i + 1).padStart(2, '0')}`
+    return { key, label: MONTHS[i], n: all.filter((b) => b.status === 'active' && b.trip_start_date.startsWith(key)).length }
+  })
+  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
+  const count = (on: boolean) => `rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`
+  const bar = 'flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]'
 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Bookings</h1>
-        <div className="flex items-center gap-4">
-          <p className="text-muted">{rows.length} shown</p>
-          {perms.has('bookings.write') && <Link href="/bookings/new/camino" className="btn btn-primary"><Plus size={16} aria-hidden />New booking</Link>}
-        </div>
+        <p className="text-muted">{rows.length} shown</p>
       </div>
 
       <div className="mt-4"><DestinationBar path="/bookings" dest={dest} /></div>
 
-      <nav aria-label="Booking views" className="mt-3 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]">
+      <div className="mt-3">
+        <ListToolbar action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
+          hidden={{ view: validView, month }}
+          newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
+          <FilterGrid>
+            <FilterSelect name="route" label="Route" value={sp.route} options={routes.map((r) => [r.id, r.name] as const)} />
+            <FilterSelect name="status" label="Status" value={sp.status} blank="Active" options={[...Object.entries(STATUS_LABEL).filter(([k]) => k !== 'active'), ['any', 'Any']] as [string, string][]} />
+            <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} />
+            <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} />
+            <FilterSelect name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} />
+            <FilterSelect name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', 'Awaiting VT reference'], ...CHECKLIST.map((c) => [c.key, c.label] as [string, string])]} />
+            <div><label className="label" htmlFor="from">Trip start from</label><input id="from" type="date" name="from" defaultValue={sp.from} className="input" /></div>
+            <div><label className="label" htmlFor="to">Trip start to</label><input id="to" type="date" name="to" defaultValue={sp.to} className="input" /></div>
+            <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bookings" className="btn">Clear</Link></div>
+          </FilterGrid>
+        </ListToolbar>
+      </div>
+
+      <nav aria-label="Booking views" className={`mt-3 ${bar}`}>
         {VIEWS.map((v) => {
           const on = v.key === active
           return (
-            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined}
-              className={`shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
-              {v.label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`}>{counts[v.key]}</span>
+            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className={pill(on)}>
+              {v.label}<span className={count(on)}>{counts[v.key]}</span>
             </Link>
           )
         })}
       </nav>
 
-      <form method="get" className="card mt-4 p-3 grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-6 items-end">
-        <input type="hidden" name="view" value={active} />
-        <div className="col-span-2">
-          <label className="label" htmlFor="q">Search name, VT reference or trip code</label>
-          <input id="q" name="q" defaultValue={sp.q} className="input" />
+      <div className="mt-3 flex items-center gap-2" role="group" aria-label="Departing by month">
+        <div className="flex shrink-0 items-center">
+          <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="btn !min-h-10 !px-2"><ChevronLeft size={16} aria-hidden /></Link>
+          <span className="px-2 text-sm font-medium tabular-nums" aria-live="polite">{year}</span>
+          <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="btn !min-h-10 !px-2"><ChevronRight size={16} aria-hidden /></Link>
         </div>
-        <Select name="route" label="Route" value={sp.route} options={routes.map((r) => [r.id, r.name])} />
-        <Select name="status" label="Status" value={sp.status} blank="Active" options={[...Object.entries(STATUS_LABEL).filter(([k]) => k !== 'active'), ['any', 'Any']]} />
-        <Select name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name])} />
-        <Select name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name])} />
-        <Select name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} />
-        <Select name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', 'Awaiting VT reference'], ...CHECKLIST.map((c) => [c.key, c.label] as [string, string])]} />
-        <div><label className="label" htmlFor="from">Trip start from</label><input id="from" type="date" name="from" defaultValue={sp.from} className="input" /></div>
-        <div><label className="label" htmlFor="to">Trip start to</label><input id="to" type="date" name="to" defaultValue={sp.to} className="input" /></div>
-        <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href={`/bookings?view=${active}`} className="btn">Clear</Link></div>
-      </form>
+        <nav aria-label={`Months of ${year}`} className={`${bar} grow`}>
+          {perMonth.map((m) => {
+            const on = m.key === month
+            return (
+              <Link key={m.key} href={`/bookings?month=${m.key}`} aria-current={on ? 'page' : undefined} title={`${m.n} departing in ${m.label} ${year}`}
+                className={`${pill(on)} ${!on && !m.n ? 'opacity-60' : ''}`}>
+                {m.label.toUpperCase()}{m.n > 0 && <span className={count(on)}>{m.n}</span>}
+              </Link>
+            )
+          })}
+        </nav>
+      </div>
 
       <div className="card card-strong mt-4 overflow-x-auto">
         <table className="w-full">
@@ -133,18 +164,6 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           {page * PAGE < rows.length && <Link className="btn" href={link(page + 1)}>Next</Link>}
         </nav>
       )}
-    </div>
-  )
-}
-
-function Select({ name, label, value, options, blank = 'Any' }: { name: string; label: string; value?: string; options: (readonly [string, string] | [string, string])[]; blank?: string }) {
-  return (
-    <div>
-      <label className="label" htmlFor={name}>{label}</label>
-      <select id={name} name={name} defaultValue={value ?? ''} className="input">
-        <option value="">{blank}</option>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
     </div>
   )
 }

@@ -53,10 +53,10 @@ export const ROOM_LABEL = { single: 'Single', double_twin: 'Double or twin' } as
 export const CONTACT_LABEL = { yes: 'May be contacted', no: 'Do not contact', unrecorded: 'Not recorded' } as const
 
 export const VIEWS = [
-  { key: 'all', label: 'All active' },
-  { key: 'attention', label: 'Needs attention' },
   { key: 'mine', label: 'My bookings' },
+  { key: 'attention', label: 'Needs attention' },
   { key: 'next30', label: 'Departing in 30 days' },
   { key: 'awaiting', label: 'Awaiting payment' },
+  { key: 'all', label: 'All active' },
 ] as const
 export type ViewKey = (typeof VIEWS)[number]['key']

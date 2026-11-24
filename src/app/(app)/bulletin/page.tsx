@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { getDestination } from '@/lib/destination'
 import { fmtDate } from '@/lib/format'
 import { BULLETIN_KIND, manilaToday, ROUTE_LABELS } from '@/lib/issues'
@@ -25,8 +25,8 @@ function LineFields({ l }: { l?: Line }) {
   )
 }
 
-export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string; new?: string }> }) {
-  const { error, saved, kind, hidepast, new: isNew } = await searchParams
+export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string; new?: string; q?: string }> }) {
+  const { error, saved, kind, hidepast, new: isNew, q = '' } = await searchParams
   const { sb, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
@@ -37,15 +37,23 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
   ])
   const bulletins = (bs ?? []) as Bulletin[]
   const today = manilaToday()
-  const q = (extra: Record<string, string>) => `/bulletin?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(hidepast ? { hidepast } : {}), ...extra })}`
+  const needle = q.trim().toLowerCase()
+  const filterCount = (kind && kind in BULLETIN_KIND ? 1 : 0) + (hidepast ? 1 : 0)
 
   return (
     <div className="grid gap-4">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Destination bulletin</h1>
-        {canWrite && <Link href="/bulletin?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />New bulletin</Link>}
       </div>
       <DestinationBar path="/bulletin" dest={dest} />
+      <ListToolbar action="/bulletin" q={q} searchLabel="Search bulletin lines" placeholder="Search location, update or route" activeFilters={filterCount}
+        newButton={canWrite ? <NewButton href="/bulletin?new=1" label="New bulletin" /> : undefined}>
+        <FilterGrid>
+          <FilterSelect name="kind" label="Type" value={kind} options={Object.entries(BULLETIN_KIND)} />
+          <FilterSelect name="hidepast" label="Past lines" value={hidepast} blank="Show" options={[['1', 'Hide']]} />
+          <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bulletin" className="btn">Clear</Link></div>
+        </FilterGrid>
+      </ListToolbar>
       {canWrite && isNew && (
         <section aria-label="New bulletin" className="card card-strong p-4">
           <h2 className="font-semibold">New bulletin</h2>
@@ -59,17 +67,13 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <a href={hidepast ? '/bulletin?hidepast=1' : '/bulletin'} className={`chip ${!kind ? 'chip-warn' : ''}`}>All types</a>
-        {Object.entries(BULLETIN_KIND).map(([k, v]) => <a key={k} href={q({ kind: k })} className={`chip ${kind === k ? 'chip-warn' : ''}`}>{v}</a>)}
-        <a href={hidepast ? '/bulletin' + (kind ? `?kind=${kind}` : '') : q({ hidepast: '1' })} className="chip ml-auto">{hidepast ? 'Show past lines' : 'Hide past lines'}</a>
-      </div>
 
       {bulletins.map((b) => {
         let lines = ((ls ?? []) as Line[]).filter((l) => l.bulletin_id === b.id)
         const total = lines.length
         if (kind && kind in BULLETIN_KIND) lines = lines.filter((l) => l.kind === kind)
         if (hidepast) lines = lines.filter((l) => l.end_date >= today)
+        if (needle) lines = lines.filter((l) => `${l.place} ${l.message} ${l.route_label}`.toLowerCase().includes(needle))
         return (
           <section key={b.id} id={`b-${b.id}`} aria-labelledby={`h-${b.id}`} className="card card-strong p-4 scroll-mt-4">
             <div className="flex flex-wrap items-center gap-3">

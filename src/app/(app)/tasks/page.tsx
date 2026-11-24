@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { getDestination } from '@/lib/destination'
 import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
@@ -11,8 +11,8 @@ import { createTask, deleteTask, setTaskStatus, updateTask } from './actions'
 type Task = { id: string; priority: number; assigned_by: string; assigned_to: string; task: string; due_date: string; status: TaskStatus; notes: string | null }
 const chipFor = (s: string) => (s === 'done' ? 'chip-ok' : s === 'od' ? 'chip-bad' : s === 'problem' ? 'chip-warn' : '')
 
-export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string }> }) {
-  const { error, saved, who = 'mine', show = 'active', new: isNew } = await searchParams
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string; q?: string }> }) {
+  const { error, saved, who = 'mine', show = 'active', new: isNew, q = '' } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
@@ -27,19 +27,27 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   else if (who === 'byme') rows = rows.filter((t) => t.assigned_by === me.id)
   else if (who !== 'all') rows = rows.filter((t) => t.assigned_to === who)
   if (show === 'active') rows = rows.filter((t) => t.status !== 'done')
+  const needle = q.trim().toLowerCase()
+  if (needle) rows = rows.filter((t) => `${t.task} ${t.notes ?? ''} ${name(t.assigned_to)} ${name(t.assigned_by)}`.toLowerCase().includes(needle))
+  const filterCount = (who !== 'mine' ? 1 : 0) + (show !== 'active' ? 1 : 0)
   rows = sortTasks(rows, today)
-  const f = (w: string, label: string) => <Link href={`/tasks?who=${w}&show=${show}`} className={`chip ${who === w ? 'chip-warn' : ''}`}>{label}</Link>
 
   return (
     <div className="max-w-6xl grid gap-4">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Tasks</h1>
-        <div className="flex items-center gap-4">
-          <p className="text-muted">{rows.length} shown</p>
-          {canWrite && <Link href="/tasks?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />New task</Link>}
-        </div>
+        <p className="text-muted">{rows.length} shown</p>
       </div>
       <DestinationBar path="/tasks" dest={dest} />
+      <ListToolbar action="/tasks" q={q} searchLabel="Search tasks" placeholder="Search task, notes or person" activeFilters={filterCount}
+        newButton={canWrite ? <NewButton href="/tasks?new=1" label="New task" /> : undefined}>
+        <FilterGrid>
+          <FilterSelect name="who" label="Show tasks" value={who} blank={null}
+            options={[['mine', 'Assigned to me'], ['byme', 'Assigned by me'], ['all', 'Everyone'], ...staff.filter((u) => u.id !== me.id).map((u) => [u.id, `Assigned to ${u.display_name}`] as [string, string])]} />
+          <FilterSelect name="show" label="Done tasks" value={show} blank={null} options={[['active', 'Hide done'], ['all', 'Show done too']]} />
+          <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/tasks" className="btn">Clear</Link></div>
+        </FilterGrid>
+      </ListToolbar>
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && isNew && (
@@ -57,11 +65,6 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           </form>
         </section>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {f('mine', 'Assigned to me')}{f('byme', 'Assigned by me')}{f('all', 'Everyone')}
-        {staff.filter((u) => u.id !== me.id).map((u) => f(u.id, u.display_name))}
-        <Link href={`/tasks?who=${who}&show=${show === 'active' ? 'all' : 'active'}`} className="chip ml-auto">{show === 'active' ? 'Show done too' : 'Hide done'}</Link>
-      </div>
       <p className="text-xs text-muted">Priority: {[1, 2, 3, 4].map((n) => `${n} ${PRIORITY_LABEL[n]}`).join(' · ')}. OD appears by itself when a task is past its due date and not Done.</p>
 
       <div className="card overflow-x-auto">

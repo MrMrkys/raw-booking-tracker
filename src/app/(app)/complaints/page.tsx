@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { VtRefField } from '@/components/VtRefField'
 import { destinationName, getDestination } from '@/lib/destination'
 import { fmtDate } from '@/lib/format'
@@ -11,8 +11,8 @@ import { createComplaint, deleteComplaint, updateComplaint } from './actions'
 type Row = { id: string; booking_id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null; destination: string;
   bookings: { vt_ref: string | null; trip_code: string | null } | null }
 
-export default async function Complaints({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; booking?: string; show?: string; q?: string; new?: string }> }) {
-  const { error, saved, booking, show = 'open', q = '', new: isNew } = await searchParams
+export default async function Complaints({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; booking?: string; show?: string; q?: string; new?: string; by?: string; channel?: string }> }) {
+  const { error, saved, booking, show = 'open', q = '', new: isNew, by = '', channel = '' } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await getDestination()
@@ -25,20 +25,28 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   let rows = (data ?? []) as Row[]
   if (show === 'open') rows = rows.filter((r) => !r.resolved_date)
   if (show === 'resolved') rows = rows.filter((r) => r.resolved_date)
+  if ((HANDLERS as readonly string[]).includes(by)) rows = rows.filter((r) => r.handled_by === by)
+  if (channel in CHANNEL_LABEL) rows = rows.filter((r) => r.channel === channel)
+  const filterCount = (show !== 'open' ? 1 : 0) + (by ? 1 : 0) + (channel ? 1 : 0)
   const needle = q.trim().toLowerCase()
   if (needle) rows = rows.filter((r) => `${r.client_name} ${ref(r.bookings)} ${r.summary}`.toLowerCase().includes(needle))
-  const f = (k: string, label: string) => <Link href={`/complaints?show=${k}`} className={`chip ${show === k ? 'chip-warn' : ''}`}>{label}</Link>
 
   return (
     <div className="max-w-6xl grid gap-4">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Client issues</h1>
-        <div className="flex items-center gap-4">
-          <p className="text-muted">{rows.length} shown</p>
-          {canWrite && <Link href="/complaints?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />Log a client issue</Link>}
-        </div>
+        <p className="text-muted">{rows.length} shown</p>
       </div>
       <DestinationBar path="/complaints" dest={dest} />
+      <ListToolbar action="/complaints" q={q} searchLabel="Search client, VT reference or summary" placeholder="Search client, VT reference or summary" activeFilters={filterCount}
+        newButton={canWrite ? <NewButton href="/complaints?new=1" label="Log a client issue" /> : undefined}>
+        <FilterGrid>
+          <FilterSelect name="show" label="Status" value={show} blank={null} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
+          <FilterSelect name="by" label="Handled by" value={by} options={HANDLERS.map((h) => [h, h] as const)} />
+          <FilterSelect name="channel" label="Contacted by" value={channel} options={Object.entries(CHANNEL_LABEL)} />
+          <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/complaints" className="btn">Clear</Link></div>
+        </FilterGrid>
+      </ListToolbar>
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
@@ -62,10 +70,6 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
         </section>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {f('open', 'Open')}{f('resolved', 'Resolved')}{f('all', 'All')}
-        <form className="ml-auto"><input type="hidden" name="show" value={show} /><input name="q" defaultValue={q} placeholder="Search client, reference, summary" aria-label="Search issues" className="input !w-64" /></form>
-      </div>
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
