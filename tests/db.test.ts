@@ -157,11 +157,11 @@ describe('complaints, bulletin, tasks', () => {
     expect((await as('admin', () => db.query(`delete from complaints where id = $1 returning id`, [cid]))).rows).toHaveLength(1)
   })
   it('anyone on staff edits the bulletin, and edits are audited', async () => {
-    const r = await as('sales', () => db.query<{ id: string }>(`insert into bulletin_posts (start_date,end_date,place,message,kind) values ('2027-08-01','2027-08-02','Leon','Fiesta','avoid') returning id`))
-    await as('sales', () => db.query(`update bulletin_posts set message = 'Big fiesta' where id = $1`, [r.rows[0].id]))
+    const r = await as('sales', () => db.query<{ id: string }>(`insert into bulletin_lines (bulletin_id,start_date,end_date,place,message,kind) select id,'2027-08-01','2027-08-02','Leon','Fiesta','avoid' from bulletins limit 1 returning id`))
+    await as('sales', () => db.query(`update bulletin_lines set message = 'Big fiesta' where id = $1`, [r.rows[0].id]))
     const a = await db.query<{ event_type: string }>(`select event_type from audit_events where event_type like 'bulletin_%' order by id`)
     expect(a.rows.map((x) => x.event_type)).toEqual(expect.arrayContaining(['bulletin_insert', 'bulletin_update']))
-    await expect(as('sales', () => db.query(`insert into bulletin_posts (start_date,end_date,place,message) values ('2027-08-05','2027-08-01','x','y')`))).rejects.toThrow(/check/)
+    await expect(as('sales', () => db.query(`insert into bulletin_lines (bulletin_id,start_date,end_date,place,message) select id,'2027-08-05','2027-08-01','x','y' from bulletins limit 1`))).rejects.toThrow(/check/)
   })
   it('tasks: only the assigner or an admin deletes', async () => {
     const t = await as('sales', () => db.query<{ id: string }>(`insert into tasks (priority,assigned_by,assigned_to,task,due_date) values (1,$1,$2,'Call hotel','2027-01-05') returning id`, [ids.sales, ids.admin]))

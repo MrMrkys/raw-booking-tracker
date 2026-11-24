@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { getDestination } from '@/lib/destination'
 import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
 import { CHANNEL_LABEL, manilaToday } from '@/lib/issues'
@@ -12,11 +14,13 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   const { error, saved, booking, show = 'open', q = '' } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
+  const dest = await getDestination()
+  if (dest !== 'camino') return <div className="grid gap-4 max-w-6xl"><h1 className="text-xl font-semibold">Client issues</h1><DestinationBar path="/complaints" dest={dest} /><DestinationComingSoon dest={dest} what="Client issues" /></div>
   const { users } = await fetchRefs(sb)
   const staff = users.filter((u) => u.active && u.role)
   const [{ data }, { data: pick }] = await Promise.all([
-    sb.from('complaints').select('*, bookings(vt_ref,trip_code)').order('contact_date', { ascending: false }).limit(500),
-    sb.from('bookings').select('id,vt_ref,trip_code,travellers(first_name,surname,is_lead)').order('trip_start_date', { ascending: false }).limit(1000),
+    sb.from('complaints').select('*, bookings!inner(vt_ref,trip_code,destination)').eq('bookings.destination', dest).order('contact_date', { ascending: false }).limit(500),
+    sb.from('bookings').select('id,vt_ref,trip_code,travellers(first_name,surname,is_lead)').eq('destination', dest).order('trip_start_date', { ascending: false }).limit(1000),
   ])
   const who = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'
   const ref = (b: Row['bookings']) => b?.vt_ref || b?.trip_code || 'No reference'
@@ -35,6 +39,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   return (
     <div className="max-w-6xl grid gap-4">
       <h1 className="text-xl font-semibold">Client issues</h1>
+      <DestinationBar path="/complaints" dest={dest} />
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 

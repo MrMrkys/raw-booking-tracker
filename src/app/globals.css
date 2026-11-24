@@ -36,6 +36,13 @@
   --field-disabled: light-dark(rgba(29, 29, 27, 0.04), rgba(255, 255, 255, 0.05));
   --hover: light-dark(rgba(29, 29, 27, 0.06), rgba(255, 255, 255, 0.07));
 
+  /* chart series (non-text marks, 3:1 against the surface) */
+  --c1: light-dark(#9a4507, #f0a04b);
+  --c2: light-dark(#2b5fa8, #7aa7e0);
+  --c3: light-dark(#4d7c0f, #a3c85a);
+  --c4: light-dark(#7a3fa0, #c39be0);
+  --c5: light-dark(#0f766e, #5ec4b8);
+
   /* depth */
   --shadow-ink-sm: light-dark(rgba(20, 20, 18, 0.05), rgba(0, 0, 0, 0.35));
   --shadow-ink-md: light-dark(rgba(20, 20, 18, 0.08), rgba(0, 0, 0, 0.45));

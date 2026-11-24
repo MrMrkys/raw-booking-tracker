@@ -1,4 +1,4 @@
-import { Download, FileUp, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, Plus, Users } from 'lucide-react'
+import { Download, FileUp, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, Users } from 'lucide-react'
 import Link from 'next/link'
 import { signOut } from '@/app/login/actions'
 import { AccountMenu } from '@/components/AccountMenu'
@@ -10,9 +10,8 @@ export function Shell({ name, perms, children }: { name: string; perms: Set<stri
       <aside className="glass-bar border-b md:border-b-0 md:border-r p-3 md:min-h-screen md:sticky md:top-0 md:self-start">
         <Link href="/bookings" className="block px-3 py-2 font-semibold tracking-tight">RAW Travel <span className="text-muted font-normal">Bookings</span></Link>
         <nav aria-label="Main" className="mt-2 flex md:block gap-1 overflow-x-auto">
-          <Link href="/dashboard" className={nav}><LayoutDashboard size={16} />Dashboard<span className="chip ml-auto !py-0 text-[11px]">Soon</span></Link>
+          <Link href="/dashboard" className={nav}><LayoutDashboard size={16} />Dashboard</Link>
           <Link href="/bookings" className={nav}><ListChecks size={16} />Bookings</Link>
-          <Link href="/bookings/new" className={`${nav} !text-accent font-medium`}><Plus size={16} />New booking</Link>
           <Link href="/complaints" className={nav}><MessageSquareWarning size={16} />Client issues</Link>
           <Link href="/bulletin" className={nav}><Megaphone size={16} />Bulletin</Link>
           <Link href="/tasks" className={nav}><ListTodo size={16} />Tasks</Link>

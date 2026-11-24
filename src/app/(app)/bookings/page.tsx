@@ -1,4 +1,7 @@
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { getDestination } from '@/lib/destination'
 import { CHECKLIST, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchRefs } from '@/lib/data'
 import { fmtDate, leadName, todayISO } from '@/lib/format'
@@ -12,9 +15,20 @@ const PAYMENT = { awaiting_deposit: 'Awaiting deposit', deposit_paid: 'Deposit p
 
 export default async function Bookings({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
-  const { sb, me } = await requireUser()
+  const { sb, me, perms } = await requireUser()
+  const dest = await getDestination()
+  if (dest !== 'camino') {
+    return (
+      <div className="grid gap-4">
+        <h1 className="text-xl font-semibold">Bookings</h1>
+        <DestinationBar path="/bookings" dest={dest} />
+        <DestinationComingSoon dest={dest} what="Bookings" />
+      </div>
+    )
+  }
   const today = todayISO()
-  const [all, { routes, users }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
+  const [everything, { routes, users }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
+  const all = everything.filter((b) => b.destination === dest)
   const params: ListParams = { ...sp, view: sp.view && VIEWS.some((v) => v.key === sp.view) ? (sp.view as ViewKey) : undefined }
   const rows = filterBookings(all, params, { today, userId: me.id })
   const page = Math.max(1, Number(sp.page) || 1)
@@ -39,10 +53,15 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     <div>
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Bookings</h1>
-        <p className="text-muted">{rows.length} shown</p>
+        <div className="flex items-center gap-4">
+          <p className="text-muted">{rows.length} shown</p>
+          {perms.has('bookings.write') && <Link href="/bookings/new/camino" className="btn btn-primary"><Plus size={16} aria-hidden />New booking</Link>}
+        </div>
       </div>
 
-      <nav aria-label="Booking views" className="mt-4 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]">
+      <div className="mt-4"><DestinationBar path="/bookings" dest={dest} /></div>
+
+      <nav aria-label="Booking views" className="mt-3 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]">
         {VIEWS.map((v) => {
           const on = v.key === active
           return (

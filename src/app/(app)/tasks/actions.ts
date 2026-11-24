@@ -1,6 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { getDestination } from '@/lib/destination'
 import { isoDate, str } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
 
@@ -21,7 +22,7 @@ export async function createTask(fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const p = parse(fd)
   if ('error' in p) return go('error', p.error!)
-  const { error } = await sb.from('tasks').insert({ ...p.data!, assigned_by: me.id, updated_by: me.id })
+  const { error } = await sb.from('tasks').insert({ ...p.data!, destination: await getDestination(), assigned_by: me.id, updated_by: me.id })
   if (error) return go('error', error.message)
   revalidatePath('/tasks')
   return go('saved', 'Task added')

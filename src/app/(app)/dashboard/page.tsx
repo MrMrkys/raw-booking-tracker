@@ -1,16 +1,77 @@
-import { LayoutDashboard } from 'lucide-react'
+import Link from 'next/link'
+import { fetchBookings, fetchRefs } from '@/lib/data'
+import { VIEWS } from '@/lib/domain'
+import { todayISO } from '@/lib/format'
+import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
 
-export default async function Dashboard() {
-  await requireUser()
+const SERIES = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)']
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const { range } = await searchParams
+  const months = range === '6' ? 6 : 12
+  const { sb, me } = await requireUser()
+  const today = todayISO()
+  const [bookings, { routes }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
+  const ctx = { today, userId: me.id }
+  const cards = VIEWS.map((v) => ({ ...v, n: filterBookings(bookings, { view: v.key }, ctx).length }))
+
+  // Departures per month for active bookings, split by route.
+  const [y0, m0] = today.split('-').map(Number)
+  const slots = Array.from({ length: months }, (_, i) => {
+    const idx = m0 - 1 + i, y = y0 + Math.floor(idx / 12), m = (idx % 12) + 1
+    const from = `${y}-${pad(m)}-01`, to = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`
+    return { y, m, from, to, label: `${MONTH[m - 1]} ${String(y).slice(2)}`, rows: bookings.filter((b) => b.status === 'active' && b.trip_start_date >= from && b.trip_start_date <= to) }
+  })
+  const colour = new Map(routes.map((r, i) => [r.id, SERIES[i % SERIES.length]]))
+  const peak = Math.max(1, ...slots.map((s) => s.rows.length))
+  const used = routes.filter((r) => slots.some((s) => s.rows.some((b) => b.route_id === r.id)))
+  const total = slots.reduce((n, s) => n + s.rows.length, 0)
+  const href = (s: (typeof slots)[number], route?: string) => `/bookings?view=all&from=${s.from}&to=${s.to}${route ? `&route=${route}` : ''}`
+
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl grid gap-5">
       <h1 className="text-xl font-semibold">Dashboard</h1>
-      <div className="card card-strong mt-4 p-8 text-center">
-        <LayoutDashboard size={28} aria-hidden className="mx-auto text-muted" />
-        <p className="mt-3 chip chip-warn">Coming soon</p>
-        <p className="mt-3 text-muted">A team overview is planned here. Until then, everything you need is under Bookings, Client issues and Tasks.</p>
-      </div>
+
+      <section aria-label="Booking counts" className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        {cards.map((c) => (
+          <Link key={c.key} href={`/bookings?view=${c.key}`} className="card card-strong p-4 transition-[transform] duration-150 hover:-translate-y-0.5 focus-visible:-translate-y-0.5">
+            <span className="block text-3xl font-semibold tabular-nums">{c.n}</span>
+            <span className="mt-1 block text-sm text-muted">{c.label}</span>
+          </Link>
+        ))}
+      </section>
+
+      <section aria-labelledby="dep" className="card card-strong p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 id="dep" className="font-semibold">Departures by month</h2><p className="text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
+          <div className="flex gap-1" role="group" aria-label="Time range">
+            {[6, 12].map((n) => <Link key={n} href={`/dashboard?range=${n}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-warn' : ''}`}>Next {n} months</Link>)}
+          </div>
+        </div>
+
+        <div className="mt-5 flex items-end gap-2 h-56 border-b border-line" role="list" aria-label="Departures per month">
+          {slots.map((s) => (
+            <div key={s.from} role="listitem" className="flex-1 min-w-0 h-full flex flex-col justify-end items-stretch">
+              <span className="text-center text-xs tabular-nums mb-1">{s.rows.length || ''}</span>
+              <Link href={href(s)} aria-label={`${s.label}: ${s.rows.length} departures`} title={`${s.label}: ${s.rows.length} departures`}
+                className="flex flex-col-reverse rounded-t-md overflow-hidden outline-offset-2 hover:opacity-80" style={{ height: `${(s.rows.length / peak) * 100}%`, minHeight: s.rows.length ? 4 : 0 }}>
+                {routes.map((r) => {
+                  const n = s.rows.filter((b) => b.route_id === r.id).length
+                  return n ? <span key={r.id} style={{ flexGrow: n, background: colour.get(r.id) }} title={`${r.name}: ${n}`} /> : null
+                })}
+              </Link>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2 mt-1" aria-hidden>{slots.map((s) => <span key={s.from} className="flex-1 min-w-0 text-center text-[11px] text-muted truncate">{s.label}</span>)}</div>
+
+        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {used.map((r) => <li key={r.id}><Link href={`/bookings?view=all&route=${r.id}`} className="inline-flex items-center gap-2 hover:underline"><span className="inline-block size-3 rounded-sm" style={{ background: colour.get(r.id) }} />{r.name}</Link></li>)}
+        </ul>
+      </section>
     </div>
   )
 }

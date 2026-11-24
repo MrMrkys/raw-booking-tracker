@@ -70,7 +70,7 @@ describe('numbers', () => {
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
   trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
-  special_requests: null, client_expectations: null, may_contact: 'unrecorded', cs_followup: null,
+  special_requests: null, client_expectations: null, may_contact: 'unrecorded', destination: 'camino', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
   price_pp: 8350, discount_pp: 100, net_price_pp: 8250, margin_before_dis: null, margin_after_dis: null,

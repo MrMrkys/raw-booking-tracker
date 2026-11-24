@@ -11,7 +11,7 @@ export default async function NewBooking({ searchParams }: { searchParams: Promi
   const { routes, users } = await fetchRefs(sb)
   return (
     <div className="max-w-5xl">
-      <p className="text-sm text-muted"><a href="/bookings/new" className="underline">New booking</a> / Camino Route</p>
+      <p className="text-sm text-muted"><a href="/bookings" className="underline">Bookings</a> / New booking / Camino Route</p>
       <h1 className="text-xl font-semibold mt-1">New Camino booking</h1>
       {error && <p role="alert" className="chip chip-bad mt-3 !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       <form action={createBooking} className="mt-4">

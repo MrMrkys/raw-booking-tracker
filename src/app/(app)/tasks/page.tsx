@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { getDestination } from '@/lib/destination'
 import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
 import { effectiveStatus, manilaToday, PRIORITY_LABEL, sortTasks, STATUS_CODE, type TaskStatus } from '@/lib/issues'
@@ -12,10 +14,12 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const { error, saved, who = 'mine', show = 'active' } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
+  const dest = await getDestination()
+  if (dest !== 'camino') return <div className="grid gap-4 max-w-6xl"><h1 className="text-xl font-semibold">Tasks</h1><DestinationBar path="/tasks" dest={dest} /><DestinationComingSoon dest={dest} what="Tasks" /></div>
   const { users } = await fetchRefs(sb)
   const staff = users.filter((u) => u.active && u.role)
   const name = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'
-  const { data } = await sb.from('tasks').select('id,priority,assigned_by,assigned_to,task,due_date,status,notes').limit(1000)
+  const { data } = await sb.from('tasks').select('id,priority,assigned_by,assigned_to,task,due_date,status,notes').eq('destination', dest).limit(1000)
   const today = manilaToday()
   let rows = (data ?? []) as Task[]
   if (who === 'mine') rows = rows.filter((t) => t.assigned_to === me.id)
@@ -28,6 +32,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="max-w-6xl grid gap-4">
       <h1 className="text-xl font-semibold">Tasks</h1>
+      <DestinationBar path="/tasks" dest={dest} />
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && (
