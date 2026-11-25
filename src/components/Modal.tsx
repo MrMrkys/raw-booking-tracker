@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
-const MODAL_PARAMS = ['edit', 'new', 'add', 'rename', 'editline', 'booking', 'saved', 'error']
+const MODAL_PARAMS = ['edit', 'new', 'add', 'rename', 'editline', 'booking', 'delete', 'saved', 'error']
 
 /** The page the pop-up was opened from: the current address without the pop-up parameters, so filters, view, search and month stay. */
 function backUrl(fallback: string) {

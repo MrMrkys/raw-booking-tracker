@@ -91,8 +91,11 @@ export async function setStatus(id: string, status: 'active' | 'cancelled' | 'co
   return back(id, 'saved', `Status: ${status}`)
 }
 
-export async function deleteBooking(id: string) {
+export async function deleteBooking(id: string, fd: FormData) {
   const { sb } = await requirePerm('admin.delete')
+  if (String(fd.get('confirm_text') ?? '').trim() !== 'DELETE') return back(id, 'error', 'Deleting was not confirmed. Type DELETE to confirm.')
+  const { data: before } = await sb.from('bookings').select('vt_ref,trip_code,trip_start_date').eq('id', id).maybeSingle()
+  await sb.rpc('log_event', { p_type: 'booking_delete', p_detail: { booking: id, ...before } })
   const { error } = await sb.from('bookings').delete().eq('id', id)
   if (error) return back(id, 'error', error.message)
   revalidatePath('/bookings')
