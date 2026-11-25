@@ -56,7 +56,7 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
           )}
           <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="nav-link group relative hidden md:flex mt-auto cursor-pointer">
-            {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+            {collapsed ? <PanelLeftOpen size={18} aria-hidden className="shrink-0" /> : <PanelLeftClose size={18} aria-hidden className="shrink-0" />}
             <span className={lbl}>{collapsed ? 'Expand (pin open)' : 'Collapse'}</span>
             
           </button>
