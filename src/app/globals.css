@@ -154,10 +154,23 @@ h1, h2, h3 { letter-spacing: var(--tracking-title); }
 }
 
 @layer components {
-  .modal { margin: auto; width: min(42rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 0; color: var(--ink);
-    background: var(--glass-strong, var(--bg)); border: 1px solid var(--glass-border, var(--line)); border-radius: var(--radius-lg, 14px); box-shadow: var(--shadow-md); }
+  .modal { margin: auto; width: min(44rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 0; color: var(--ink);
+    background: var(--glass-strong, var(--bg)); border: 1px solid var(--glass-border, var(--line)); border-radius: 16px; box-shadow: var(--shadow-md); }
   .modal::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(3px); }
   .modal[open] { animation: modal-in 160ms ease-out; }
   @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
   @media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }
+  .modal-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: inherit; }
+  .modal-head h2 { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+  .modal-x { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--radius-md); color: var(--muted); cursor: pointer; }
+  .modal-x:hover { color: var(--ink); background: var(--hover); }
+  .modal-body { padding: 24px; }
+  /* One layout for every pop-up form: labelled fields in a responsive grid, buttons in a footer on the right. */
+  .modal-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+  .modal-form .label { display: block; margin-bottom: 6px; }
+  .modal-form .full { grid-column: 1 / -1; }
+  .modal-form textarea.input { min-height: 5.5rem; resize: vertical; }
+  .modal-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .modal-actions .hint { margin-right: auto; font-size: 12px; color: var(--muted); }
+  @media (max-width: 560px) { .modal-form { grid-template-columns: minmax(0, 1fr); } .modal-head, .modal-body { padding-left: 18px; padding-right: 18px; } }
 }

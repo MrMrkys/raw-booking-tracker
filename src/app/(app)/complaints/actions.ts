@@ -3,9 +3,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { destinationName, isDestination } from '@/lib/destination'
 import { HANDLERS, isoDate, manilaToday, str } from '@/lib/issues'
+import { pageUrl } from '@/lib/return-to'
 import { requirePerm } from '@/lib/session'
 
-const go = (kind: 'error' | 'saved', msg: string, extra = ''): never => redirect(`/complaints?${extra}${kind}=${encodeURIComponent(msg)}`)
+const go = async (kind: 'error' | 'saved', msg: string, extra = ''): Promise<never> => redirect(`${await pageUrl('/complaints')}${extra}${kind}=${encodeURIComponent(msg)}`)
 
 function parse(fd: FormData) {
   const channel = str(fd, 'channel'), contact = isoDate(str(fd, 'contact_date')), resolvedRaw = str(fd, 'resolved_date')

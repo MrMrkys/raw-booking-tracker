@@ -3,9 +3,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getDestination } from '@/lib/destination'
 import { isoDate, str } from '@/lib/issues'
+import { pageUrl } from '@/lib/return-to'
 import { requirePerm } from '@/lib/session'
 
-const go = (kind: 'error' | 'saved', msg: string, extra = ''): never => redirect(`/tasks?${extra}${kind}=${encodeURIComponent(msg)}`)
+const go = async (kind: 'error' | 'saved', msg: string, extra = ''): Promise<never> => redirect(`${await pageUrl('/tasks')}${extra}${kind}=${encodeURIComponent(msg)}`)
 
 function parse(fd: FormData) {
   const priority = Number(str(fd, 'priority')), due = isoDate(str(fd, 'due_date')), status = str(fd, 'status') || 'og'

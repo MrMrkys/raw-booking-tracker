@@ -3,10 +3,11 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getDestination } from '@/lib/destination'
 import { BULLETIN_KIND, isoDate, str } from '@/lib/issues'
+import { pageUrl } from '@/lib/return-to'
 import { requirePerm } from '@/lib/session'
 
-const go = (kind: 'error' | 'saved', msg: string, hash = ''): never => redirect(`/bulletin?${kind}=${encodeURIComponent(msg)}${hash}`)
-const done = (msg: string, bulletin?: string): never => { revalidatePath('/bulletin'); return go('saved', msg, bulletin ? `#b-${bulletin}` : '') }
+const go = async (kind: 'error' | 'saved', msg: string, hash = ''): Promise<never> => redirect(`${await pageUrl('/bulletin')}${kind}=${encodeURIComponent(msg)}${hash}`)
+const done = (msg: string, bulletin?: string): Promise<never> => { revalidatePath('/bulletin'); return go('saved', msg, bulletin ? `#b-${bulletin}` : '') }
 
 function parseLine(fd: FormData) {
   const start = isoDate(str(fd, 'start_date')), end = isoDate(str(fd, 'end_date') || str(fd, 'start_date'))

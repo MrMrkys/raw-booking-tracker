@@ -6,7 +6,7 @@ import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
 import { effectiveStatus, manilaToday, PRIORITY_LABEL, sortTasks, STATUS_CODE, type TaskStatus } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
-import { Modal } from '@/components/Modal'
+import { Modal, ModalCancel } from '@/components/Modal'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { createTask, deleteTask, setTaskStatus, updateTask } from './actions'
 
@@ -66,16 +66,15 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && isNew && (
         <Modal title="New task" closeHref="/tasks">
-          <form action={createTask} className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <form action={createTask} className="modal-form">
             <div><label className="label" htmlFor="priority">Priority</label>
               <select id="priority" name="priority" defaultValue="3" className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select></div>
             <div><label className="label" htmlFor="assigned_to">Assigned to</label>
               <select id="assigned_to" name="assigned_to" required defaultValue={me.id} className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
             <div><label className="label" htmlFor="due_date">Due date</label><input id="due_date" name="due_date" type="date" required className="input" /></div>
-            <div className="col-span-2 md:col-span-3"><label className="label" htmlFor="task">Task</label><textarea id="task" name="task" rows={2} required maxLength={2000} className="input" /></div>
-            <div className="col-span-2 md:col-span-3"><label className="label" htmlFor="notes">Notes</label><textarea id="notes" name="notes" rows={2} maxLength={4000} className="input" /></div>
-            <p className="text-xs text-muted col-span-2 md:col-span-2 self-center">Assigned by you ({me.display_name}).</p>
-            <div className="flex gap-2"><button className="btn btn-primary">Assign</button><Link href="/tasks" className="btn">Cancel</Link></div>
+            <div className="full"><label className="label" htmlFor="task">Task</label><textarea id="task" name="task" rows={2} required maxLength={2000} className="input" /></div>
+            <div className="full"><label className="label" htmlFor="notes">Notes</label><textarea id="notes" name="notes" rows={2} maxLength={4000} className="input" /></div>
+            <div className="modal-actions"><span className="hint">Assigned by you ({me.display_name}).</span><ModalCancel /><button className="btn btn-primary">Assign task</button></div>
           </form>
         </Modal>
       )}
@@ -84,14 +83,14 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         if (!t) return null
         return (
           <Modal title="Edit task" closeHref="/tasks">
-            <form action={updateTask.bind(null, t.id)} className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <select name="priority" defaultValue={t.priority} aria-label="Priority" className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select>
-              <select name="assigned_to" defaultValue={t.assigned_to} aria-label="Assigned to" className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select>
-              <input name="due_date" type="date" defaultValue={t.due_date} aria-label="Due date" className="input" required />
-              <select name="status" defaultValue={t.status === 'done' ? 'done' : 'og'} aria-label="Status" className="input"><option value="og">{STATUS_CODE.og}</option><option value="done">{STATUS_CODE.done}</option></select>
-              <textarea name="task" defaultValue={t.task} rows={2} aria-label="Task" className="input col-span-2 md:col-span-4" required />
-              <textarea name="notes" defaultValue={t.notes ?? ''} rows={2} aria-label="Notes" className="input col-span-2 md:col-span-4" />
-              <div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/tasks" className="btn">Cancel</Link></div>
+            <form action={updateTask.bind(null, t.id)} className="modal-form">
+              <div><label className="label" htmlFor="e_priority">Priority</label><select id="e_priority" name="priority" defaultValue={t.priority} className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select></div>
+              <div><label className="label" htmlFor="e_assigned">Assigned to</label><select id="e_assigned" name="assigned_to" defaultValue={t.assigned_to} className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
+              <div><label className="label" htmlFor="e_due">Due date</label><input id="e_due" name="due_date" type="date" defaultValue={t.due_date} className="input" required /></div>
+              <div><label className="label" htmlFor="e_status">Status</label><select id="e_status" name="status" defaultValue={t.status === 'done' ? 'done' : 'og'} className="input"><option value="og">{STATUS_CODE.og}</option><option value="done">{STATUS_CODE.done}</option></select></div>
+              <div className="full"><label className="label" htmlFor="e_task">Task</label><textarea id="e_task" name="task" defaultValue={t.task} rows={3} className="input" required /></div>
+              <div className="full"><label className="label" htmlFor="e_notes">Notes</label><textarea id="e_notes" name="notes" defaultValue={t.notes ?? ''} rows={3} className="input" /></div>
+              <div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Save changes</button></div>
             </form>
           </Modal>
         )

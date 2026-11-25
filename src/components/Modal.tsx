@@ -3,28 +3,47 @@ import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
+const MODAL_PARAMS = ['edit', 'new', 'add', 'rename', 'editline', 'booking', 'saved', 'error']
+
+/** The page the pop-up was opened from: the current address without the pop-up parameters, so filters, view, search and month stay. */
+function backUrl(fallback: string) {
+  try {
+    const u = new URL(window.location.href)
+    for (const k of MODAL_PARAMS) u.searchParams.delete(k)
+    return u.pathname + (u.search || '')
+  } catch { return fallback }
+}
+
 /**
- * A pop-up window for editing. Pages render it when the address holds an edit/new/add parameter; closing
- * (the X, Escape, a click outside, or Cancel) goes to `closeHref`, which drops that parameter.
+ * A pop-up window for editing. Pages render it when the address holds an edit/new/add parameter. Closing (X, Escape,
+ * a click outside, or Cancel) returns to the same page without that parameter.
  */
 export function Modal({ title, closeHref, children }: { title: string; closeHref: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   useEffect(() => {
     const d = ref.current
-    if (d && !d.open) d.showModal()
+    if (d && !d.open) {
+      d.showModal()
+      d.querySelector<HTMLElement>('.modal-body input:not([type=hidden]), .modal-body select, .modal-body textarea')?.focus()
+    }
     return () => { if (d?.open) d.close() }
   }, [])
-  const close = () => router.replace(closeHref, { scroll: false })
+  const close = () => router.replace(backUrl(closeHref), { scroll: false })
   return (
     <dialog ref={ref} aria-label={title} className="modal"
       onCancel={(e) => { e.preventDefault(); close() }}
       onClick={(e) => { if (e.target === ref.current) close() }}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <h2 className="font-semibold">{title}</h2>
-        <button type="button" onClick={close} aria-label="Close" className="icon-btn"><X size={18} aria-hidden /></button>
-      </div>
-      <div className="p-5">{children}</div>
+      <header className="modal-head">
+        <h2>{title}</h2>
+        <button type="button" onClick={close} aria-label="Close" className="modal-x"><X size={18} aria-hidden /></button>
+      </header>
+      <div className="modal-body" onClick={(e) => { if ((e.target as HTMLElement).closest('[data-modal-cancel]')) close() }}>{children}</div>
     </dialog>
   )
+}
+
+/** The Cancel button inside a pop-up form. */
+export function ModalCancel() {
+  return <button type="button" data-modal-cancel className="btn">Cancel</button>
 }

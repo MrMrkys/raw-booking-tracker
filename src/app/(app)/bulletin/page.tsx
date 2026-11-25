@@ -1,4 +1,4 @@
-import { Modal } from '@/components/Modal'
+import { Modal, ModalCancel } from '@/components/Modal'
 import Link from 'next/link'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
@@ -16,14 +16,14 @@ const range = (l: Line) => (l.start_date === l.end_date ? fmtDate(l.start_date) 
 
 function LineFields({ l }: { l?: Line }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-      <div><label className="label">Start date</label><input name="start_date" type="date" required defaultValue={l?.start_date} className="input" /></div>
-      <div><label className="label">End date (blank = one day)</label><input name="end_date" type="date" defaultValue={l && l.end_date !== l.start_date ? l.end_date : ''} className="input" /></div>
-      <div><label className="label">Type</label><select name="kind" defaultValue={l?.kind ?? 'info'} className="input">{Object.entries(BULLETIN_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-      <div className="md:col-span-1"><label className="label">Town / location</label><input name="place" required defaultValue={l?.place} className="input" /></div>
-      <div className="col-span-2"><label className="label">Route</label><input name="route_label" list="routes" defaultValue={l?.route_label ?? 'All Camino routes'} className="input" /></div>
-      <div className="col-span-2 md:col-span-6"><label className="label">Update</label><textarea name="message" required rows={2} maxLength={2000} defaultValue={l?.message} className="input" /></div>
-    </div>
+    <>
+      <div><label className="label" htmlFor="l_start">Start date</label><input id="l_start" name="start_date" type="date" required defaultValue={l?.start_date} className="input" /></div>
+      <div><label className="label" htmlFor="l_end">End date <span className="text-muted">(blank = one day)</span></label><input id="l_end" name="end_date" type="date" defaultValue={l && l.end_date !== l.start_date ? l.end_date : ''} className="input" /></div>
+      <div><label className="label" htmlFor="l_place">Town / location</label><input id="l_place" name="place" required defaultValue={l?.place} className="input" /></div>
+      <div><label className="label" htmlFor="l_kind">Type</label><select id="l_kind" name="kind" defaultValue={l?.kind ?? 'info'} className="input">{Object.entries(BULLETIN_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+      <div className="full"><label className="label" htmlFor="l_route">Route</label><input id="l_route" name="route_label" list="routes" defaultValue={l?.route_label ?? 'All Camino routes'} className="input" /></div>
+      <div className="full"><label className="label" htmlFor="l_msg">Update</label><textarea id="l_msg" name="message" required rows={3} maxLength={2000} defaultValue={l?.message} className="input" /></div>
+    </>
   )
 }
 
@@ -89,16 +89,16 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
             </div>
 
             {canWrite && rename === b.id && (
-              <Modal title="Rename bulletin" closeHref="/bulletin"><form action={renameBulletin.bind(null, b.id)} className="flex flex-wrap gap-2 items-end">
-                <div className="grow max-w-md"><label className="label" htmlFor={`rn-${b.id}`}>Title</label><input id={`rn-${b.id}`} name="title" defaultValue={b.title} required className="input" /></div>
-                <button className="btn btn-primary">Rename</button><Link href="/bulletin" className="btn">Cancel</Link>
+              <Modal title="Rename bulletin" closeHref="/bulletin"><form action={renameBulletin.bind(null, b.id)} className="modal-form">
+                <div className="full"><label className="label" htmlFor={`rn-${b.id}`}>Title</label><input id={`rn-${b.id}`} name="title" defaultValue={b.title} required className="input" /></div>
+                <div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Rename</button></div>
               </form></Modal>
             )}
             {canWrite && add === b.id && (
-              <Modal title="Add line" closeHref="/bulletin"><form action={addLine.bind(null, b.id)} className="grid gap-3"><LineFields /><div className="flex gap-2"><button className="btn btn-primary">Add line</button><Link href="/bulletin" className="btn">Cancel</Link></div></form></Modal>
+              <Modal title="Add line" closeHref="/bulletin"><form action={addLine.bind(null, b.id)} className="modal-form"><LineFields /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Add line</button></div></form></Modal>
             )}
             {canWrite && editingLine && editingLine.bulletin_id === b.id && (
-              <Modal title="Edit line" closeHref="/bulletin"><form action={updateLine.bind(null, editingLine.id, b.id)} className="grid gap-3"><LineFields l={editingLine} /><div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/bulletin" className="btn">Cancel</Link></div></form></Modal>
+              <Modal title="Edit line" closeHref="/bulletin"><form action={updateLine.bind(null, editingLine.id, b.id)} className="modal-form"><LineFields l={editingLine} /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Save changes</button></div></form></Modal>
             )}
 
             <div className="mt-3 overflow-x-auto">
