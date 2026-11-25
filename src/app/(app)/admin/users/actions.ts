@@ -17,3 +17,30 @@ export async function saveUser(userId: string, fd: FormData) {
   revalidatePath('/admin/users')
   redirect('/admin/users?saved=Saved')
 }
+
+export async function inviteUser(fd: FormData) {
+  const { sb, me } = await requirePerm('admin.users')
+  const email = String(fd.get('email') ?? '').trim().toLowerCase()
+  const name = String(fd.get('display_name') ?? '').trim()
+  const role = String(fd.get('role') ?? '')
+  const initials = String(fd.get('initials') ?? '').trim().toUpperCase() || null
+  const fail = (m: string): never => redirect('/admin/users?add=1&error=' + encodeURIComponent(m))
+  if (!name) fail('Enter the name')
+  if (!/^[^@\s]+@rawtravel\.com$/.test(email)) fail('Use a rawtravel.com email address')
+  if (!(ROLES as readonly string[]).includes(role)) fail('Choose a role')
+  const { data: existing } = await sb.from('app_users').select('id').eq('email', email).maybeSingle()
+  if (existing) fail('That person already has an account. Change their role in the list.')
+  const { error } = await sb.from('user_invites').upsert({ email, display_name: name, role, initials, invited_by: me.id })
+  if (error) fail(error.message)
+  await sb.rpc('log_event', { p_type: 'user_invite', p_detail: { email, role } })
+  revalidatePath('/admin/users')
+  redirect('/admin/users?saved=' + encodeURIComponent(`${name} added. They get the ${role.replace('_', ' ')} role when they first sign in with ${email}.`))
+}
+
+export async function removeInvite(email: string) {
+  const { sb } = await requirePerm('admin.users')
+  const { error } = await sb.from('user_invites').delete().eq('email', email)
+  if (error) redirect('/admin/users?error=' + encodeURIComponent(error.message))
+  revalidatePath('/admin/users')
+  redirect('/admin/users?saved=Invitation+removed')
+}

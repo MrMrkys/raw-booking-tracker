@@ -71,6 +71,20 @@ describe('sign-in rules (FR-001..FR-003)', () => {
   })
 })
 
+describe('adding users before first sign-in', () => {
+  it('applies the invited role and name on first sign-in, once', async () => {
+    await as('admin', () => db.query(`insert into user_invites (email, display_name, role, initials) values ('ann@rawtravel.com', 'Ann Cruz', 'cs', 'AC')`))
+    await db.query(`insert into auth.users (email) values ('Ann@rawtravel.com')`)
+    const row = (await db.query<{ role: string; display_name: string; initials: string }>(`select role, display_name, initials from app_users where email = 'ann@rawtravel.com'`)).rows[0]
+    expect(row).toEqual({ role: 'cs', display_name: 'Ann Cruz', initials: 'AC' })
+    expect((await db.query(`select 1 from user_invites where email = 'ann@rawtravel.com'`)).rows).toHaveLength(0)
+  })
+
+  it('lets only admins add users', async () => {
+    await expect(as('sales', () => db.query(`insert into user_invites (email, display_name, role) values ('bo@rawtravel.com', 'Bo', 'admin')`))).rejects.toThrow()
+  })
+})
+
 describe('bookings (FR-010, FR-011, FR-020, FR-031)', () => {
   it('creates four checklist items and calculates net price', async () => {
     const { id } = (await newBooking('A100')).rows[0]
