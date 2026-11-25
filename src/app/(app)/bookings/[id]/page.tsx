@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
@@ -15,9 +16,10 @@ type Note = { id: string; category: keyof typeof NOTE_CATEGORY; body: string; au
 type Log = { id: string; kind: 'ops' | 'cs'; entry_date: string; type: keyof typeof CS_TYPE | null; body: string; author_id: string | null; created_at: string }
 type Hist = { id: number; table_name: string; action: string; field: string | null; old_value: string | null; new_value: string | null; changed_by: string | null; changed_at: string }
 
-export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; tab?: string }> }) {
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; tab?: string; ret?: string }> }) {
   const { id } = await params
-  const { error, saved, tab } = await searchParams
+  const { error, saved, tab, ret } = await searchParams
+  const backHref = ret && /^\/bookings(\?[^\s#]*)?$/.test(ret) ? ret : '/bookings'
   const { sb, me, perms } = await requireUser()
   const [{ data }, { routes, users }, notes, logs, hist, issues] = await Promise.all([
     sb.from('bookings').select(BOOKING_SELECT).eq('id', id).maybeSingle<Booking>(),
@@ -55,8 +57,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   ]
 
   return (
-    <div className="max-w-5xl grid gap-4">
+    <div className="grid gap-4 w-full">
       <header>
+        <Link href={backHref} className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
           <span className="chip">{STATUS_LABEL[b.status]}</span>

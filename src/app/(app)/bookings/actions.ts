@@ -9,9 +9,9 @@ import { requirePerm } from '@/lib/session'
 
 /** Returns to the booking, staying on the tab the person was using (the tab is in the page address). */
 async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<never> {
-  let tab = ''
-  try { tab = new URL((await headers()).get('referer') ?? '').searchParams.get('tab') ?? '' } catch {}
-  redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${kind}=${encodeURIComponent(msg)}`)
+  let tab = '', ret = ''
+  try { const q = new URL((await headers()).get('referer') ?? '').searchParams; tab = q.get('tab') ?? ''; ret = q.get('ret') ?? '' } catch {}
+  redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${/^\/bookings(\?[^\s#]*)?$/.test(ret) ? `ret=${encodeURIComponent(ret)}&` : ''}${kind}=${encodeURIComponent(msg)}`)
 }
 const firstIssue = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Check the form'
 

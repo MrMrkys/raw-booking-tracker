@@ -29,6 +29,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     )
   }
   const today = todayISO()
+  const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
   const [everything, { routes, users }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
   const all = everything.filter((b) => b.destination === dest)
   const ctx = { today, userId: me.id }
@@ -128,7 +129,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               return (
                 <tr key={b.id} className="row-hover">
                   <td className="td">
-                    <Link href={`/bookings/${b.id}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
+                    <Link href={`/bookings/${b.id}?ret=${encodeURIComponent(here)}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
                     {b.may_contact === 'no' && <span className="chip chip-bad ml-2">Do not contact</span>}
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}

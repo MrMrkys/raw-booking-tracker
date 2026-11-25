@@ -6,13 +6,14 @@ import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
 import { effectiveStatus, manilaToday, PRIORITY_LABEL, sortTasks, STATUS_CODE, type TaskStatus } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
+import { IconLink, IconSubmit } from '@/components/IconActions'
 import { createTask, deleteTask, setTaskStatus, updateTask } from './actions'
 
 type Task = { id: string; priority: number; assigned_by: string; assigned_to: string; task: string; due_date: string; status: TaskStatus; notes: string | null }
 const chipFor = (s: string) => (s === 'done' ? 'chip-ok' : s === 'od' ? 'chip-bad' : s === 'problem' ? 'chip-warn' : '')
 
-export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string; q?: string }> }) {
-  const { error, saved, who = 'mine', show = 'active', new: isNew, q = '' } = await searchParams
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string; q?: string; edit?: string }> }) {
+  const { error, saved, who = 'mine', show = 'active', new: isNew, q = '', edit } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/tasks')
@@ -22,7 +23,10 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const name = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'
   const { data } = await sb.from('tasks').select('id,priority,assigned_by,assigned_to,task,due_date,status,notes').eq('destination', dest).limit(1000)
   const today = manilaToday()
-  let rows = (data ?? []) as Task[]
+  const all = (data ?? []) as Task[]
+  const openMine = all.filter((t) => t.assigned_to === me.id && t.status !== 'done').length
+  const openAll = all.filter((t) => t.status !== 'done').length
+  let rows = all
   if (who === 'mine') rows = rows.filter((t) => t.assigned_to === me.id)
   else if (who === 'byme') rows = rows.filter((t) => t.assigned_by === me.id)
   else if (who !== 'all') rows = rows.filter((t) => t.assigned_to === who)
@@ -44,6 +48,19 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         </FilterGrid>
       </ListToolbar>
       <DestinationBar path="/tasks" dest={dest} />
+      <nav aria-label="Task view" className="grid grid-cols-2 gap-3">
+        {([['mine', 'Assigned to me', openMine], ['all', 'All tasks', openAll]] as const).map(([k, label, n]) => {
+          const on = who === k
+          const qs = new URLSearchParams({ who: k, ...(show !== 'active' ? { show } : {}), ...(q ? { q } : {}) }).toString()
+          return (
+            <Link key={k} href={`/tasks?${qs}`} aria-current={on ? 'page' : undefined}
+              className={`card p-4 flex items-center justify-between gap-3 transition ${on ? '!border-[var(--accent)] ring-2 ring-[var(--accent)] card-strong' : 'hover:border-[var(--accent)]'}`}>
+              <span className="font-medium">{label}</span>
+              <span className="text-2xl font-semibold tabular-nums">{n}<span className="ml-1 text-xs font-normal text-muted">open</span></span>
+            </Link>
+          )
+        })}
+      </nav>
       {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && isNew && (
@@ -61,11 +78,28 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           </form>
         </section>
       )}
+      {canWrite && edit && (() => {
+        const t = all.find((x) => x.id === edit)
+        if (!t) return null
+        return (
+          <section id="edit" aria-label="Edit task" className="card card-strong p-4"><h2 className="font-semibold">Edit task</h2>
+            <form action={updateTask.bind(null, t.id)} className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
+              <select name="priority" defaultValue={t.priority} aria-label="Priority" className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select>
+              <select name="assigned_to" defaultValue={t.assigned_to} aria-label="Assigned to" className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select>
+              <input name="due_date" type="date" defaultValue={t.due_date} aria-label="Due date" className="input" required />
+              <select name="status" defaultValue={t.status} aria-label="Status" className="input"><option value="og">{STATUS_CODE.og}</option><option value="problem">{STATUS_CODE.problem}</option><option value="done">{STATUS_CODE.done}</option></select>
+              <textarea name="task" defaultValue={t.task} rows={2} aria-label="Task" className="input col-span-2 md:col-span-4" required />
+              <textarea name="notes" defaultValue={t.notes ?? ''} rows={2} aria-label="Notes" className="input col-span-2 md:col-span-4" />
+              <div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/tasks" className="btn">Cancel</Link></div>
+            </form>
+          </section>
+        )
+      })()}
       <p className="text-xs text-muted">Priority: {[1, 2, 3, 4].map((n) => `${n} ${PRIORITY_LABEL[n]}`).join(' · ')}. OD appears by itself when a task is past its due date and not Done.</p>
 
       <div className="card overflow-x-auto">
         <table className="stack-table w-full text-sm">
-          <thead><tr><th className="th">Pri</th><th className="th">Task</th><th className="th">Assigned by</th><th className="th">Assigned to</th><th className="th">Due</th><th className="th">Status</th></tr></thead>
+          <thead><tr><th className="th">Pri</th><th className="th">Task</th><th className="th">Assigned by</th><th className="th">Assigned to</th><th className="th">Due</th><th className="th">Status</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
           <tbody>
             {rows.map((t) => {
               const st = effectiveStatus(t, today)
@@ -75,32 +109,28 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
                   <td className="td stack-full min-w-64">
                     <p className="whitespace-pre-wrap break-words">{t.task}</p>
                     {t.notes && <p className="text-xs text-muted mt-1 whitespace-pre-wrap break-words">{t.notes}</p>}
-                    {canWrite && (
-                      <details className="mt-2"><summary className="cursor-pointer text-xs text-muted">Edit</summary>
-                        <form action={updateTask.bind(null, t.id)} className="mt-2 grid grid-cols-2 gap-2">
-                          <select name="priority" defaultValue={t.priority} aria-label="Priority" className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select>
-                          <select name="assigned_to" defaultValue={t.assigned_to} aria-label="Assigned to" className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select>
-                          <input name="due_date" type="date" defaultValue={t.due_date} aria-label="Due date" className="input" required />
-                          <select name="status" defaultValue={t.status} aria-label="Status" className="input"><option value="og">{STATUS_CODE.og}</option><option value="problem">{STATUS_CODE.problem}</option><option value="done">{STATUS_CODE.done}</option></select>
-                          <textarea name="task" defaultValue={t.task} rows={2} aria-label="Task" className="input col-span-2" required />
-                          <textarea name="notes" defaultValue={t.notes ?? ''} rows={2} aria-label="Notes" className="input col-span-2" />
-                          <button className="btn btn-primary">Save</button>
-                        </form>
-                        <form action={deleteTask.bind(null, t.id)} className="mt-2"><button className="btn btn-danger">Delete</button></form>
-                      </details>
-                    )}
                   </td>
                   <td className="td whitespace-nowrap">{name(t.assigned_by)}</td>
                   <td className="td whitespace-nowrap">{name(t.assigned_to)}</td>
                   <td className="td whitespace-nowrap">{fmtDate(t.due_date)}</td>
                   <td className="td whitespace-nowrap">
                     <span className={`chip ${chipFor(st)}`}>{st === 'problem' ? '!' : st === 'og' ? 'OG' : st === 'od' ? 'OD' : 'Done'}</span>
-                    {canWrite && t.status !== 'done' && <form action={setTaskStatus.bind(null, t.id, 'done')} className="mt-1"><button className="btn !min-h-8 !px-2 text-xs">Mark done</button></form>}
                   </td>
+                  {canWrite && (
+                    <td className="td whitespace-nowrap text-right">
+                      <span className="inline-flex gap-1">
+                        {t.status === 'done'
+                          ? <form action={setTaskStatus.bind(null, t.id, 'og')}><IconSubmit label="Reopen task" icon="reopen" /></form>
+                          : <form action={setTaskStatus.bind(null, t.id, 'done')}><IconSubmit label="Mark done" icon="resolve" tone="ok" /></form>}
+                        <IconLink href={`/tasks?${new URLSearchParams({ who, ...(show !== 'active' ? { show } : {}), ...(q ? { q } : {}), edit: t.id })}#edit`} label="Edit task" icon="edit" />
+                        <form action={deleteTask.bind(null, t.id)}><IconSubmit label="Delete task" icon="delete" tone="bad" confirm="Delete this task? This cannot be undone." /></form>
+                      </span>
+                    </td>
+                  )}
                 </tr>
               )
             })}
-            {!rows.length && <tr><td className="td text-muted" colSpan={6}>No tasks to show.</td></tr>}
+            {!rows.length && <tr><td className="td text-muted" colSpan={canWrite ? 7 : 6}>No tasks to show.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -14,7 +14,7 @@ const H = ({ children }: { children: React.ReactNode }) => <h3 className="col-sp
 export function BookingSection({ b = {}, routes, users, meId, canOverride }: Props) {
   const staff = users.filter((u) => u.active && u.role)
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
       <H>Trip</H>
       <Field label="Route" name="route_id">
         <select id="route_id" name="route_id" required defaultValue={b.route_id ?? ''} className="input">
@@ -72,7 +72,7 @@ export function BookingSection({ b = {}, routes, users, meId, canOverride }: Pro
 /** Other details / special requests tab. */
 export function RequestsSection({ b = {} }: { b?: Partial<Booking> }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
       <Field label="Special requests" name="special_requests" wide><textarea id="special_requests" name="special_requests" defaultValue={b.special_requests ?? ''} rows={4} className="input" /></Field>
       <Field label="Client expectations" name="client_expectations" wide><textarea id="client_expectations" name="client_expectations" defaultValue={b.client_expectations ?? ''} rows={4} className="input" /></Field>
       <Field label="Same hotels as (VT reference or booking)" name="same_hotels_as">{txt('same_hotels_as', b.same_hotels_as)}</Field>
