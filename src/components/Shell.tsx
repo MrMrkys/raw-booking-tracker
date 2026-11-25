@@ -1,8 +1,10 @@
-import { signOut } from '@/app/login/actions'
+import { signOut, signOutIdle } from '@/app/login/actions'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppFrame, type NavItem } from '@/components/AppFrame'
+import { IdleGuard } from '@/components/IdleGuard'
+import { IDLE_MS, MAX_MS } from '@/lib/session-timeout'
 
-export function Shell({ name, perms, collapsed, children }: { name: string; perms: Set<string>; collapsed: boolean; children: React.ReactNode }) {
+export function Shell({ name, perms, collapsed, signedAt, children }: { name: string; perms: Set<string>; collapsed: boolean; signedAt: number | null; children: React.ReactNode }) {
   const items: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
     { href: '/bookings', label: 'Bookings', icon: 'bookings' },
@@ -18,6 +20,7 @@ export function Shell({ name, perms, collapsed, children }: { name: string; perm
     <>
       <AppFrame items={items} initialCollapsed={collapsed}>{children}</AppFrame>
       <AccountMenu name={name} signOutAction={signOut} />
+      <IdleGuard idleMs={IDLE_MS} maxMs={MAX_MS} signedAt={signedAt} expire={signOutIdle} />
     </>
   )
 }

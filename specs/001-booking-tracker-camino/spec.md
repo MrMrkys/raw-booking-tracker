@@ -273,7 +273,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-001**: System MUST require Google sign-in and grant access only to accounts in the `rawtravel.com` domain, enforced on the server side and not only on the sign-in screen.
 - **FR-002**: System MUST assign each user exactly one role and MUST show no booking data to a signed-in user without a role.
 - **FR-003**: Admins MUST be able to enable, disable and change the role of users.
-- **FR-004**: Sessions MUST expire after inactivity (proposed: 60 minutes idle, 12 hours maximum; to be confirmed in the Login Rules document).
+- **FR-004**: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 10 hours maximum, following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
 - **FR-005**: Permissions MUST be configuration, not hard-coded, so field-level or role-level restrictions can be added later without redesign.
 - **FR-006**: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
 

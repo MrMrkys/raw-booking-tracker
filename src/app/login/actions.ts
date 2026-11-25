@@ -1,4 +1,5 @@
 'use server'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ALLOWED_DOMAIN } from '@/lib/domain'
 import { supabaseServer } from '@/lib/supabase/server'
@@ -36,5 +37,15 @@ export async function signOut() {
   const sb = await supabaseServer()
   await sb.rpc('log_event', { p_type: 'sign_out' })
   await sb.auth.signOut()
+  ;(await cookies()).delete('last_seen')
   redirect('/login')
+}
+
+/** Called by the idle guard in the browser when the idle or absolute limit is reached. */
+export async function signOutIdle(reason: 'idle' | 'max') {
+  const sb = await supabaseServer()
+  await sb.rpc('log_event', { p_type: reason === 'max' ? 'sign_out_max_session' : 'sign_out_idle' })
+  await sb.auth.signOut({ scope: 'local' })
+  ;(await cookies()).delete('last_seen')
+  redirect(`/login?error=${reason === 'max' ? 'maxsession' : 'timeout'}`)
 }

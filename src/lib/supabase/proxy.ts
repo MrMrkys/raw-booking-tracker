@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { IDLE_MS, MAX_MS, sessionState } from '../session-timeout'
 
 /** Refreshes the session cookie and sends signed-out visitors to /login. Authorisation itself is in the database (RLS). */
 export async function updateSession(request: NextRequest) {
@@ -16,6 +17,28 @@ export async function updateSession(request: NextRequest) {
   })
   const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname
+  if (user) {
+    // Idle and absolute session limits, enforced here on every request so a stolen or forgotten session cannot outlive them.
+    const now = Date.now()
+    const lastSeen = Number(request.cookies.get('last_seen')?.value) || null
+    const state = sessionState({ now, lastSeen, signedAt: Date.parse(user.last_sign_in_at ?? '') || null, idleMs: IDLE_MS, maxMs: MAX_MS })
+    if (state !== 'ok') {
+      await supabase.rpc('log_event', { p_type: state === 'max' ? 'sign_out_max_session' : 'sign_out_idle' })
+      await supabase.auth.signOut({ scope: 'local' })
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = `?error=${state === 'max' ? 'maxsession' : 'timeout'}`
+      const out = NextResponse.redirect(url)
+      response.cookies.getAll().forEach((c) => out.cookies.set(c))   // carries the cleared sign-in cookies
+      out.cookies.delete('last_seen')
+      return out
+    }
+    // Link prefetching is not activity; everything else keeps the session alive.
+    const prefetch = request.headers.get('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
+    if (!prefetch && (!lastSeen || now - lastSeen > 30_000)) {
+      response.cookies.set('last_seen', String(now), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: Math.ceil(MAX_MS / 1000) })
+    }
+  }
   const open = path === '/login' || path === '/icon.svg' || path.startsWith('/auth/') || path === '/api/insightly' // the Insightly call carries its own secret
   if (!user && !open) {
     const url = request.nextUrl.clone()

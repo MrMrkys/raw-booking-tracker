@@ -6,6 +6,8 @@ const MESSAGES: Record<string, string> = {
   start: 'Sign-in could not start. Try again.',
   failed: 'Sign-in did not complete. Try again.',
   password: 'Email or password is not right.',
+  timeout: 'You were signed out because of inactivity. Sign in again to continue.',
+  maxsession: 'For security, your session reached its time limit. Sign in again to continue.',
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

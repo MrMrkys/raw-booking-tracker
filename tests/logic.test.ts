@@ -222,3 +222,15 @@ describe('tasks', () => {
   })
   it('validates dates', () => { expect(isoDate('2027-02-30x')).toBeNull(); expect(isoDate('2027-05-01')).toBe('2027-05-01') })
 })
+
+import { sessionState } from '@/lib/session-timeout'
+describe('session limits', () => {
+  const MIN = 60_000, H = 3_600_000, now = 1_000_000_000_000
+  const s = (lastSeenAgo: number | null, signedAgo: number | null) =>
+    sessionState({ now, lastSeen: lastSeenAgo === null ? null : now - lastSeenAgo, signedAt: signedAgo === null ? null : now - signedAgo, idleMs: 30 * MIN, maxMs: 10 * H })
+  it('stays signed in while active', () => expect(s(5 * MIN, 2 * H)).toBe('ok'))
+  it('signs out after the idle limit', () => expect(s(31 * MIN, 2 * H)).toBe('idle'))
+  it('signs out at the absolute limit even when active', () => expect(s(1 * MIN, 10 * H + MIN)).toBe('max'))
+  it('treats a fresh sign-in as activity even with an old cookie', () => expect(s(5 * H, 1 * MIN)).toBe('ok'))
+  it('starts the idle clock at sign-in when there is no cookie yet', () => { expect(s(null, 5 * MIN)).toBe('ok'); expect(s(null, 40 * MIN)).toBe('idle') })
+})
