@@ -1,3 +1,4 @@
+import { Modal } from '@/components/Modal'
 import Link from 'next/link'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
@@ -88,16 +89,16 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
             </div>
 
             {canWrite && rename === b.id && (
-              <form action={renameBulletin.bind(null, b.id)} className="mt-3 flex flex-wrap gap-2 items-end">
+              <Modal title="Rename bulletin" closeHref="/bulletin"><form action={renameBulletin.bind(null, b.id)} className="flex flex-wrap gap-2 items-end">
                 <div className="grow max-w-md"><label className="label" htmlFor={`rn-${b.id}`}>Title</label><input id={`rn-${b.id}`} name="title" defaultValue={b.title} required className="input" /></div>
                 <button className="btn btn-primary">Rename</button><Link href="/bulletin" className="btn">Cancel</Link>
-              </form>
+              </form></Modal>
             )}
             {canWrite && add === b.id && (
-              <form action={addLine.bind(null, b.id)} className="mt-3 grid gap-3"><LineFields /><div className="flex gap-2"><button className="btn btn-primary">Add line</button><Link href="/bulletin" className="btn">Cancel</Link></div></form>
+              <Modal title="Add line" closeHref="/bulletin"><form action={addLine.bind(null, b.id)} className="grid gap-3"><LineFields /><div className="flex gap-2"><button className="btn btn-primary">Add line</button><Link href="/bulletin" className="btn">Cancel</Link></div></form></Modal>
             )}
             {canWrite && editingLine && editingLine.bulletin_id === b.id && (
-              <form action={updateLine.bind(null, editingLine.id, b.id)} className="mt-3 grid gap-3"><LineFields l={editingLine} /><div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/bulletin" className="btn">Cancel</Link></div></form>
+              <Modal title="Edit line" closeHref="/bulletin"><form action={updateLine.bind(null, editingLine.id, b.id)} className="grid gap-3"><LineFields l={editingLine} /><div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/bulletin" className="btn">Cancel</Link></div></form></Modal>
             )}
 
             <div className="mt-3 overflow-x-auto">

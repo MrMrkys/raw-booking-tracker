@@ -1,3 +1,4 @@
+import { Modal } from '@/components/Modal'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
@@ -50,7 +51,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
       {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
       {canWrite && (isNew || booking) && (
-        <section id="new" aria-label="Log a client issue" className="card card-strong p-4">
+        <Modal title="Log a client issue" closeHref="/complaints">
           <h2 className="font-semibold">Log a client issue</h2>
           <form action={createComplaint} className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-3">
             <div className="col-span-2 md:col-span-3"><label className="label" htmlFor="vt_ref">VT reference of the booking (itinerary)</label>
@@ -66,12 +67,11 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
             <div><label className="label" htmlFor="resolved_date">Resolved date (when resolved)</label><input id="resolved_date" name="resolved_date" type="date" className="input" /></div>
             <div className="flex items-end gap-2"><button className="btn btn-primary">Log issue</button><Link href="/complaints" className="btn">Cancel</Link></div>
           </form>
-        </section>
+        </Modal>
       )}
 
       {editing && (
-        <section id="edit" aria-label="Edit client issue" className="card card-strong p-4">
-          <h2 className="font-semibold">Edit issue for {editing.client_name} ({ref(editing.bookings)})</h2>
+        <Modal title={`Edit issue for ${editing.client_name} (${ref(editing.bookings)})`} closeHref="/complaints">
           <form action={updateComplaint.bind(null, editing.id)} className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-3">
             <div><label className="label" htmlFor="e_client">Client name</label><input id="e_client" name="client_name" defaultValue={editing.client_name} required className="input" /></div>
             <div><label className="label" htmlFor="e_date">Contact date</label><input id="e_date" name="contact_date" type="date" defaultValue={editing.contact_date} required className="input" /></div>
@@ -81,7 +81,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
             <div><label className="label" htmlFor="e_res">Resolved date (blank = open)</label><input id="e_res" name="resolved_date" type="date" defaultValue={editing.resolved_date ?? ''} className="input" /></div>
             <div className="flex items-end gap-2"><button className="btn btn-primary">Save</button><Link href="/complaints" className="btn">Cancel</Link></div>
           </form>
-        </section>
+        </Modal>
       )}
 
       <div className="card overflow-x-auto">

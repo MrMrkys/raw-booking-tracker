@@ -5,7 +5,7 @@ export const CHANNEL_LABEL = { phone: 'Phone', email: 'Email', in_person: 'In pe
 export const BULLETIN_KIND = { blackout: 'Blackout', avoid: 'Avoid', book_early: 'Book early', info: 'Info' } as const
 export const ROUTE_LABELS = ['All Camino routes', 'Camino Francés', 'Camino del Norte', 'Camino Portugués', 'Camino Portugués Coastal', 'Camino Primitivo', 'Le Puy']
 export const PRIORITY_LABEL: Record<number, string> = { 1: 'Urgent and Important', 2: 'Time Sensitive but Less Important', 3: 'Important but Not Time Sensitive', 4: 'Not Urgent' }
-export const STATUS_CODE = { done: 'Done - Completed', og: 'OG - On-going', problem: '! - Operations to problem solve', od: 'OD - Overdue' } as const
+export const STATUS_CODE = { done: 'Completed', og: 'Ongoing', problem: 'Ongoing', od: 'Overdue' } as const
 export type TaskStatus = 'og' | 'done' | 'problem'
 
 /** OD is never stored: a task past its due date that is not Done shows as OD (and stays OD until it is Done). */
