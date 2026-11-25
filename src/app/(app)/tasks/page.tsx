@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { getDestination } from '@/lib/destination'
+import { requireDestination } from '@/lib/destination'
 import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
 import { effectiveStatus, manilaToday, PRIORITY_LABEL, sortTasks, STATUS_CODE, type TaskStatus } from '@/lib/issues'
@@ -15,7 +15,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const { error, saved, who = 'mine', show = 'active', new: isNew, q = '' } = await searchParams
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
-  const dest = await getDestination()
+  const dest = await requireDestination('/tasks')
   if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Tasks</h1><DestinationBar path="/tasks" dest={dest} /><DestinationComingSoon dest={dest} what="Tasks" /></div>
   const { users } = await fetchRefs(sb)
   const staff = users.filter((u) => u.active && u.role)

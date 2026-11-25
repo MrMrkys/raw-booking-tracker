@@ -1,7 +1,8 @@
 import Link from 'next/link'
+import { IconLink, IconSubmit } from '@/components/IconActions'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { getDestination } from '@/lib/destination'
+import { requireDestination } from '@/lib/destination'
 import { fmtDate } from '@/lib/format'
 import { BULLETIN_KIND, manilaToday, ROUTE_LABELS } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
@@ -25,11 +26,11 @@ function LineFields({ l }: { l?: Line }) {
   )
 }
 
-export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string; new?: string; q?: string }> }) {
-  const { error, saved, kind, hidepast, new: isNew, q = '' } = await searchParams
+export default async function BulletinPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; kind?: string; hidepast?: string; new?: string; q?: string; add?: string; rename?: string; editline?: string }> }) {
+  const { error, saved, kind, hidepast, new: isNew, q = '', add, rename, editline } = await searchParams
   const { sb, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
-  const dest = await getDestination()
+  const dest = await requireDestination('/bulletin')
   if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Destination bulletin</h1><DestinationBar path="/bulletin" dest={dest} /><DestinationComingSoon dest={dest} what="The bulletin" /></div>
   const [{ data: bs }, { data: ls }] = await Promise.all([
     sb.from('bulletins').select('id,title').eq('destination', dest).order('created_at'),
@@ -37,6 +38,7 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
   ])
   const bulletins = (bs ?? []) as Bulletin[]
   const today = manilaToday()
+  const editingLine = editline ? ((ls ?? []) as Line[]).find((l) => l.id === editline) : undefined
   const needle = q.trim().toLowerCase()
   const filterCount = (kind && kind in BULLETIN_KIND ? 1 : 0) + (hidepast ? 1 : 0)
 
@@ -76,11 +78,31 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
             <div className="flex flex-wrap items-center gap-3">
               <h2 id={`h-${b.id}`} className="text-lg font-semibold">{b.title}</h2>
               <span className="chip">{total} {total === 1 ? 'line' : 'lines'}</span>
+              {canWrite && (
+                <div className="ml-auto flex items-center gap-0.5">
+                  <IconLink href={`/bulletin?add=${b.id}#b-${b.id}`} label="Add line" icon="add" tone="ok" />
+                  <IconLink href={`/bulletin?rename=${b.id}#b-${b.id}`} label="Rename bulletin" icon="edit" />
+                  <form action={deleteBulletin.bind(null, b.id)}><IconSubmit label="Remove bulletin" icon="delete" tone="bad" confirm="Remove this bulletin and all its lines? This cannot be undone." /></form>
+                </div>
+              )}
             </div>
+
+            {canWrite && rename === b.id && (
+              <form action={renameBulletin.bind(null, b.id)} className="mt-3 flex flex-wrap gap-2 items-end">
+                <div className="grow max-w-md"><label className="label" htmlFor={`rn-${b.id}`}>Title</label><input id={`rn-${b.id}`} name="title" defaultValue={b.title} required className="input" /></div>
+                <button className="btn btn-primary">Rename</button><Link href="/bulletin" className="btn">Cancel</Link>
+              </form>
+            )}
+            {canWrite && add === b.id && (
+              <form action={addLine.bind(null, b.id)} className="mt-3 grid gap-3"><LineFields /><div className="flex gap-2"><button className="btn btn-primary">Add line</button><Link href="/bulletin" className="btn">Cancel</Link></div></form>
+            )}
+            {canWrite && editingLine && editingLine.bulletin_id === b.id && (
+              <form action={updateLine.bind(null, editingLine.id, b.id)} className="mt-3 grid gap-3"><LineFields l={editingLine} /><div className="flex gap-2"><button className="btn btn-primary">Save</button><Link href="/bulletin" className="btn">Cancel</Link></div></form>
+            )}
 
             <div className="mt-3 overflow-x-auto">
               <table className="stack-table w-full text-sm">
-                <thead><tr><th className="th">Dates</th><th className="th">Location</th><th className="th w-full">Update</th><th className="th">Route</th><th className="th">Type</th></tr></thead>
+                <thead><tr><th className="th">Dates</th><th className="th">Location</th><th className="th w-full">Update</th><th className="th">Route</th><th className="th">Type</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
                 <tbody>
                   {lines.map((l) => {
                     const past = l.end_date < today
@@ -90,37 +112,25 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
                         <td className="td stack-full whitespace-nowrap max-md:text-muted">{l.place}</td>
                         <td className="td stack-full">
                           <p className="break-words">{l.message}</p>
-                          {canWrite && (
-                            <details className="mt-2"><summary className="cursor-pointer text-xs text-muted">Edit or remove</summary>
-                              <form action={updateLine.bind(null, l.id, b.id)} className="mt-2 grid gap-3"><LineFields l={l} /><div><button className="btn btn-primary">Save</button></div></form>
-                              <form action={deleteLine.bind(null, l.id, b.id)} className="mt-2"><button className="btn btn-danger">Remove this line</button></form>
-                            </details>
-                          )}
                         </td>
                         <td className="td whitespace-nowrap">{l.route_label}</td>
                         <td className="td"><span className={`chip ${chipFor(l.kind)}`}>{BULLETIN_KIND[l.kind]}</span></td>
+                        {canWrite && (
+                          <td className="td whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-0.5">
+                              <IconLink href={`/bulletin?editline=${l.id}#b-${b.id}`} label="Edit line" icon="edit" />
+                              <form action={deleteLine.bind(null, l.id, b.id)}><IconSubmit label="Delete line" icon="delete" tone="bad" confirm="Delete this line?" /></form>
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
-                  {!lines.length && <tr><td className="td text-muted" colSpan={5}>{total ? 'No lines match the filter.' : 'No lines yet.'}</td></tr>}
+                  {!lines.length && <tr><td className="td text-muted" colSpan={canWrite ? 6 : 5}>{total ? 'No lines match the filter.' : 'No lines yet.'}</td></tr>}
                 </tbody>
               </table>
             </div>
 
-            {canWrite && (
-              <div className="mt-3 grid gap-2">
-                <details><summary className="cursor-pointer font-medium">Add a line</summary>
-                  <form action={addLine.bind(null, b.id)} className="mt-3 grid gap-3"><LineFields /><div><button className="btn btn-primary">Add line</button></div></form>
-                </details>
-                <details><summary className="cursor-pointer text-sm text-muted">Rename or remove this bulletin</summary>
-                  <form action={renameBulletin.bind(null, b.id)} className="mt-2 flex flex-wrap gap-2 items-end">
-                    <div className="grow max-w-md"><label className="label">Title</label><input name="title" defaultValue={b.title} required className="input" /></div>
-                    <button className="btn">Rename</button>
-                  </form>
-                  <form action={deleteBulletin.bind(null, b.id)} className="mt-2"><button className="btn btn-danger">Remove bulletin and all its lines</button></form>
-                </details>
-              </div>
-            )}
           </section>
         )
       })}

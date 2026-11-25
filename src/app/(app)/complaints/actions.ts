@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { destinationName, isDestination } from '@/lib/destination'
-import { HANDLERS, isoDate, str } from '@/lib/issues'
+import { HANDLERS, isoDate, manilaToday, str } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
 
 const go = (kind: 'error' | 'saved', msg: string, extra = ''): never => redirect(`/complaints?${extra}${kind}=${encodeURIComponent(msg)}`)
@@ -66,4 +66,17 @@ export async function deleteComplaint(id: string) {
   if (!data?.length) return go('error', 'That issue was already removed')
   revalidatePath('/complaints'); revalidatePath(`/bookings/${data[0].booking_id}`)
   return go('saved', 'Issue deleted (recorded in the audit log)')
+}
+
+/** One-click resolve (today, Manila time) or reopen. */
+export async function setResolved(id: string, resolve: boolean) {
+  const { sb, me } = await requirePerm('bookings.write')
+  const { data: row } = await sb.from('complaints').select('contact_date').eq('id', id).maybeSingle()
+  if (!row) return go('error', 'That issue was not found')
+  const today = manilaToday()
+  const date = resolve ? (today < row.contact_date ? row.contact_date : today) : null
+  const { error } = await sb.from('complaints').update({ resolved_date: date, updated_by: me.id }).eq('id', id)
+  if (error) return go('error', error.message)
+  revalidatePath('/complaints')
+  return go('saved', resolve ? 'Issue marked resolved' : 'Issue reopened')
 }

@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { getDestination } from '@/lib/destination'
+import { requireDestination } from '@/lib/destination'
 import { CHECKLIST, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchRefs } from '@/lib/data'
 import { fmtDate, leadName, todayISO } from '@/lib/format'
@@ -18,7 +18,7 @@ const PAYMENT = { awaiting_deposit: 'Awaiting deposit', deposit_paid: 'Deposit p
 export default async function Bookings({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
   const { sb, me, perms } = await requireUser()
-  const dest = await getDestination()
+  const dest = await requireDestination('/bookings')
   if (dest !== 'camino') {
     return (
       <div className="grid gap-4">
