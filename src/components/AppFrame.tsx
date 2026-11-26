@@ -40,8 +40,6 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
       <div className="md:relative md:z-30" onMouseEnter={() => collapsed && setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => collapsed && setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false) }}>
       <aside className={`glass-bar border-b md:border-b-0 md:border-r p-3 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] md:duration-150 ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
         <Link href="/dashboard" className="group relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-1.5 py-2 font-semibold tracking-tight whitespace-nowrap">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
           <span className={lbl}>RAW Travel <span className="text-muted font-normal">Bookings</span></span>
           
         </Link>
