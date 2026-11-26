@@ -80,6 +80,13 @@ describe('adding users before first sign-in', () => {
     expect((await db.query(`select 1 from user_invites where email = 'ann@rawtravel.com'`)).rows).toHaveLength(0)
   })
 
+  it('lets an admin-added Gmail address sign in with its role, and refuses other Gmail addresses', async () => {
+    await as('admin', () => db.query(`insert into user_invites (email, display_name, role) values ('boss@gmail.com', 'Boss', 'admin')`))
+    await db.query(`insert into auth.users (email) values ('boss@gmail.com')`)
+    expect((await db.query<{ external: boolean; role: string }>(`select external, role from app_users where email = 'boss@gmail.com'`)).rows[0]).toEqual({ external: true, role: 'admin' })
+    await expect(db.query(`insert into auth.users (email) values ('stranger@gmail.com')`)).rejects.toThrow(/may sign in/)
+  })
+
   it('lets only admins add users', async () => {
     await expect(as('sales', () => db.query(`insert into user_invites (email, display_name, role) values ('bo@rawtravel.com', 'Bo', 'admin')`))).rejects.toThrow()
   })

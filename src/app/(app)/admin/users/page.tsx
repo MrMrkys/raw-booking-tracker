@@ -24,11 +24,11 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         <Modal title="Add user" closeHref="/admin/users">
           <form action={inviteUser} className="modal-form">
             <div><label className="label" htmlFor="u_name">Name</label><input id="u_name" name="display_name" required maxLength={80} className="input" /></div>
-            <div><label className="label" htmlFor="u_email">Email</label><input id="u_email" name="email" type="email" required placeholder="name@rawtravel.com" className="input" /></div>
+            <div><label className="label" htmlFor="u_email">Email</label><input id="u_email" name="email" type="email" required placeholder="name@rawtravel.com or a Gmail address" className="input" /></div>
             <div><label className="label" htmlFor="u_role">Role</label>
               <select id="u_role" name="role" required defaultValue="" className="input"><option value="" disabled>Choose</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></div>
             <div><label className="label" htmlFor="u_init">Initials</label><input id="u_init" name="initials" maxLength={4} className="input" /></div>
-            <div className="modal-actions"><span className="hint">They sign in with Google using this email.</span><ModalCancel /><button className="btn btn-primary">Add user</button></div>
+            <div className="modal-actions"><span className="hint">They sign in with Google using this email. Any address outside rawtravel.com can sign in only because you add it here.</span><ModalCancel /><button className="btn btn-primary">Add user</button></div>
           </form>
         </Modal>
       )}

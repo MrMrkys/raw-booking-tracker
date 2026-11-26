@@ -10,8 +10,10 @@ export async function GET(request: NextRequest) {
   const { error } = await sb.auth.exchangeCodeForSession(code)
   if (error) return NextResponse.redirect(`${origin}/login?error=failed`)
   const { data: { user } } = await sb.auth.getUser()
-  // Second domain check, app side (the database trigger is the first).
-  if (!user?.email || !user.email.toLowerCase().endsWith('@' + ALLOWED_DOMAIN)) {
+  // Second domain check, app side (the database trigger is the first). An address an admin added by name is also allowed.
+  const company = !!user?.email && user.email.toLowerCase().endsWith('@' + ALLOWED_DOMAIN)
+  const { data: me } = user ? await sb.from('app_users').select('external,active').eq('id', user.id).maybeSingle() : { data: null }
+  if (!user?.email || !(company || (me?.external && me.active))) {
     await sb.auth.signOut()
     return NextResponse.redirect(`${origin}/login?error=domain`)
   }

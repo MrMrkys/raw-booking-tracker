@@ -26,7 +26,7 @@ export async function inviteUser(fd: FormData) {
   const initials = String(fd.get('initials') ?? '').trim().toUpperCase() || null
   const fail = (m: string): never => redirect('/admin/users?add=1&error=' + encodeURIComponent(m))
   if (!name) fail('Enter the name')
-  if (!/^[^@\s]+@rawtravel\.com$/.test(email)) fail('Use a rawtravel.com email address')
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('Enter a valid email address')
   if (!(ROLES as readonly string[]).includes(role)) fail('Choose a role')
   const { data: existing } = await sb.from('app_users').select('id').eq('email', email).maybeSingle()
   if (existing) fail('That person already has an account. Change their role in the list.')
