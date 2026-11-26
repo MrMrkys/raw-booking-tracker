@@ -104,7 +104,7 @@ export async function commitImport(fd: FormData) {
     for (const r of dupes) {
       const { vt_ref, route_id, sales_agent_id, legacy, ...fields } = r.booking as Record<string, unknown>
       void route_id; void sales_agent_id; void legacy
-      const { data, error } = await sb.from('bookings').update({ ...fields, updated_by: me.id }).ilike('vt_ref', String(vt_ref)).select('id')
+      const { data, error } = await sb.from('bookings').update({ ...fields, updated_by: me.id }).ilike('vt_ref', String(vt_ref).replace(/[\\%_]/g, '\\$&')).select('id')
       if (error) failed.push(`${vt_ref}: ${error.message}`)
       else if (data?.length) updated += 1
     }
