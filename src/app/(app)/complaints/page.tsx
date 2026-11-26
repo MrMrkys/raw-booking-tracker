@@ -47,8 +47,6 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
         </FilterGrid>
       </ListToolbar>
       <DestinationBar path="/complaints" dest={dest} />
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
       {canWrite && (isNew || booking) && (
         <Modal title="Log a client issue" closeHref="/complaints">

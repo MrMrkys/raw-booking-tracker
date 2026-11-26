@@ -1,6 +1,6 @@
 'use client'
 import { X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
 const MODAL_PARAMS = ['edit', 'new', 'add', 'rename', 'editline', 'booking', 'delete', 'saved', 'error']
@@ -21,6 +21,7 @@ function backUrl(fallback: string) {
 export function Modal({ title, closeHref, children }: { title: string; closeHref: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
+  const error = useSearchParams().get('error')
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) {
@@ -38,7 +39,7 @@ export function Modal({ title, closeHref, children }: { title: string; closeHref
         <h2>{title}</h2>
         <button type="button" onClick={close} aria-label="Close" className="modal-x"><X size={18} aria-hidden /></button>
       </header>
-      <div className="modal-body" onClick={(e) => { if ((e.target as HTMLElement).closest('[data-modal-cancel]')) close() }}>{children}</div>
+      <div className="modal-body" onClick={(e) => { if ((e.target as HTMLElement).closest('[data-modal-cancel]')) close() }}>{error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm mb-4 !whitespace-normal">{error}</p>}{children}</div>
     </dialog>
   )
 }

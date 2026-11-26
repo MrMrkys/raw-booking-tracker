@@ -93,8 +93,6 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {canWrite && <button className="btn">Mark reviewed</button>}
           </form>
         )}
-        {error && <p role="alert" className="chip chip-bad mt-3 !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-        {saved && <p role="status" className="chip chip-ok mt-3 !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       </header>
 
       <section className="card p-4" aria-label="Trail">

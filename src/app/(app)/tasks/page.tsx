@@ -62,8 +62,6 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           )
         })}
       </nav>
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       {canWrite && isNew && (
         <Modal title="New task" closeHref="/tasks">
           <form action={createTask} className="modal-form">

@@ -32,8 +32,6 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           </form>
         </Modal>
       )}
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       <div className="card overflow-x-auto">
         <table className="w-full">
           <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Active</th><th className="th" /></tr></thead>

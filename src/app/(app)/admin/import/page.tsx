@@ -13,8 +13,6 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     <div className="max-w-5xl grid gap-6">
       <h1 className="text-xl font-semibold">Import from a spreadsheet</h1>
       <p className="text-muted">Upload an agent&apos;s booking sheet. You see a preview first and nothing is saved until you confirm. Anything that has no field yet is kept with the booking.</p>
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       <ImportForm routes={routes.filter((r) => r.active)} users={users.filter((u) => u.active && u.role).map((u) => ({ id: u.id, name: u.display_name }))} year={new Date().getFullYear() + 1} />
       <section className="card p-4">
         <h2 className="font-semibold">Past imports</h2>

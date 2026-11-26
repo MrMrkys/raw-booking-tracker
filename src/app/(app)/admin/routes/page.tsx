@@ -10,8 +10,6 @@ export default async function Routes({ searchParams }: { searchParams: Promise<{
     <div className="max-w-3xl grid gap-6">
       <h1 className="text-xl font-semibold">Routes</h1>
       <p className="text-muted">The trip-code prefix lets an import pick the route automatically (for example FRC for Camino Francés). Routes are switched off, not deleted, so old bookings keep theirs.</p>
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
       <div className="card p-4 grid gap-3">
         {routes.map((r) => (
           <form key={r.id} action={saveRoute.bind(null, r.id)} className="grid grid-cols-[1fr_140px_70px_auto] gap-3 items-center">

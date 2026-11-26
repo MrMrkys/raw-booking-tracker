@@ -64,8 +64,6 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
         </section>
       )}
       <datalist id="routes">{ROUTE_LABELS.map((r) => <option key={r} value={r} />)}</datalist>
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{error}</p>}
-      {saved && <p role="status" className="chip chip-ok !rounded-md !px-3 !py-2 !text-sm">{saved}</p>}
 
 
       {bulletins.map((b) => {
