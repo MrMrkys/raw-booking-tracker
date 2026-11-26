@@ -87,6 +87,15 @@ describe('adding users before first sign-in', () => {
     await expect(db.query(`insert into auth.users (email) values ('stranger@gmail.com')`)).rejects.toThrow(/may sign in/)
   })
 
+  it('lets an admin delete a user with no records, but not themselves, the last admin or someone with records', async () => {
+    await db.query(`insert into auth.users (email) values ('leaver@rawtravel.com')`)
+    const id = (await db.query<{ id: string }>(`select id from app_users where email = 'leaver@rawtravel.com'`)).rows[0].id
+    await as('admin', () => db.query(`select delete_user('${id}')`))
+    expect((await db.query(`select 1 from app_users where id = '${id}'`)).rows).toHaveLength(0)
+    await expect(as('sales', () => db.query(`select delete_user((select id from app_users where email = 'boss@rawtravel.com'))`))).rejects.toThrow(/Not allowed/)
+    await expect(as('admin', () => db.query(`select delete_user('${ids.admin}')`))).rejects.toThrow(/own account/)
+  })
+
   it('lets only admins add users', async () => {
     await expect(as('sales', () => db.query(`insert into user_invites (email, display_name, role) values ('bo@rawtravel.com', 'Bo', 'admin')`))).rejects.toThrow()
   })

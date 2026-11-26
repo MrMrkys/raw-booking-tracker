@@ -44,3 +44,16 @@ export async function removeInvite(email: string) {
   revalidatePath('/admin/users')
   redirect('/admin/users?saved=Invitation+removed')
 }
+
+export async function deleteUser(userId: string) {
+  const { sb } = await requirePerm('admin.users')
+  const { error } = await sb.rpc('delete_user', { p_id: userId })
+  if (error) {
+    const msg = error.message.includes('HAS_RECORDS')
+      ? 'This person has bookings, issues, tasks or notes on record, so they cannot be deleted. Switch them off instead (untick On, then save).'
+      : error.message
+    redirect('/admin/users?error=' + encodeURIComponent(msg))
+  }
+  revalidatePath('/admin/users')
+  redirect('/admin/users?saved=User+deleted')
+}

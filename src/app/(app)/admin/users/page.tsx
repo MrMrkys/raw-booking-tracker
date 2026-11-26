@@ -4,7 +4,7 @@ import { fmtDateTime } from '@/lib/format'
 import { requirePerm } from '@/lib/session'
 import { IconSubmit } from '@/components/IconActions'
 import { Modal, ModalCancel } from '@/components/Modal'
-import { inviteUser, removeInvite, saveUser } from './actions'
+import { deleteUser, inviteUser, removeInvite, saveUser } from './actions'
 
 export default async function Users({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; add?: string }> }) {
   const { error, saved, add } = await searchParams
@@ -34,25 +34,36 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       )}
       <div className="card overflow-x-auto">
         <table className="w-full">
-          <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Active</th><th className="th" /></tr></thead>
+          <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Active</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td className="td" colSpan={6}>
-                  <form action={saveUser.bind(null, u.id)} className="grid grid-cols-[1fr_1.4fr_1fr_80px_70px_auto] gap-3 items-center">
-                    <span>{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}</span>
-                    <span className="text-muted break-all">{u.email}</span>
-                    <select name="role" defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
+            {users.map((u) => {
+              const f = `save-${u.id}`
+              return (
+                <tr key={u.id}>
+                  <td className="td"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}</td>
+                  <td className="td text-muted break-all">{u.email}</td>
+                  <td className="td">
+                    <select form={f} name="role" defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
                       <option value="">No role</option>
                       {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                     </select>
-                    <input name="initials" defaultValue={u.initials ?? ''} maxLength={4} aria-label="Initials" className="input" />
-                    <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={u.active} />On</label>
-                    <button className="btn">Save</button>
-                  </form>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="td"><input form={f} name="initials" defaultValue={u.initials ?? ''} maxLength={4} aria-label={`Initials for ${u.display_name}`} className="input !w-20" /></td>
+                  <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name="active" defaultChecked={u.active} />On</label></td>
+                  <td className="td whitespace-nowrap text-right">
+                    <span className="inline-flex gap-1">
+                      <IconSubmit form={f} label="Save changes" icon="save" tone="ok" />
+                      {u.id !== me.id && (
+                        <>
+                          <form id={`del-${u.id}`} action={deleteUser.bind(null, u.id)} />
+                          <IconSubmit form={`del-${u.id}`} label="Delete user" icon="delete" tone="bad" confirm={`Delete ${u.display_name} (${u.email}) permanently? They will no longer be able to sign in. This cannot be undone. If they only left the team, untick On and save instead.`} />
+                        </>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
