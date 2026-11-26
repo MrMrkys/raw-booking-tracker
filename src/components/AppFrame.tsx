@@ -20,7 +20,7 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
   const toggle = () => {
     const next = !collapsed
     setCollapsed(next)
-    try { document.cookie = `nav=${next ? 'collapsed' : 'open'}; path=/; max-age=31536000; samesite=lax` } catch {}
+    try { document.cookie = `nav=${next ? 'collapsed' : 'open'}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}` } catch {}
   }
   const current = (href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'))
   const main = items.filter((i) => !i.admin), admin = items.filter((i) => i.admin)
