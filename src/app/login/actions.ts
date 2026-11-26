@@ -13,7 +13,7 @@ export async function signInWithGoogle(fd?: FormData) {
     // `hd` only pre-selects the company account in Google's picker. The real check is in the callback and the database.
     options: { redirectTo: `${site}/auth/callback`, queryParams: { ...(other ? {} : { hd: ALLOWED_DOMAIN }), prompt: 'select_account' } },
   })
-  if (error || !data.url) redirect('/login?error=start')
+  if (error || !data.url) redirect('/login?error=signin')
   redirect(data.url)
 }
 
@@ -23,13 +23,12 @@ export async function signInWithGoogle(fd?: FormData) {
  * Remove this, the env var and the demo user once Google sign-in works.
  */
 export async function signInWithPassword(fd: FormData) {
-  if (process.env.PASSWORD_LOGIN !== 'true') redirect('/login?error=failed')
+  if (process.env.PASSWORD_LOGIN !== 'true') redirect('/login?error=signin')
   const email = String(fd.get('email') ?? '').trim().toLowerCase()
   const password = String(fd.get('password') ?? '')
-  if (!email.endsWith('@' + ALLOWED_DOMAIN)) redirect('/login?error=domain')
   const sb = await supabaseServer()
   const { error } = await sb.auth.signInWithPassword({ email, password })
-  if (error) redirect('/login?error=password')
+  if (error) redirect('/login?error=signin')
   await sb.rpc('log_event', { p_type: 'sign_in', p_detail: { method: 'password' } })
   redirect('/dashboard')
 }

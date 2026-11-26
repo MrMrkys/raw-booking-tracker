@@ -189,3 +189,10 @@ h1, h2, h3 { letter-spacing: var(--tracking-title); }
   @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
   @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 }
+
+@layer components {
+  .google-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px; cursor: pointer;
+    font-size: 14px; font-weight: 500; color: var(--ink); background: var(--field, #fff); border: 1px solid var(--line); border-radius: var(--radius-md, 10px);
+    transition: background .15s, box-shadow .15s, border-color .15s; }
+  .google-btn:hover { background: var(--hover); box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / .08)); }
+}
