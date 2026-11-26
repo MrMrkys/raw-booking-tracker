@@ -39,7 +39,7 @@ export async function updateSession(request: NextRequest) {
       response.cookies.set('last_seen', String(now), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: Math.ceil(MAX_MS / 1000) })
     }
   }
-  const open = path === '/login' || path === '/icon.png' || path === '/privacy' || path === '/terms' || path.startsWith('/auth/') || path === '/api/insightly' // the Insightly call carries its own secret
+  const open = path === '/login' || path === '/icon.png' || path.startsWith('/auth/') || path === '/api/insightly' // the Insightly call carries its own secret
   if (!user && !open) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
