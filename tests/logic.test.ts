@@ -174,8 +174,9 @@ describe('Insightly intake mapping', () => {
     OPPORTUNITY_FIELD_23: 'ESC1SL', OPPORTUNITY_FIELD_3: '2027-09-02T00:00:00Z', BID_AMOUNT: 2400, PAX_Count__c: 2,
     DATE_CREATED_UTC: '2026-11-23T04:53:47.06Z', Room_Type__c: 'Double;Twin', OPPORTUNITY_DETAILS: 'Lee Family',
   }
+  const NOW = new Date('2026-11-27T00:00:00Z')
   it('maps a Camino opportunity to a booking with one lead traveller', () => {
-    const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users)
+    const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
     expect(m.booking).toMatchObject({ route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
     expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
@@ -183,7 +184,7 @@ describe('Insightly intake mapping', () => {
     expect(m.note).toMatch(/confirm it/)
   })
   it('falls back to the first admin and to the title for the lead name, and says so', () => {
-    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users)
+    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
     expect(m.booking.sales_agent_id).toBe('u-admin')
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee' })
@@ -191,8 +192,14 @@ describe('Insightly intake mapping', () => {
     expect(m.note).toMatch(/opportunity title/)
   })
   it('skips trips outside the configured routes and opportunities with no start date', () => {
-    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users)).toBe(true)
-    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users)).toBe(true)
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
+  })
+  it('skips opportunities created more than 30 days ago, and accepts those with no created date', () => {
+    const m = mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
+    expect(m).toEqual({ skip: 'Opportunity was created more than 30 days ago' })
+    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
+    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
   })
   it('reads custom fields from the REST list shape', () => {
     expect(flattenOpportunity({ OPPORTUNITY_ID: 5, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: 'POC1' }] }).OPPORTUNITY_FIELD_23).toBe('POC1')

@@ -54,10 +54,18 @@ export type Mapped =
   | { skip: string }
   | { booking: Record<string, unknown>; traveller: Record<string, unknown>; note: string }
 
+/** Opportunities created longer ago than this are never turned into bookings (owner decision 27 Nov 2026). */
+export const MAX_OPPORTUNITY_AGE_DAYS = 30
+
 /** Pure mapping from an Insightly Opportunity to our booking. Anything uncertain goes into `checks`, shown in the note. */
-export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[]): Mapped {
+export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[], now = new Date()): Mapped {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)
   if (!id) return { skip: 'No opportunity number' }
+  // The workflow fires on every edit, so an edit to an old opportunity would otherwise create a booking for it.
+  const created = Date.parse(String(f.DATE_CREATED_UTC ?? ''))
+  if (Number.isFinite(created) && now.getTime() - created > MAX_OPPORTUNITY_AGE_DAYS * 86_400_000) {
+    return { skip: `Opportunity was created more than ${MAX_OPPORTUNITY_AGE_DAYS} days ago` }
+  }
   // The trip-code field is filled by the website; hand-made opportunities only carry it as the first part of the name ("ESC1FL / 2027.03.30 / ...").
   const prefix = text(f.OPPORTUNITY_FIELD_23) ?? text(String(f.OPPORTUNITY_NAME ?? '').split(' / ')[0])
   const route = matchRoute(prefix, routes.filter((r) => r.active !== false))

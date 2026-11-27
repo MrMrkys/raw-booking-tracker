@@ -5,7 +5,7 @@
  *  - Absolute: signed out this long after signing in, however active the person is.
  */
 export const IDLE_MS = (Number(process.env.SESSION_IDLE_MINUTES) || 30) * 60_000
-export const MAX_MS = (Number(process.env.SESSION_MAX_HOURS) || 10) * 3_600_000
+export const MAX_MS = (Number(process.env.SESSION_MAX_HOURS) || 8) * 3_600_000
 export const IDLE_WARN_MS = 2 * 60_000
 export const MAX_WARN_MS = 5 * 60_000
 
