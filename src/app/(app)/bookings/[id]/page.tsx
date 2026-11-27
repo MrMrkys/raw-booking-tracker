@@ -82,7 +82,6 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
           <span className="chip">{STATUS_LABEL[b.status]}</span>
           {b.trip_start_date < today && <span className="chip">Departed</span>}
-          {b.may_contact === 'no' && <span className="chip chip-bad">Do not contact</span>}
           {warnings.map((w) => <span key={w} className="chip chip-warn !whitespace-normal">{w}</span>)}
         </div>
         <p className="text-muted mt-1 break-words">
@@ -182,6 +181,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </TabPanel>
 
         <TabPanel id="logs">
+          {b.may_contact === 'no' && <p className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm mb-4">Do not contact this client</p>}
           <div className="grid md:grid-cols-2 gap-6">
             <section aria-label="Ops log">
               <h2 className="font-semibold">Ops log</h2>
