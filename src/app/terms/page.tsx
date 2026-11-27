@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Terms of Service · RAW Booking Trac
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of Service">
+    <LegalPage title="Terms of Service" current="/terms">
       <p>These terms apply to anyone who uses the RAW Booking Tracker (&ldquo;the Tracker&rdquo;). By signing in you agree to them. If you do not agree, do not use the Tracker.</p>
 
       <Section h="1. What the Tracker is">

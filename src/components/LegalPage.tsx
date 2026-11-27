@@ -1,26 +1,34 @@
 import Link from 'next/link'
+import logo from '@/assets/raw-travel-logo.webp'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 export const LEGAL_UPDATED = '27 November 2026'
 export const APP_NAME = 'RAW Booking Tracker'
 export const GOVERNING_LAW = 'Australia'
 
-/** Shared shell for the public home, privacy policy and terms of service. No sign-in needed to read them. */
-export function LegalPage({ title, children, home = false }: { title: string; children: React.ReactNode; home?: boolean }) {
+/** The RAW Travel logo. The file is white, so light mode shows it dark (see .brand-logo in globals.css). */
+export function BrandLogo() {
+  return <img src={logo.src} width={177} height={32} alt="RAW Travel" className="brand-logo h-8 w-auto" />
+}
+
+/** Shared shell for the privacy policy and terms of service. No sign-in needed to read them. */
+export function LegalPage({ title, current, children }: { title: string; current: '/privacy' | '/terms'; children: React.ReactNode }) {
+  const links = [['/', 'Sign in'], ['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']] as const
   return (
     <main className="min-h-screen px-4 py-10">
-      <div className="fixed top-3 right-3"><ThemeToggle /></div>
-      <article className="card raised mx-auto w-full max-w-3xl p-8 md:p-10 legal">
-        <p className="text-xs text-muted tracking-wide uppercase">{home ? 'RAW Travel' : APP_NAME}</p>
-        <h1 className="text-2xl font-semibold mt-1">{title}</h1>
-        {!home && <p className="text-sm text-muted mt-1">Last updated {LEGAL_UPDATED}</p>}
-        <div className="mt-6 grid gap-6 leading-relaxed">{children}</div>
-        <nav aria-label="Legal" className="mt-10 pt-5 border-t border-line flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link href="/" className="underline">Home</Link>
-          <Link href="/privacy" className="underline">Privacy Policy</Link>
-          <Link href="/terms" className="underline">Terms of Service</Link>
-          <Link href="/login" className="underline">Sign in</Link>
-        </nav>
+      <article className="card raised mx-auto w-full max-w-3xl p-6 sm:p-8 md:p-10 legal">
+        <Link href="/" aria-label="RAW Travel, back to sign in" className="inline-block"><BrandLogo /></Link>
+        <h1 className="text-2xl font-semibold mt-6">{title}</h1>
+        <p className="text-sm text-muted mt-1">{APP_NAME} · Last updated {LEGAL_UPDATED}</p>
+        <div className="mt-6 grid gap-6 leading-relaxed max-w-[68ch]">{children}</div>
+        <footer className="mt-10 pt-5 border-t border-line flex flex-wrap items-center justify-between gap-4 text-sm">
+          <nav aria-label="Site" className="flex flex-wrap gap-x-5 gap-y-2">
+            {links.map(([href, label]) => (
+              <Link key={href} href={href} aria-current={href === current ? 'page' : undefined} className={`inline-flex min-h-6 items-center ${href === current ? 'font-semibold no-underline' : 'underline'}`}>{label}</Link>
+            ))}
+          </nav>
+          <ThemeToggle />
+        </footer>
       </article>
     </main>
   )
