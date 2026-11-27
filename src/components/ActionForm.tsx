@@ -35,7 +35,7 @@ export function ActionForm({ action, precheck, className, children }: {
     const panel = el?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? r.tab
     if (panel) document.querySelector<HTMLElement>(`[role=tab][data-tab="${panel}"]`)?.click()
     setTimeout(() => {
-      if (el) { el.focus(); el.setAttribute('aria-invalid', 'true') }
+      if (el) { el.focus(); el.setAttribute("aria-invalid", "true") }
       else form.querySelector<HTMLElement>('[role=alert]')?.scrollIntoView({ block: 'center' })
     }, 0)
   }
@@ -58,7 +58,7 @@ export function ActionForm({ action, precheck, className, children }: {
 
   return (
     <form ref={ref} data-action-form onSubmit={onSubmit} onInput={() => { dirty.current = true }} className={className} aria-busy={pending} data-pending={pending || undefined}>
-      {error && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm !whitespace-normal mb-4 block">{/[.!?]$/.test(error) ? error : error + "."} Nothing you typed has been lost.</p>}
+      {error && <p role="alert" id="form-error" className="sticky top-2 z-30 shadow-sm chip chip-bad !rounded-md !px-3 !py-2 !text-sm !whitespace-normal mb-4 block">{/[.!?]$/.test(error) ? error : error + "."} Nothing you typed has been lost.</p>}
       <fieldset disabled={pending} className="contents">{children}</fieldset>
     </form>
   )
