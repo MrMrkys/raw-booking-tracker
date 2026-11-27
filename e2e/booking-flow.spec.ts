@@ -1,24 +1,33 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createServerClient } from '@supabase/ssr'
 
 /**
  * The main booking flow, end to end in a real browser against a real database.
- * Needs E2E_BASE_URL, E2E_EMAIL and E2E_PASSWORD for an ADMIN on a TEST Supabase project with PASSWORD_LOGIN=true.
+ * The app has Google sign-in only, so the test signs in to the TEST Supabase project directly (an admin user with a
+ * password, made in that project only) and hands the session cookies to the browser.
+ * Needs E2E_BASE_URL, E2E_SUPABASE_URL, E2E_SUPABASE_ANON_KEY, E2E_EMAIL and E2E_PASSWORD.
  * It creates one booking with an E2E- trip code and deletes it at the end. It never runs against production.
  */
 const base = process.env.E2E_BASE_URL ?? ''
+const sbUrl = process.env.E2E_SUPABASE_URL ?? ''
+const sbKey = process.env.E2E_SUPABASE_ANON_KEY ?? ''
 const email = process.env.E2E_EMAIL ?? ''
 const password = process.env.E2E_PASSWORD ?? ''
 const PRODUCTION = /^https:\/\/raw-booking-tracker\.vercel\.app/i
+const LIVE_PROJECT = /xkibzgvuwaidhlydilae/
 
-test.skip(!base || !email || !password, 'Set E2E_BASE_URL, E2E_EMAIL and E2E_PASSWORD (an admin on a test database) to run the booking flow')
+test.skip(!base || !sbUrl || !sbKey || !email || !password, 'Set E2E_BASE_URL, E2E_SUPABASE_URL, E2E_SUPABASE_ANON_KEY, E2E_EMAIL and E2E_PASSWORD (an admin on a test database) to run the booking flow')
+test.skip(LIVE_PROJECT.test(sbUrl), 'The booking flow writes data, so it never runs against the live Supabase project')
 test.skip(PRODUCTION.test(base), 'The booking flow writes data, so it never runs against production')
 test.describe.configure({ mode: 'serial' })
 
 async function signIn(page: Page) {
-  await page.goto('/login')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  const jar: { name: string; value: string }[] = []
+  const sb = createServerClient(sbUrl, sbKey, { cookies: { getAll: () => jar, setAll: (c) => { for (const x of c) jar.push({ name: x.name, value: x.value }) } } })
+  const { error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(`Test sign-in failed: ${error.message}`)
+  await page.context().addCookies(jar.map((c) => ({ ...c, url: base })))
+  await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/dashboard/)
 }
 

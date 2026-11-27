@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-const GENERIC = 'Incorrect email or password. Please try again or contact your administrator.'
+const GENERIC = 'Sign-in did not work. Please try again or contact your administrator.'
 
 test.describe('public pages and locked doors', () => {
   test('the sign-in page offers Google sign-in', async ({ page }) => {
     await page.goto('/login')
     await expect(page.getByRole('button', { name: /google/i }).first()).toBeVisible()
+    await expect(page.getByLabel('Password')).toHaveCount(0)
   })
 
   test('app pages send a signed-out visitor to sign in', async ({ page }) => {

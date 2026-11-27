@@ -1,8 +1,8 @@
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { signInWithGoogle, signInWithPassword } from './actions'
+import { signInWithGoogle } from './actions'
 
 // One message for every failed sign-in, whatever the reason, so the page gives nothing away about which accounts or domains exist.
-const SIGN_IN_FAILED = 'Incorrect email or password. Please try again or contact your administrator.'
+const SIGN_IN_FAILED = 'Sign-in did not work. Please try again or contact your administrator.'
 const MESSAGES: Record<string, string> = {
   timeout: 'You were signed out because of inactivity. Sign in again to continue.',
   maxsession: 'For security, your session reached its time limit. Sign in again to continue.',
@@ -27,22 +27,12 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <div className="card raised w-full max-w-sm p-8">
         <p className="text-xs text-muted tracking-wide uppercase">RAW Travel</p>
         <h1 className="text-xl font-semibold mt-1">Booking tracker</h1>
-        <p className="text-muted mt-2">{process.env.PASSWORD_LOGIN === 'true' ? 'Sign in with Google, or with your trial password below.' : 'Sign in with your company Google account.'}</p>
+        <p className="text-muted mt-2">Sign in with your company Google account.</p>
         {error && <p role="alert" className="mt-4 chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{MESSAGES[error] ?? SIGN_IN_FAILED}</p>}
         <form action={signInWithGoogle} className="mt-6">
           {alt === '1' && <input type="hidden" name="other" value="1" />}
           <button className="google-btn"><GoogleLogo />Continue with Google</button>
         </form>
-        {process.env.PASSWORD_LOGIN === 'true' && (
-          <>
-          <form action={signInWithPassword} className="mt-6 pt-5 border-t border-line grid gap-3">
-            <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required className="input" /></div>
-            <div><label className="label" htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required className="input" /></div>
-            <button className="btn btn-primary w-full justify-center">Sign in</button>
-            <p className="text-xs text-muted">Temporary trial sign-in with a password. It will be removed once Google sign-in is in use.</p>
-          </form>
-          </>
-        )}
       </div>
     </main>
   )

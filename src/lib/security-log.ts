@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 /** FR-101: why a sign-in was refused. The login page always shows one generic message; only admins see the reason, in the security log. */
-export type RefusalReason = 'not_allowed_domain' | 'provider_error' | 'code_exchange_failed' | 'wrong_password' | 'not_company_or_added'
+export type RefusalReason = 'not_allowed_domain' | 'provider_error' | 'code_exchange_failed' | 'not_company_or_added'
 
 /** Supabase sends the user back with ?error_description=... when the database trigger refuses a new account. */
 export function classifyProviderError(description: string | null): RefusalReason {
@@ -9,7 +9,7 @@ export function classifyProviderError(description: string | null): RefusalReason
 }
 
 /** Keeps the log readable and bounded: lower-cased email, at most 200 characters of any free text. */
-export function refusalDetail(reason: RefusalReason, input: { method: 'google' | 'password'; email?: string | null; message?: string | null; ip?: string | null }) {
+export function refusalDetail(reason: RefusalReason, input: { method: 'google'; email?: string | null; message?: string | null; ip?: string | null }) {
   const clip = (s: string | null | undefined) => (s ? s.slice(0, 200) : undefined)
   return Object.fromEntries(Object.entries({
     reason, method: input.method, email: clip(input.email?.trim().toLowerCase()), message: clip(input.message), ip: clip(input.ip?.split(',')[0].trim()),

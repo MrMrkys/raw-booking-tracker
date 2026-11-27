@@ -25,7 +25,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 - Privacy Policy and Terms of Service pages were built and then removed on request (recoverable from git commit 87628d1).
 
 ## 3. Setup and configuration (names only)
-- **Vercel Production variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (used first by the Insightly intake), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, temporary `PASSWORD_LOGIN`. Optional: `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`.
+- **Vercel Production variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (used first by the Insightly intake), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, `CRON_SECRET` (nightly backup). `PASSWORD_LOGIN` is no longer read and can be deleted. Optional: `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`.
 - The Supabase integration manages `SUPABASE_SERVICE_ROLE_KEY` and the `POSTGRES_*` variables, and they point at an old project. Do not rely on them.
 - **Google sign-in:** OAuth client in Google Cloud, redirect set to the Supabase callback; consent screen app name `RAW Booking Tracker`. The sign-in screen still shows the Supabase address because Google shows the redirect address until branding is verified.
 - **Insightly:** workflow "Booking Tracker", criteria "Current State equal to WON or OPEN", action "Fire WebHook" to the app's `/api/insightly` address with the secret in the address (Insightly cannot send headers). A separate Vuetrip webhook exists in the same account; do not change it.
@@ -34,7 +34,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 
 ## 4. Open items and risks
 **Needs the owner**
-- Finish Google sign-in testing, then remove the demo password users and `PASSWORD_LOGIN` code.
+- Google sign-in tested 27 Nov and the password sign-in code is removed. Delete the demo password users in Supabase.
 - Turn on Supabase "Leaked password protection" (dashboard toggle).
 - Choose a replacement for the Insightly webhook secret that only the owner has seen (earlier values were shown in chat). Add LOST, Abandoned and Suspended to the Insightly workflow criteria (FR-I14).
 - Map which Insightly fields an update overwrites (OQ1), so Insightly updates can be built.
