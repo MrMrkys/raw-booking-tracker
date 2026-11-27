@@ -57,3 +57,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not create the booking' }, { status: 500 })
   }
 }
+
+/** Browser-friendly check: a GET works only as a dry run (nothing is created) and still needs the secret. */
+export async function GET(req: NextRequest) {
+  if (req.nextUrl.searchParams.get('dry') !== '1') return new NextResponse(null, { status: 405 })
+  return POST(req)
+}
