@@ -3,6 +3,7 @@ import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
 import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
+import { reassignCandidates } from '@/lib/reassign'
 import { matchRoute } from '@/lib/routes'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
@@ -312,5 +313,26 @@ describe('mapOpportunity trip code fallback', () => {
     const routes = [{ id: 'r1', name: 'Camino Francés', code_prefix: 'ESC', active: true }]
     const m = mapOpportunity({ OPPORTUNITY_ID: 1, OPPORTUNITY_NAME: 'ESC1FL / 2027.03.30 / Test', OPPORTUNITY_FIELD_3: '2027-03-30T00:00:00Z', OPPORTUNITY_FIELD_23: null } as never, { first: 'A', last: 'B', email: null } as never, null, routes as never, [{ id: 'u', email: 'a@rawtravel.com', role: 'admin', active: true }] as never)
     expect('skip' in m).toBe(false)
+  })
+})
+
+describe('bulk reassign (FR-052)', () => {
+  const rows = [
+    { id: 'past', status: 'won', trip_start_date: '2026-05-01', sales_agent_id: 'u1', ops_owner_id: null },
+    { id: 'later', status: 'open', trip_start_date: '2027-06-01', sales_agent_id: 'u1', ops_owner_id: 'o1' },
+    { id: 'soon', status: 'won', trip_start_date: '2027-01-10', sales_agent_id: 'u1', ops_owner_id: null },
+    { id: 'lost', status: 'lost', trip_start_date: '2027-02-01', sales_agent_id: 'u1', ops_owner_id: null },
+    { id: 'other', status: 'won', trip_start_date: '2027-03-01', sales_agent_id: 'u2', ops_owner_id: null },
+  ]
+  const ids = (r: { id: string }[]) => r.map((x) => x.id)
+  it('picks the person\'s upcoming Open and WON bookings by default, soonest first', () => {
+    expect(ids(reassignCandidates(rows, 'sales_agent_id', 'u1', 'upcoming', '2026-11-27'))).toEqual(['soon', 'later'])
+  })
+  it('widens to every current booking, or every booking', () => {
+    expect(ids(reassignCandidates(rows, 'sales_agent_id', 'u1', 'current', '2026-11-27'))).toEqual(['past', 'soon', 'later'])
+    expect(ids(reassignCandidates(rows, 'sales_agent_id', 'u1', 'all', '2026-11-27'))).toEqual(['past', 'soon', 'lost', 'later'])
+  })
+  it('finds bookings with no Ops owner yet', () => {
+    expect(ids(reassignCandidates(rows, 'ops_owner_id', null, 'upcoming', '2026-11-27'))).toEqual(['soon', 'other'])
   })
 })

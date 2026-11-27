@@ -21,7 +21,7 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 
 ## Not done
 - [ ] Group trips screen and group import (FR-070)
-- [ ] Bulk reassign screen (FR-052)
+- [x] Bulk reassign screen (FR-052)
 - [ ] Browser E2E tests against a live Supabase
 - [ ] Log refused sign-ins (FR-101)
 - [ ] Backups and a tested restore (FR-102)

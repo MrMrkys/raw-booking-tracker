@@ -12,6 +12,15 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   const { users } = await fetchRefs(sb)
   const { data: inv } = await sb.from('user_invites').select('email,display_name,role,initials,created_at').order('created_at', { ascending: false })
   const invites = (inv ?? []) as { email: string; display_name: string; role: keyof typeof ROLE_LABEL; initials: string | null; created_at: string }[]
+  // US-6 scenario 3: a switched-off person's open bookings are offered for reassignment.
+  const off = users.filter((u) => !u.active).map((u) => u.id)
+  const held = new Map<string, number>()
+  if (off.length && perms.has('admin.reassign')) {
+    const { data: open } = await sb.from('bookings').select('sales_agent_id,ops_owner_id').in('status', ['open', 'won']).or(`sales_agent_id.in.(${off.join(',')}),ops_owner_id.in.(${off.join(',')})`)
+    for (const b of (open ?? []) as { sales_agent_id: string; ops_owner_id: string | null }[]) {
+      for (const id of new Set([b.sales_agent_id, b.ops_owner_id])) if (id && off.includes(id)) held.set(id, (held.get(id) ?? 0) + 1)
+    }
+  }
   const { data: audit } = perms.has('admin.audit') ? await sb.from('audit_events').select('*').order('at', { ascending: false }).limit(30) : { data: null }
   return (
     <div className="grid gap-6">
@@ -40,7 +49,8 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
               const f = `save-${u.id}`
               return (
                 <tr key={u.id}>
-                  <td className="td"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}</td>
+                  <td className="td"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
+                    {held.get(u.id) ? <><br /><a href={`/admin/reassign?field=sales_agent_id&from=${u.id}&scope=current`} className="text-xs underline text-accent">Switched off with {held.get(u.id)} open booking{held.get(u.id) === 1 ? '' : 's'}: reassign</a></> : null}</td>
                   <td className="td text-muted break-all">{u.email}</td>
                   <td className="td">
                     <select form={f} name="role" defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
@@ -85,6 +95,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           <ul className="mt-2 text-sm grid gap-1">
             {(audit as { id: number; event_type: string; actor_id: string | null; detail: Record<string, unknown>; at: string }[]).map((e) => (
               <li key={e.id}><span className="text-muted">{fmtDateTime(e.at)} · {users.find((u) => u.id === e.actor_id)?.display_name ?? 'System'} · </span>{e.event_type.replace(/_/g, ' ')}
+                {e.event_type === 'bulk_reassign' && <span className="text-muted"> {String(e.detail.count)} bookings to {users.find((u) => u.id === e.detail.to)?.display_name ?? 'someone'}</span>}
                 {e.event_type === 'user_change' && <span className="text-muted"> {String(e.detail.user)}: {String(e.detail.role_from ?? 'none')} → {String(e.detail.role_to ?? 'none')}</span>}</li>
             ))}
           </ul>

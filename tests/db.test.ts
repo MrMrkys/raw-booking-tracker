@@ -139,6 +139,15 @@ describe('change history and audit (FR-034, FR-100, FR-101)', () => {
     expect(h.rows).toEqual([{ field: 'discount_pp', old_value: '100.00', new_value: '250.00', changed_by: ids.sales }])
   })
 
+  it('keeps the previous sales agent when an admin bulk-reassigns (FR-052)', async () => {
+    const a = (await newBooking('A401')).rows[0].id
+    const b = (await newBooking('A402')).rows[0].id
+    const moved = await as('admin', () => db.query(`update bookings set sales_agent_id = $1 where id = any($2) and sales_agent_id = $3 returning id`, [ids.admin, [a, b], ids.sales]))
+    expect(moved.rows).toHaveLength(2)
+    const h = await db.query<Record<string, string>>(`select old_value, new_value from change_history where booking_id = any($1) and field = 'sales_agent_id'`, [[a, b]])
+    expect(h.rows).toEqual([{ old_value: ids.sales, new_value: ids.admin }, { old_value: ids.sales, new_value: ids.admin }])
+  })
+
   it('cannot be edited or erased by staff', async () => {
     await expect(as('admin', () => db.query(`delete from change_history`))).rejects.toThrow(/permission denied/)
     await expect(as('admin', () => db.query(`update audit_events set event_type = 'x'`))).rejects.toThrow(/permission denied/)
