@@ -30,7 +30,7 @@ Spec Kit begins with a constitution. Suggested articles: simplicity (one app, on
 - Style sources: code follows the ponytail repo, UI follows unslop (Damir Sokolovsky, CC BY 4.0; keep the credit).
 - Tests: 84 passing (database rules in PGlite, import parser, date and list rules). No browser end-to-end tests yet.
 - Migrations 0001 to 0013 are in `supabase/migrations` and applied to the live project (applied through the Supabase tools, not CI).
-- Auth: Google through Supabase, domain rule enforced in the callback, a database trigger (`enforce_company_domain`) and `my_permissions()`. Admins can invite named outside addresses (for example Gmail) in Admin > Users; they are marked external. A temporary password login for demo users is still switched on (`PASSWORD_LOGIN`) and is to be removed.
+- Auth: Google through Supabase, domain rule enforced in the callback, a database trigger (`enforce_company_domain`) and `my_permissions()`. Admins can invite named outside addresses (for example Gmail) in Admin > Users; they are marked external. Google is the only sign-in; the temporary password login was removed on 27 Nov.
 - Security: HSTS, CSP, frame, referrer, permissions and cross-origin headers in `next.config.ts`; http is redirected to https in `proxy.ts`; idle sign-out 30 minutes (warning 2 minutes before) and 10 hours maximum (warning 5 minutes before), set with `SESSION_IDLE_MINUTES` and `SESSION_MAX_HOURS`; generic sign-in error; secure cookies.
 - Integrations: Insightly intake (`/api/insightly`, see specs/002).
 
@@ -43,4 +43,4 @@ Spec Kit begins with a constitution. Suggested articles: simplicity (one app, on
 - Fixed constraints unchanged (Vercel, Supabase, Google sign-in, Sydney).
 
 ## Environment variable names (values are never kept in the repository or in these notes)
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, optional `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`, temporary `PASSWORD_LOGIN`.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, optional `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`, `CRON_SECRET`.

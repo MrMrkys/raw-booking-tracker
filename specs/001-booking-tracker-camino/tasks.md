@@ -28,7 +28,7 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 - [ ] Initials mapping (A9, deferred)
 - [ ] Five companion documents: security rules, login rules, data rules, threat map, launch checklist
 - [ ] Confirm assumptions A2 and A6 with the team leader
-- [ ] Finish Google sign-in testing, then remove demo password users and the `PASSWORD_LOGIN` code
+- [x] Finish Google sign-in testing, then remove the `PASSWORD_LOGIN` code (demo users in Supabase still to delete)
 - [ ] Supabase "Leaked password protection" toggle (dashboard, owner action)
 - [ ] Real 2027 import and reconciliation, pilot (SC-001, SC-003)
 

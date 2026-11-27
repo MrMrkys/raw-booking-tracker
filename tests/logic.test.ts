@@ -345,8 +345,8 @@ describe('refused sign-in log (FR-101)', () => {
     expect(classifyProviderError(null)).toBe('provider_error')
   })
   it('stores a short, tidy record and drops empty fields', () => {
-    expect(refusalDetail('wrong_password', { method: 'password', email: ' Sam@RawTravel.com ', ip: '1.2.3.4, 10.0.0.1', message: 'x'.repeat(300) }))
-      .toEqual({ reason: 'wrong_password', method: 'password', email: 'sam@rawtravel.com', ip: '1.2.3.4', message: 'x'.repeat(200) })
+    expect(refusalDetail('not_company_or_added', { method: 'google', email: ' Sam@RawTravel.com ', ip: '1.2.3.4, 10.0.0.1', message: 'x'.repeat(300) }))
+      .toEqual({ reason: 'not_company_or_added', method: 'google', email: 'sam@rawtravel.com', ip: '1.2.3.4', message: 'x'.repeat(200) })
     expect(refusalDetail('provider_error', { method: 'google' })).toEqual({ reason: 'provider_error', method: 'google' })
   })
 })

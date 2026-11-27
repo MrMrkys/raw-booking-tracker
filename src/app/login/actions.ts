@@ -1,8 +1,7 @@
 'use server'
-import { cookies, headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ALLOWED_DOMAIN } from '@/lib/domain'
-import { logRefusedSignIn, refusalDetail } from '@/lib/security-log'
 import { supabaseServer } from '@/lib/supabase/server'
 
 export async function signInWithGoogle(fd?: FormData) {
@@ -16,25 +15,6 @@ export async function signInWithGoogle(fd?: FormData) {
   })
   if (error || !data.url) redirect('/login?error=signin')
   redirect(data.url)
-}
-
-/**
- * TEMPORARY, for trying the MVP before Google sign-in is set up. Off unless PASSWORD_LOGIN=true.
- * The company-domain rule still applies (database trigger plus the check below).
- * Remove this, the env var and the demo user once Google sign-in works.
- */
-export async function signInWithPassword(fd: FormData) {
-  if (process.env.PASSWORD_LOGIN !== 'true') redirect('/login?error=signin')
-  const email = String(fd.get('email') ?? '').trim().toLowerCase()
-  const password = String(fd.get('password') ?? '')
-  const sb = await supabaseServer()
-  const { error } = await sb.auth.signInWithPassword({ email, password })
-  if (error) {
-    await logRefusedSignIn(refusalDetail('wrong_password', { method: 'password', email, message: error.message, ip: (await headers()).get('x-forwarded-for') }))
-    redirect('/login?error=signin')
-  }
-  await sb.rpc('log_event', { p_type: 'sign_in', p_detail: { method: 'password' } })
-  redirect('/dashboard')
 }
 
 export async function signOut() {
