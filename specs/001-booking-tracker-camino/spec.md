@@ -13,12 +13,12 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 
 | Area | Done | Partly | Pending |
 |---|---|---|---|
-| Functional requirements (FR) | 43 | 4 | 2 pending, 1 planned, 1 later phase, 10 removed (Import) |
+| Functional requirements (FR) | 46 | 2 | 2 pending, 1 later phase, 10 removed (Import) |
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
 - From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8). Bulk reassign (FR-052, FR-006).
 - Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
-- Initials mapping on import (FR-095, A9, deferred). Lead times are fixed in code (FR-024); admin-editable lead times and the admin add-on list (FR-064) are planned.
+- Initials mapping on import (FR-095, A9, deferred). Lead times are editable in Admin > Settings (FR-024) and add-ons come from an admin list (FR-064).
 - Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
 
 **Built beyond this spec** (see `specs/003-issues-board-tasks/spec.md`, `specs/002-insightly-intake/spec.md` and `specs/NOTES.md`): client issues, destination bulletin, tasks, dashboard, destination picker and switcher, collapsible sidebar, pop-up editing, auto-fading saved messages, icon actions, add, invite and delete users, Google sign-in button with one generic error, HTTPS and security headers, automatic sign-out, delete-booking confirmation, Insightly intake, favicon.
@@ -332,14 +332,14 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-016** `[Done]`: Each booking MUST support one or more travellers. The number of travellers is the count of its traveller records.
 - **FR-017** `[Done]`: Each traveller MUST hold first name, surname, an optional room type (Single, Double/Twin), dietary and medical details (one merged field), bike height (shown only for cycling trips), and an optional "travelling with" link to another traveller.
 - **FR-018** `[Done]`: System MUST store trip code, trip description, trip start date, travel agent name and date leaving Australia (if early) on the booking.
-- **FR-019** `[Partly]` _warned on import only (import is removed); not yet on the booking form or Insightly intake_: System SHOULD warn when the date inside the trip code differs from the trip start date.
+- **FR-019** `[Done]` _warning shown on the booking page (Insightly bookings build the code from the start date, so they always match)_: System SHOULD warn when the date inside the trip code differs from the trip start date.
 
 **Checklist, dates and outstanding items**
 - **FR-020** `[Done]`: System MUST provide the checklist items Docs ready, App created, Transfers booked, Bags booked (and Hotel reservation, FR-025). Docs and App have the status Not done, Done or Not applicable; Transfers, Bags and Hotel use the supplier states in FR-026. Each has a free-text note, and who and when.
 - **FR-021** `[Done]`: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
 - **FR-022** `[Done]`: System MUST reject impossible date combinations unless an Admin overrides with a reason.
 - **FR-023** `[Done]`: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
-- **FR-024** `[Partly]` _lead times are fixed in code; A6 confirmed 27 Nov, admin setting planned_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
+- **FR-024** `[Done]` _A6 defaults in code, admins override them in Admin > Settings (migration 0017)_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
 - **FR-025** `[Done]`: The checklist MUST include a **Hotel reservation** item next to Transfers and Bags. Operations tracks supplier-side progress here; it is part of the checklist (decision 27 Nov), not a separate section.
 - **FR-026** `[Done]`: Hotel, Transfers and Bags MUST use the states **Pending confirmation, Almost complete, Complete, Cancelled**. "Complete" means Ops has finished all requests for that service on that booking; it does not mean the other services or the booking are complete. Docs and App keep Not done / Done / Not applicable.
 - **FR-027** `[Done]`: The system MUST record who changed a supplier status and when, including a move backward from Complete (for example to Cancelled), and the change MUST appear in the change history.
@@ -368,7 +368,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-061** `[Done]`: System MUST provide a dated CS contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
 - **FR-062** `[Done]`: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
 - **FR-063** `[Done]`: Open CS follow-ups MUST count as outstanding items.
-- **FR-064** `[Planned]` _confirmed by the owner 27 Nov_: Add-on names SHOULD come from an Admin-managed list that can be altered or added to (proposed in the new specs.md; today add-on names are free text). Not yet confirmed by the owner.
+- **FR-064** `[Done]` _Admin > Settings; the list started from the add-on names already in use; when it is empty staff type freely_: Add-on names SHOULD come from an Admin-managed list that can be altered or added to (proposed in the new specs.md; today add-on names are free text). Not yet confirmed by the owner.
 
 **Groups**
 - **FR-070** `[Later phase]` _tables exist, unused; group trips return in a later phase (27 Nov)_: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").

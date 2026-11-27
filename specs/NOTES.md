@@ -4,7 +4,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 
 ## 1. Where things stand
 - **Live:** https://raw-booking-tracker.vercel.app (Vercel, deploys from GitHub `MrMrkys/raw-booking-tracker` on every push). Database: Supabase, Sydney.
-- **Spec 001 (main):** 43 requirements done, 4 partly, 2 pending, 1 planned, 1 later phase, 10 removed (Import) (see the table at the top of the spec).
+- **Spec 001 (main):** 46 requirements done, 2 partly, 2 pending, 1 later phase, 10 removed (Import) (see the table at the top of the spec).
 - **Spec 002 (Insightly intake):** built; the Insightly workflow exists; first live booking from the webhook not yet confirmed.
 - **Spec 003 (issues, bulletin, tasks):** done.
 - **Tests:** 75 passing (database rules and migrations, dates, lists, Insightly mapping); the import tests went with Import. No browser end-to-end tests.
@@ -42,7 +42,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 - Assign roles to the users who were created without one.
 
 **Needs building**
-- Group trips screen and group import (FR-070). Bulk reassign (FR-052). Refused sign-in logging (FR-101). Backups and a tested restore plan (FR-102). Initials mapping (A9, deferred). Admin-editable "Needs attention" lead times (FR-024, A6 confirmed). Admin-managed add-on list (FR-064). Trip-code date warning on the booking form (FR-019). Browser end-to-end tests. Tablet-width sidebar auto-collapse (optional). Contrast check of dashboard chart colours.
+- Group trips screen and group import (FR-070). Bulk reassign (FR-052). Refused sign-in logging (FR-101). Backups and a tested restore plan (FR-102). Initials mapping (A9, deferred). Browser end-to-end tests. Tablet-width sidebar auto-collapse (optional). Contrast check of dashboard chart colours.
 - Five companion documents: security rules, login rules, data rules (including the retention period), threat map, launch checklist.
 
 **Risks**

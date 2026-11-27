@@ -185,6 +185,9 @@ export async function addAddon(id: string, fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const name = String(fd.get('name') ?? '').trim()
   if (!name) return back(id, 'error', 'Name the add-on')
+  // FR-064: when admins keep an add-on list, only names from it are accepted.
+  const { data: opts } = await sb.from('addon_options').select('name').eq('active', true)
+  if (opts?.length && !opts.some((o) => o.name.toLowerCase() === name.toLowerCase())) return back(id, 'error', 'Choose an add-on from the list. Admins can add names in Admin > Settings.')
   const { error } = await sb.from('addons').insert({ booking_id: id, name, requested_by: me.id })
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Add-on requested')
 }

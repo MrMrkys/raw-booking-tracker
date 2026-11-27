@@ -160,6 +160,27 @@ describe('change history and audit (FR-034, FR-100, FR-101)', () => {
   })
 })
 
+describe('settings: lead times and add-on list (FR-024, FR-064)', () => {
+  it('everyone on staff reads them, only admins change them, and every change is audited', async () => {
+    await as('admin', () => db.query(`insert into lead_times (item, days) values ('docs_ready', 30)`))
+    await as('admin', () => db.query(`insert into addon_options (name) values ('Extra night in Santiago')`))
+    expect((await as('sales', () => db.query(`select days from lead_times where item = 'docs_ready'`))).rows).toEqual([{ days: 30 }])
+    expect((await as('sales', () => db.query(`select 1 from addon_options`))).rows.length).toBeGreaterThanOrEqual(1)
+    await expect(as('sales', () => db.query(`insert into lead_times (item, days) values ('app_created', 10)`))).rejects.toThrow()
+    expect((await as('sales', () => db.query(`update addon_options set active = false returning id`))).rows).toHaveLength(0)
+    expect((await as('norole', () => db.query(`select 1 from lead_times`))).rows).toHaveLength(0)
+    await expect(as('admin', () => db.query(`insert into lead_times (item, days) values ('pack_mailed', 400)`))).rejects.toThrow()
+    await expect(as('admin', () => db.query(`insert into addon_options (name) values (' extra NIGHT in santiago ')`))).rejects.toThrow()
+    const audit = await db.query(`select 1 from audit_events where event_type = 'settings_change' and actor_id = $1`, [ids.admin])
+    expect(audit.rows).toHaveLength(2)
+  })
+  it('keeps the PAX count within 1 to 99', async () => {
+    const { id } = (await newBooking(null)).rows[0]
+    await db.query(`update bookings set pax_count = 4 where id = $1`, [id])
+    await expect(db.query(`update bookings set pax_count = 0 where id = $1`, [id])).rejects.toThrow()
+  })
+})
+
 describe('notes and deletion (FR-016, FR-040)', () => {
   it('notes are append-only and must carry the author', async () => {
     const { id } = (await newBooking('A500')).rows[0]
@@ -209,7 +230,7 @@ describe('complaints, bulletin, tasks', () => {
   })
 })
 
-describe('status and supplier-state migrations (0015, 0016)', () => {
+describe('status, supplier-state and settings migrations (0015 to 0017)', () => {
   it('maps deposit paid to WON, others to Open, cancelled to LOST, and keeps the old status as legacy data', async () => {
     const old = new PGlite()
     await old.exec(STUB)
@@ -224,6 +245,7 @@ describe('status and supplier-state migrations (0015, 0016)', () => {
     await add('M1', 'active', '2026-10-01'); await add('M2', 'active', null); await add('M3', 'completed', '2026-01-01'); await add('M4', 'cancelled', '2026-10-01')
     await old.query(`update checklist_items set status = 'done' where item in ('transfers_booked', 'docs_ready') and booking_id = (select id from bookings where vt_ref = 'M1')`)
     await old.query(`update checklist_items set status = 'not_applicable' where item = 'bags_booked' and booking_id = (select id from bookings where vt_ref = 'M1')`)
+    await old.query(`insert into addons (booking_id, name) select id, n from bookings, unnest(array['Bike hire', ' bike hire ', 'Extra night']) n where vt_ref = 'M1'`)
     for (const f of files.slice(cut)) await old.exec(readFileSync(`${dir}/${f}`, 'utf8'))
     const rows = (await old.query<{ vt_ref: string; status: string; legacy: Record<string, string> }>(`select vt_ref, status, legacy from bookings order by vt_ref`)).rows
     expect(rows.map((x) => [x.vt_ref, x.status, x.legacy['Status before 27 Nov 2026']])).toEqual([
@@ -240,6 +262,8 @@ describe('status and supplier-state migrations (0015, 0016)', () => {
       ['transfers_booked', 'complete'], ['bags_booked', 'not_applicable'],
     ])
     expect((await old.query(`select 1 from checklist_items where item = 'hotel_reservation'`)).rows).toHaveLength(4)
+    // 0017: the add-on list starts from the names already in use, once each.
+    expect((await old.query<{ name: string }>(`select name from addon_options order by name`)).rows.map((x) => x.name)).toEqual(['Bike hire', 'Extra night'])
     await old.close()
   })
 })

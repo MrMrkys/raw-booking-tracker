@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { fetchBookings, fetchRefs } from '@/lib/data'
+import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { isCurrent, VIEWS } from '@/lib/domain'
 import { todayISO } from '@/lib/format'
 import { filterBookings } from '@/lib/list'
@@ -14,8 +14,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const months = range === '6' ? 6 : 12
   const { sb, me } = await requireUser()
   const today = todayISO()
-  const [bookings, { routes }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
-  const ctx = { today, userId: me.id }
+  const [bookings, { routes }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
+  const ctx = { today, userId: me.id, leads }
   const cards = VIEWS.map((v) => ({ ...v, n: filterBookings(bookings, { view: v.key }, ctx).length }))
 
   // Departures per month for active bookings, split by route.

@@ -114,7 +114,7 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
     sales_agent_id: agent.id, travel_agent_name: text(f.OPPORTUNITY_FIELD_15),
     special_requests: text(f.Special_Requests__c), client_expectations: text(f.Customer_Expectations__c),
     date_booked: day(f.OPPORTUNITY_FIELD_25) ?? day(f.DATE_CREATED_UTC),
-    price_pp: per(bid), discount_pp: per(num(f.DiscountAmount__c)),
+    price_pp: per(bid), discount_pp: per(num(f.DiscountAmount__c)), pax_count: pax && pax >= 1 && pax <= 99 ? Math.round(pax) : null,
     insightly_id: id, insightly_url: `${(process.env.INSIGHTLY_CRM_URL || 'https://crm.na1.insightly.com').replace(/\/$/, '')}/details/Opportunity/${id}`,
     source: 'insightly', needs_review: true,
   }

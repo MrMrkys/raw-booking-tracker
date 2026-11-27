@@ -1,5 +1,5 @@
 import { daysBetween } from './dates'
-import { isCurrent, type ViewKey } from './domain'
+import { isCurrent, type Leads, type ViewKey } from './domain'
 import { needsAttention, outstandingItems, paymentState } from './outstanding'
 import type { Booking } from './types'
 
@@ -12,7 +12,7 @@ export type ListParams = {
  * FR-070..FR-072. Filters run in memory over the fetched bookings.
  * shortcut: fine up to a few thousand bookings (NFR-003); move to SQL when the list passes ~5,000.
  */
-export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string }): Booking[] {
+export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string; leads?: Leads }): Booking[] {
   const terms = (p.q ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   const status = p.status || 'current' // a blank form value means the default: Open and WON
   return rows
@@ -25,10 +25,10 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
       if (p.to && b.trip_start_date > p.to) return false
       if (p.payment && paymentState(b) !== p.payment) return false
       if (p.checklist) {
-        const open = outstandingItems(b, ctx.today)
+        const open = outstandingItems(b, ctx.today, ctx.leads)
         if (p.checklist === 'outstanding' ? !open.length : !open.some((o) => o.key === p.checklist)) return false
       }
-      if (p.view === 'attention' && !needsAttention(b, ctx.today)) return false
+      if (p.view === 'attention' && !needsAttention(b, ctx.today, ctx.leads)) return false
       if (p.view === 'mine' && b.ops_owner_id !== ctx.userId && b.sales_agent_id !== ctx.userId) return false
       if (p.view === 'next30') {
         const d = daysBetween(ctx.today, b.trip_start_date)

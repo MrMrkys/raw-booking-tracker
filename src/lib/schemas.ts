@@ -40,6 +40,7 @@ export const bookingSchema = z.object({
   may_contact: z.enum(['yes', 'no', 'unrecorded']).default('unrecorded'),
   cs_followup: str,
   same_hotels_as: str,
+  pax_count: z.preprocess(blank, z.coerce.number().int('PAX count must be a whole number').min(1, 'PAX count must be 1 or more').max(99).nullable()),
   date_entered_in_group: date,
   price_pp: money, discount_pp: money,
   margin_before_dis: margin, margin_after_dis: margin, margin_at_confirmation: margin, margin_at_booked: margin,
