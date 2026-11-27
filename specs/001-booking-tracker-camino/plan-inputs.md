@@ -34,5 +34,13 @@ Spec Kit begins with a constitution. Suggested articles: simplicity (one app, on
 - Security: HSTS, CSP, frame, referrer, permissions and cross-origin headers in `next.config.ts`; http is redirected to https in `proxy.ts`; idle sign-out 30 minutes (warning 2 minutes before) and 10 hours maximum (warning 5 minutes before), set with `SESSION_IDLE_MINUTES` and `SESSION_MAX_HOURS`; generic sign-in error; secure cookies.
 - Integrations: Insightly intake (`/api/insightly`, see specs/002).
 
+## Revisions from the 27 Nov spec merge (all `[Planned]`, none built)
+- Intake: Insightly webhook is the only entry; it also updates existing bookings (field mapping and conflict precedence open, spec section 10).
+- Data: booking status values change to Open, WON, LOST, Abandoned, Suspended; add Hotel reservation checklist item and supplier states (Pending confirmation, Almost complete, Complete, Cancelled); VT reference becomes optional until WON. Needs a migration and a mapping of the 236 existing bookings.
+- Removal: Import (Admin > Import, parser, tests) once the owner confirms. Group trips hidden, tables kept.
+- Structure: later routes get their own tables; Camino tables unchanged; the shared `bookings.destination` check is revisited then.
+- Performance: benchmark the list at 5,000 synthetic bookings locally before choosing 2,000 or 5,000 as the target.
+- Fixed constraints unchanged (Vercel, Supabase, Google sign-in, Sydney).
+
 ## Environment variable names (values are never kept in the repository or in these notes)
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, optional `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`, temporary `PASSWORD_LOGIN`.

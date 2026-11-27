@@ -18,12 +18,12 @@ Stack: Next.js 16 (App Router, Server Actions), Supabase (Postgres, RLS, Google 
 
 - `supabase/migrations`: schema, permissions as data, RLS, append-only history and audit.
 - `src/lib`: pure rules (dates, outstanding items, filters, import parser). Covered by `tests/`.
-- `src/app/(app)`: bookings, admin (users, routes, import, export).
+- `src/app/(app)`: bookings, admin (users, routes, export; import is being removed, see specs/NOTES.md).
 - Domain restriction is enforced twice: a trigger on `auth.users` and the auth callback.
 
 ## Known limits
 - Live on Vercel and Supabase (Sydney) and in testing. Database rules are tested in-memory (PGlite); there are no browser end-to-end tests yet.
-- Not built yet: group-trip screen and import, bulk reassign, refused sign-in logging, backups plan, initials mapping. Full list in `specs/NOTES.md`.
-- Import "update existing" cannot be undone; "undo" removes only newly created bookings.
+- Not built yet: group-trip screen (later phase), bulk reassign, refused sign-in logging, backups plan, initials mapping. Full list in `specs/NOTES.md`.
+- Import is removed from scope (bookings come from Insightly); the code stays until confirmed.
 - The list filters in memory, fine to a few thousand bookings.
 - Never put secrets in the repository. Vercel variable names are listed in `specs/NOTES.md`.

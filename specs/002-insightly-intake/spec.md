@@ -24,6 +24,15 @@
 - FR-I8 `[Done]` The trip code comes from the Insightly trip-code field; when that is empty (hand-made opportunities), the first part of the opportunity name is used (added 27 Nov).
 - FR-I9 `[Done]` The opportunity number is found in any payload shape Insightly sends (flat, nested, list, any key case).
 
+## Merged decisions (27 Nov, revised specs.md)
+- FR-I10 `[Planned]` Insightly is the only way bookings arrive (no Import in the web app). Webhook keeps firing on edits and the app updates the existing booking.
+- FR-I11 `[Planned]` Booking status follows Insightly Current State: Open, WON, LOST, Abandoned, Suspended. WON is used only once the client paid the deposit, otherwise Open.
+- FR-I12 `[Planned]` The VT reference is not needed at creation; it is filled once the opportunity becomes WON.
+- FR-I13 `[Unconfirmed]` Which fields an update overwrites, and who wins when staff also edited the app ("mapped later").
+- FR-I14 `[Planned]` Workflow criteria must also include LOST, Abandoned and Suspended, otherwise those states never reach the app.
+- FR-I15 `[Planned]` Warn when PAX count and traveller list differ.
+- Each non-Camino route later gets its own tables; Camino tables stay as they are.
+
 ## Setup (names only, never values)
 Vercel Production variables: `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, `APP_SERVICE_ROLE_KEY` (the intake uses it first, then `SUPABASE_SERVICE_ROLE_KEY`, which the Supabase integration manages and points at an old project). Optional: `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL` (default region na1, which matches the account).
 Insightly: Workflow "Booking Tracker", criteria "Current State equal to WON or OPEN", action "Fire WebHook" to `https://raw-booking-tracker.vercel.app/api/insightly?key=<secret>`. The Insightly webhook form cannot send headers or a custom body, so the secret travels in the address. A separate Vuetrip webhook exists in the same account and must not be changed.

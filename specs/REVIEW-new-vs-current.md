@@ -1,6 +1,6 @@
 # Review: new specs.md (27 Nov, "MVP approved") vs current spec.md
 
-Prepared 27 Nov 2026. Nothing has been merged yet. Each item that needs an owner decision has a number (D1, D2, ...) with my recommendation, so you can reply with "D1 yes, D2 no" and so on. "Current" means `specs/001-booking-tracker-camino/spec.md` and the app as built.
+Prepared 27 Nov 2026. Merged on 27 Nov (see the Decisions section at the end). Original review kept below. Each item that needs an owner decision has a number (D1, D2, ...) with my recommendation, so you can reply with "D1 yes, D2 no" and so on. "Current" means `specs/001-booking-tracker-camino/spec.md` and the app as built.
 
 ## How the two files relate
 The new file was written from the **22 Nov first draft**, not from the clarified current spec. It adds the 27 Nov approval, Insightly sync, supplier-service tracking, CS naming and several resolved questions. It also **drops or reverts** things the current spec and the app already have (see D8 to D11). Most of the differences are therefore either "new work to plan" or "omissions to confirm".
@@ -47,3 +47,7 @@ The new file was written from the **22 Nov first draft**, not from the clarified
 ## D. What I will do after your answers
 1. Merge into `spec.md`: keep the current numbering, append new items with status tags, mark resolved questions, update the status table, `NOTES.md`, `tasks.md` and spec 002.
 2. Leave your attached `specs.md` files alone (they are on your computer, not in the project).
+
+## Decisions received and merged (27 Nov)
+D1 statuses follow Insightly, WON only after deposit. D2/D3 app updates from the Insightly webhook; field mapping "later", conflict rule open. D4 Hotel added, four supplier states. D5 keep PAX and traveller list, warn on mismatch. D6/D7 no restrictions. D8 VT reference created at WON. D11 no Import; Groups later; Ops and CS logs stay. D13 benchmark list size. D14 other routes later with own tables. D16 keep numbering.
+Not answered, assumed and marked `[Unconfirmed]`: D9 add-on list, D10 Date Requested, D12 legacy data, mapping of the 236 existing bookings, SC-001 wording.

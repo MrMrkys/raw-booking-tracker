@@ -4,7 +4,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 
 ## 1. Where things stand
 - **Live:** https://raw-booking-tracker.vercel.app (Vercel, deploys from GitHub `MrMrkys/raw-booking-tracker` on every push). Database: Supabase, Sydney.
-- **Spec 001 (main):** 48 of 56 requirements done, 6 partly, 2 pending (see the table at the top of the spec).
+- **Spec 001 (main):** 37 requirements done, 5 partly, 2 pending, 5 planned (27 Nov merge), 1 unconfirmed, 1 later phase, 10 removed (Import) (see the table at the top of the spec).
 - **Spec 002 (Insightly intake):** built; the Insightly workflow exists; first live booking from the webhook not yet confirmed.
 - **Spec 003 (issues, bulletin, tasks):** done.
 - **Tests:** 84 passing (database rules, import, dates, lists). No browser end-to-end tests.
@@ -59,8 +59,13 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 - Blackout alerts, hotel-request tracking, price-adjustment log (A8).
 - Task reminders and notifications; bulk task actions.
 
-## 6. Merge plan for the revised specs.md
-- A first-draft `specs.md` (dated 22 Nov, "Draft, awaiting clarification review") exists on the owner's computer. It is **older** than `specs/001-.../spec.md`: it still holds the open `[NEEDS CLARIFICATION]` markers that the clarification rounds closed. They are not the same file, so neither should be deleted until the revision replaces them.
-- Where the first draft disagrees with decisions already made, **the decisions win**: margins visible to Finance and Admin only (now everyone), agents see their own bookings (now all), medical details hidden from Finance (now visible), field-level hiding at the data layer (not done, by design), no session length (now 30 minutes / 10 hours), traveller count left as an open question (now several travellers per booking, FR-016), 5,000-booking list target (now 2,000), "Manila Team" role (now CS), price pp "less DIS" calculated (kept).
-- Section numbering differs: the draft has 14 sections with companion documents and planning inputs inside the spec; the current spec keeps technology in `plan-inputs.md`.
-- Everything from section 5 above, plus any ideas in the revised file, should be added as new tagged items (`[Planned]`) so the status table keeps counting them.
+## 6. Merge of the revised specs.md (done 27 Nov)
+The 27 Nov revision ("MVP approved by client") is merged into `specs/001-.../spec.md` and `specs/002-insightly-intake/spec.md` with current numbering kept. Decisions recorded in the spec under "Session 2026-11-27" and in `REVIEW-new-vs-current.md`.
+- Statuses follow Insightly (Open, WON after deposit, LOST, Abandoned, Suspended). `[Planned]`
+- Hotel reservation plus four supplier states on Hotel, Transfers, Bags. `[Planned]`
+- Insightly updates existing bookings by webhook; field mapping and conflict rule undecided. `[Unconfirmed]`
+- Import removed from scope (code still in the app until the owner confirms). Group trips later phase.
+- VT reference created at WON. PAX count and traveller list both kept, warn on mismatch. No visibility limits.
+- Non-Camino routes later, each with own tables. "Manila" renamed CS Team.
+- Benchmark list performance at 5,000 bookings (not yet run).
+- Open questions list: spec section 10 (OQ1 to OQ10).

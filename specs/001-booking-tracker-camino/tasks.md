@@ -34,3 +34,11 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 ## Planned (waiting for approval)
 - [ ] Blue, white and gold re-theme (sample design published; implementation waits for approval)
 - [ ] Public Privacy Policy and Terms of Service pages (built, then removed on request; recoverable from git commit 87628d1)
+
+## Planned from the 27 Nov merge (not started)
+- Statuses to Open/WON/LOST/Abandoned/Suspended, with a migration and mapping of the 236 existing bookings.
+- Hotel reservation item and supplier states; outstanding-items rule.
+- Insightly webhook updates to existing bookings (needs field mapping and conflict rule); workflow criteria add LOST/Abandoned/Suspended.
+- VT reference optional until WON; PAX versus traveller list warning.
+- Remove Import code (after owner confirms); hide group trips.
+- Benchmark list at 5,000 synthetic bookings.

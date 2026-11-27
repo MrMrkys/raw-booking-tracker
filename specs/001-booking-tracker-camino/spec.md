@@ -9,14 +9,14 @@
 
 ## Status at 27 Nov 2026
 
-Tags used below: `[Done]` built and live, `[Partly]` some of it built, `[Pending]` not built, `[Deferred]` postponed on purpose, `[Unconfirmed]` needs an owner decision.
+Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed, comes back later, `[Removed from scope]` dropped, `[Unconfirmed]` proposed, awaiting the owner, `[Done]` built and live, `[Partly]` some of it built, `[Pending]` not built, `[Deferred]` postponed on purpose, `[Unconfirmed]` needs an owner decision.
 
 | Area | Done | Partly | Pending |
 |---|---|---|---|
-| Functional requirements (FR) | 48 | 6 | 2 |
+| Functional requirements (FR) | 37 | 5 | 2 pending, 5 planned, 1 unconfirmed, 1 later phase, 10 removed (Import) |
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
-- Group trips screen and group import (FR-070, US8). Bulk reassign (FR-052, FR-006).
+- Merged 27 Nov revision (new statuses, Hotel and supplier states, Insightly updates, per-destination tables) is `[Planned]`, not built. Group trips are a later phase (FR-070, US8). Bulk reassign (FR-052, FR-006).
 - Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
 - Initials mapping on import (FR-095, A9, deferred). Lead times are fixed in code (FR-024) and A2 and A6 are unconfirmed.
 - Five companion documents (NFR-001, NFR-002), real 2027 import and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
@@ -34,6 +34,20 @@ Tags used below: `[Done]` built and live, `[Partly]` some of it built, `[Pending
 - Q: How is the Manila ("PI") workflow modelled? → A: A dated contact log plus an add-on list with Requested / Confirmed state.
 - Q: Which workbook extras are in the MVP? → A: Group trips only. Blackout alerts, hotel-request tracking and the price-adjustment log are out of the MVP.
 - Q: Where is client data stored? → A: Sydney, Australia.
+
+### Session 2026-11-27 (revised specs.md, MVP approved by client)
+- Q: Where do booking statuses come from? → A: The Insightly Current State: Open, WON, LOST, Abandoned, Suspended. WON is used only after the client has paid the deposit; otherwise Open. LOST, Abandoned and Suspended come from Insightly. (FR-014)
+- Q: Does the app update a booking when Insightly changes? → A: Yes, triggered by the Insightly webhook. Which fields are overwritten is "mapped later". (FR-110 onward, see Open Questions)
+- Q: Are supplier services on the checklist? → A: Yes. Hotel reservation is added; Hotel, Transfers and Bags use Pending confirmation / Almost complete / Complete / Cancelled. Docs and App keep Not done / Done / Not applicable. (FR-025 to FR-028)
+- Q: PAX count or traveller list? → A: Keep both and warn when they differ.
+- Q: Any visibility limits? → A: None. All staff can view and edit everything, including margins and medical details.
+- Q: Is the VT reference required at creation? → A: No. It is created once the Insightly booking becomes WON.
+- Q: Import? → A: Not in the web app. All bookings arrive from Insightly by webhook. (US10, FR-090 to FR-099 removed)
+- Q: Group trips? → A: Removed from the MVP, to return later. The Ops log and CS contact log stay.
+- Q: List size target? → A: Test list performance to find the real number (5,000 or 2,000).
+- Q: Routes other than Camino? → A: Allowed later, each with its own tables. Camino tables stay as they are. Le Puy is part of Camino.
+- Q: "Manila"/"PI" naming? → A: Now "CS Team".
+- Q: Numbering of merged items? → A: Keep current numbering and fit new items in.
 
 ### Session 2026-11-22 (round 2)
 - Q: What does "PI" stand for? → A: It is the CS team's workstream; the spec keeps the label "PI".
@@ -83,11 +97,11 @@ All roles can view and edit all bookings and all fields (owner decision). Roles 
 |---|---|---|
 | Sales Agent | Sales team | Owns bookings they create; sees all |
 | Operations Staff | Ops team | Can be assigned as a booking's Ops owner |
-| Manila Team | CS follow-up team | Writes the contact log and add-on list |
+| CS Team | Customer service follow-up team | Writes the contact log and add-on list |
 | Finance | Finance staff | No extra access in MVP |
 | Admin | Team Leader and delegates | Only role that can manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list, and override date rules |
 
-"PI" is the label the sheets use for the CS team's follow-up work, and the spec keeps that term.
+"Manila" and "PI" are legacy names from the sheets for the Customer Service Team (CS Team). This spec and the app now say **CS Team**; the legacy names remain only in the source column names in Section 7 and in the clarification history.
 
 ## 4. User Scenarios & Testing *(mandatory)*
 
@@ -168,7 +182,7 @@ Users add dated notes to a booking. Special requests, client expectations, on-tr
 **Independent Test**: Add a note, then try to edit and delete it. Confirm the original stays visible in history.
 
 **Acceptance Scenarios**:
-1. **Given** a booking, **When** I add a note, **Then** it is stored with my name, time and category (General, Sales, Ops, Manila, Finance, On trail).
+1. **Given** a booking, **When** I add a note, **Then** it is stored with my name, time and category (General, Sales, Ops, CS, Finance, On trail).
 2. **Given** a saved note, **When** I try to change or delete it, **Then** the change is tracked and the original stays visible in history.
 3. **Given** a booking, **When** I open it, **Then** special requests, client expectations, on-trail issues and each traveller's dietary/medical details appear in separate labelled sections.
 
@@ -193,7 +207,7 @@ Operations has one assigned owner per booking and a dated log of actions ("reque
 
 The CS team records whether the client may be contacted, logs each contact (insurance, address and contact details, add-on follow-up), tracks add-ons from Requested to Confirmed, and notes follow-up needed.
 
-**Why this priority**: Needed for daily Manila work, but the app is useful to Sales and Ops without it.
+**Why this priority**: Needed for daily CS Team work, but the app is useful to Sales and Ops without it.
 
 **Independent Test**: Set "may not be contacted" and confirm a "Do not contact" marker. Add an add-on, mark it Requested, then Confirmed.
 
@@ -205,7 +219,7 @@ The CS team records whether the client may be contacted, logs each contact (insu
 
 ---
 
-### User Story 8 - Group trips (Priority: P2) — `[Partly]`
+### User Story 8 - Group trips (Priority: P2) — `[Later phase]` _removed from the MVP on 27 Nov, to return later_
 
 A group trip (for example "FL 39 Day Le Puy to St Jean MIX Group", "2 x TWIN | 3 x SINGLE", FULL) links the individual bookings travelling on it, so Ops can see the whole group and its room mix.
 
@@ -236,7 +250,7 @@ Because everyone can edit everything, every field change is recorded and viewabl
 
 ---
 
-### User Story 10 - Import existing Camino bookings (Priority: P2) — `[Done]` _real data not imported yet_
+### User Story 10 - Import existing Camino bookings (Priority: P2) — `[Removed from scope]` _bookings come from Insightly by webhook; no Import in the web app (27 Nov)_
 
 An Admin imports bookings from the existing agent tabs.
 
@@ -280,6 +294,10 @@ An Admin exports the filtered list to CSV for reconciliation.
 - A user changes email address. History stays linked to the same person.
 - Net price in the source does not equal price minus discount. Flag it on import.
 - Money is only in AUD. Other currencies are out of scope.
+- `[Planned]` PAX count and traveller list differ. Show a warning, keep both.
+- `[Planned]` Insightly updates a booking after staff edited it in the app. Precedence is undecided (see Open Questions).
+- `[Planned]` An Insightly opportunity moves WON back to Open, or to LOST, Abandoned or Suspended. The booking status follows.
+- `[Planned]` A booking exists without a VT reference until it becomes WON.
 
 ## 5. Requirements *(mandatory)*
 
@@ -298,19 +316,23 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-011** `[Done]`: A VT reference, when set, MUST be unique. It MAY be empty or "pending" because it is created in Vuetrip after the booking exists.
 - **FR-012** `[Done]`: Required to create a booking: route, trip start date, sales agent, and at least one traveller (first name and surname). Everything else is optional.
 - **FR-013** `[Done]`: Route MUST come from an Admin-managed list. Import SHOULD suggest a route from the trip-code prefix.
-- **FR-014** `[Done]`: System MUST track booking status Active, Completed or Cancelled (proposed; the sheets do not record status). Cancelling MUST NOT delete.
+- **FR-014** `[Planned]` _app still uses Active, Completed, Cancelled until this is built_: System MUST use the Insightly Current State as the booking status: **Open, WON, LOST, Abandoned, Suspended**, pulled from Insightly (decision 27 Nov). WON is used only once the client has paid the deposit; until then the status is Open. Cancelling MUST NOT delete. A finished trip is shown by a date-based badge, not a stored status.
 - **FR-015** `[Done]`: System MUST record who created and last changed a booking, and when.
 - **FR-016** `[Done]`: Each booking MUST support one or more travellers. The number of travellers is the count of its traveller records.
 - **FR-017** `[Done]`: Each traveller MUST hold first name, surname, an optional room type (Single, Double/Twin), dietary and medical details (one merged field), bike height (shown only for cycling trips), and an optional "travelling with" link to another traveller.
 - **FR-018** `[Done]`: System MUST store trip code, trip description, trip start date, travel agent name and date leaving Australia (if early) on the booking.
-- **FR-019** `[Partly]` _warns on import only, not yet on the booking form_: System SHOULD warn when the date inside the trip code differs from the trip start date.
+- **FR-019** `[Partly]` _warned on import only (import is removed); not yet on the booking form or Insightly intake_: System SHOULD warn when the date inside the trip code differs from the trip start date.
 
 **Checklist, dates and outstanding items**
-- **FR-020** `[Done]`: System MUST provide four checklist items: Docs ready, App created, Transfers booked, Bags booked. Each has a status (Not done, Done, Not applicable), a free-text note, and who and when.
+- **FR-020** `[Partly]` _Hotel item and supplier states planned (see FR-025 to FR-028)_: System MUST provide the checklist items Docs ready, App created, Transfers booked, Bags booked (and Hotel reservation, FR-025). Docs and App have the status Not done, Done or Not applicable; Transfers, Bags and Hotel use the supplier states in FR-026. Each has a free-text note, and who and when.
 - **FR-021** `[Done]`: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
 - **FR-022** `[Done]`: System MUST reject impossible date combinations unless an Admin overrides with a reason.
 - **FR-023** `[Done]`: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
 - **FR-024** `[Partly]` _lead times are fixed in code, not configurable; A6 unconfirmed_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
+- **FR-025** `[Planned]`: The checklist MUST include a **Hotel reservation** item next to Transfers and Bags. Operations tracks supplier-side progress here; it is part of the checklist (decision 27 Nov), not a separate section.
+- **FR-026** `[Planned]`: Hotel, Transfers and Bags MUST use the states **Pending confirmation, Almost complete, Complete, Cancelled**. "Complete" means Ops has finished all requests for that service on that booking; it does not mean the other services or the booking are complete. Docs and App keep Not done / Done / Not applicable.
+- **FR-027** `[Planned]`: The system MUST record who changed a supplier status and when, including a move backward from Complete (for example to Cancelled), and the change MUST appear in the change history.
+- **FR-028** `[Planned]`: Supplier statuses other than Complete MUST count as outstanding items (FR-023).
 
 **Pricing and margin**
 - **FR-030** `[Done]`: System MUST store, per booking, sale price per person, discount per person (AUD), margin at sell before discount, margin at sell after discount, and margin at confirmation. A "margin at booked" value is kept for group imports.
@@ -320,7 +342,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-034** `[Done]`: Every change to price, discount and margin MUST appear in the change history.
 
 **Notes and client information**
-- **FR-040** `[Done]`: System MUST provide a booking timeline of notes with author, time and category (General, Sales, Ops, Manila, Finance, On trail). Notes MUST NOT be silently editable or deletable.
+- **FR-040** `[Done]`: System MUST provide a booking timeline of notes with author, time and category (General, Sales, Ops, CS, Finance, On trail). Notes MUST NOT be silently editable or deletable.
 - **FR-041** `[Done]`: Special requests and client expectations MUST be separate free-text fields on the booking.
 - **FR-042** `[Done]`: Dietary and medical details MUST be one field per traveller (merging the two source columns).
 - **FR-043** `[Done]`: "On Trail Issues" MUST be recorded as notes with the category On trail.
@@ -330,14 +352,15 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-051** `[Done]`: System MUST provide a dated Ops log per booking with date, person and text.
 - **FR-052** `[Pending]` _no bulk reassign screen yet_: Admins MUST be able to bulk-reassign Ops owner and sales agent, and the previous value MUST be kept in history.
 
-**Manila ("PI") workflow**
+**CS Team workflow ("PI" in the legacy sheets)**
 - **FR-060** `[Done]`: System MUST record whether the client may be contacted (Yes, No, Not recorded) and MUST show a prominent "Do not contact" marker when No.
-- **FR-061** `[Done]`: System MUST provide a dated Manila contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
+- **FR-061** `[Done]`: System MUST provide a dated CS contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
 - **FR-062** `[Done]`: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
 - **FR-063** `[Done]`: Open CS follow-ups MUST count as outstanding items.
+- **FR-064** `[Unconfirmed]`: Add-on names SHOULD come from an Admin-managed list that can be altered or added to (proposed in the new specs.md; today add-on names are free text). Not yet confirmed by the owner.
 
 **Groups**
-- **FR-070** `[Partly]` _database tables exist; no group trip screen or group import_: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
+- **FR-070** `[Later phase]` _tables exist, unused; group trips return in a later phase (27 Nov)_: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
 - **FR-071** `[Done]` _kept as a free-text reference_: A booking MAY reference another booking whose hotels it should match.
 
 **List and search**
@@ -346,16 +369,16 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-082** `[Done]`: System MUST provide saved views: "Needs attention", "My bookings", "Departing in the next 30 days", "Awaiting deposit or balance".
 
 **Import**
-- **FR-090** `[Done]`: Admins MUST be able to upload CSV or XLSX, choose the sales agent for the file, and map columns to fields.
-- **FR-091** `[Done]`: System MUST show a validation preview and MUST NOT save until the Admin confirms.
-- **FR-092** `[Done]`: Import MUST group rows by VT reference and ditto marks into one booking with several travellers.
-- **FR-093** `[Done]`: Import MUST read dates day-first, show interpreted dates in the preview, and warn on suspicious dates (for example a deposit paid a year after booking).
-- **FR-094** `[Done]`: Import MUST move text found in date or numeric columns into notes instead of dropping it.
-- **FR-095** `[Partly]` _dates and text kept; initials mapping deferred (A9)_: Import MUST turn "date + initials" values (for example "06/11 MN") into log entries, reading the date where it can and always keeping the full original text. Mapping initials to named users is deferred (A9).
-- **FR-096** `[Done]`: Import MUST preserve source columns that have no field yet (Total Sales Price AUD SE, Margin, Date) as read-only legacy data on the booking.
-- **FR-097** `[Done]`: Import MUST flag rows where net price does not equal price minus discount.
-- **FR-098** `[Done]` _undo removes new bookings only, not "update existing"_: Every import MUST be a batch that can be reviewed and undone as a whole, with a report and downloadable error rows.
-- **FR-099** `[Done]`: Import MUST handle duplicates by VT reference, letting the Admin choose skip or update.
+- **FR-090** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Admins MUST be able to upload CSV or XLSX, choose the sales agent for the file, and map columns to fields.
+- **FR-091** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: System MUST show a validation preview and MUST NOT save until the Admin confirms.
+- **FR-092** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST group rows by VT reference and ditto marks into one booking with several travellers.
+- **FR-093** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST read dates day-first, show interpreted dates in the preview, and warn on suspicious dates (for example a deposit paid a year after booking).
+- **FR-094** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST move text found in date or numeric columns into notes instead of dropping it.
+- **FR-095** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST turn "date + initials" values (for example "06/11 MN") into log entries, reading the date where it can and always keeping the full original text. Mapping initials to named users is deferred (A9).
+- **FR-096** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST preserve source columns that have no field yet (Total Sales Price AUD SE, Margin, Date) as read-only legacy data on the booking.
+- **FR-097** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST flag rows where net price does not equal price minus discount.
+- **FR-098** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Every import MUST be a batch that can be reviewed and undone as a whole, with a report and downloadable error rows.
+- **FR-099** `[Removed from scope]` _Import is not part of the web app (27 Nov); all bookings arrive from Insightly. The 236 bookings already imported stay_: Import MUST handle duplicates by VT reference, letting the Admin choose skip or update.
 
 **Audit**
 - **FR-100** `[Done]`: System MUST keep an immutable change history for every field (who, when, old, new).
@@ -374,7 +397,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **Checklist Item**: type, status, note, who and when.
 - **Note**: author, time, category, booking link.
 - **Ops Log Entry**: date, person, text.
-- **Manila Contact Log Entry**: date, person, type, text.
+- **CS Contact Log Entry**: date, person, type, text.
 - **Add-on**: name, state, requested and confirmed dates and people.
 - **User**: Google identity, role, active flag, display name, initials.
 - **Change History Entry**: booking, field, old value, new value, user, time.
@@ -434,7 +457,7 @@ Source: agent tabs (Adrian, Liz, Lilia, Caleb, Liana) and Groups. Level B = book
 | Travel agent Name | Keep | Travel agent name | B |
 | Height for Bike Trips | Keep, conditional | Traveller: bike height | T |
 | PI Contact Y/N | Keep | Client may be contacted | B |
-| PI Contacted re Insurance, address & contact details | Split | Manila contact log | B |
+| PI Contacted re Insurance, address & contact details | Split | CS contact log | B |
 | PI Add-Ons Requested | Keep | Add-on line, state Requested | B |
 | PI Add-Ons Confirmed | Keep | Add-on line, state Confirmed | B |
 | Additional PI Follow-Up | Keep | CS follow-up (counts as outstanding) | B |
@@ -451,10 +474,10 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 ## 8. Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
-- **SC-001** `[Pending]` _real 2027 import and reconciliation not done_: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained.
+- **SC-001** `[Pending]` _real 2027 import and reconciliation not done_: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained. `[Unconfirmed]` _Bookings now arrive from Insightly, so this needs rewording: reconcile Insightly against the 236 existing bookings._
 - **SC-002** `[Partly]` _built; not timed_: An agent finds any booking by surname or VT reference in under 10 seconds.
 - **SC-003** `[Pending]` _pilot not started_: After a 2-week pilot, all Camino agents record new bookings only in the tool and the old tabs are set to read-only.
-- **SC-004** `[Done]`: For any booking, Ops or Manila can see what is outstanding without asking the sales agent.
+- **SC-004** `[Done]`: For any booking, Ops or the CS Team can see what is outstanding without asking the sales agent.
 - **SC-005** `[Partly]` _enforced in code and database; 30-day live period not complete; named Gmail addresses can be invited_: Zero successful sign-ins from accounts outside `rawtravel.com`, in testing and the first 30 days.
 - **SC-006** `[Done]`: 100% of field changes (including price and margin) appear in the change history with person and time.
 - **SC-007** `[Done]`: Import preview catches every row with a non-date in a date column or a non-number in a margin column.
@@ -471,4 +494,23 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 - A7. Margin visibility follows the owner decision (everyone who can see a booking). Because of this, the change history, Admin-only export and the threat map carry the protection. Revisit before launch. `[Revisit before launch]`
 - A8. Hotel-request tracking, blackout alerts and price-adjustment log are later phases.
 - A9. Mapping initials (MN, ED, JR, SV, AE and others) to named users on import is deferred. Imported log entries keep the original text and the person field stays empty until it is added. `[Deferred]`
+- A11 `[Unconfirmed]`. Existing 236 bookings map to the new statuses as: deposit paid then WON, otherwise Open; finished trips get the date-based badge.
+- A12 `[Unconfirmed]`. Legacy fields (for example Date Requested, Active/Completed/Cancelled) stay on existing bookings.
+- A13. Each destination other than Camino gets its own tables later; the shared `bookings.destination` check is revisited then.
 - A10. Client data kept "until further notice" means no automatic deletion in the MVP; a retention period is set later in Data Rules.
+
+## 10. Open Questions (27 Nov)
+
+| # | Question | Assumed meanwhile |
+|---|---|---|
+| OQ1 | Which fields does an Insightly update overwrite? | Mapped later (owner) |
+| OQ2 | Conflict rule when staff edited a field the webhook now changes | Undecided; suggest Insightly wins for CRM fields, app wins for checklist, notes, ops |
+| OQ3 | Map the existing 236 bookings to the new statuses | Deposit paid then WON, else Open |
+| OQ4 | Admin-managed add-on list (FR-064) | Not built until confirmed |
+| OQ5 | Keep "Date Requested" | Kept |
+| OQ6 | Keep legacy data on existing bookings | Kept |
+| OQ7 | SC-001 wording | See SC-001 |
+| OQ8 | Remove Import code from the app (Admin > Import) | Not removed until confirmed |
+| OQ9 | Per-destination tables versus the shared `bookings.destination` | Leave as is |
+| OQ10 | List performance target (5,000 or 2,000) | Benchmark first |
+
