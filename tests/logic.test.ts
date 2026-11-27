@@ -229,14 +229,22 @@ describe('Insightly intake mapping', () => {
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
   })
-  it('skips Open opportunities created more than 30 days ago, and accepts those with no created date', () => {
-    const m = mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
-    expect(m).toEqual({ skip: 'Open opportunity was created more than 30 days ago' })
-    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
-    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
+  it('skips Open opportunities created more than 30 days ago for walks before 2027, and accepts those with no created date', () => {
+    const w26 = { ...opp, OPPORTUNITY_FIELD_3: '2026-12-15' }
+    const m = mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
+    expect(m).toEqual({ skip: 'Open opportunity was created more than 30 days ago and the walk is before 2027' })
+    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
+    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
+  })
+  it('always accepts Open opportunities for walks in 2027 or later, however old', () => {
+    for (const d of ['2027-01-01', '2027-09-30', '2028-04-10']) {
+      const m = mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: d, DATE_CREATED_UTC: '2025-06-01T00:00:00Z' }, null, null, routes, users, NOW)
+      if ('skip' in m) throw new Error(m.skip)
+      expect(m.booking.status).toBe('open')
+    }
   })
   it('always accepts WON opportunities, however old', () => {
-    const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON', DATE_CREATED_UTC: '2026-10-23T05:44:58Z' }, null, null, routes, users, NOW)
+    const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON', OPPORTUNITY_FIELD_3: '2026-12-15', DATE_CREATED_UTC: '2026-10-23T05:44:58Z' }, null, null, routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
     expect(m.booking.status).toBe('won')
   })

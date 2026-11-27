@@ -45,7 +45,7 @@ Insightly: Workflow "Booking Tracker", criteria "Current State equal to WON or O
 
 ## Open items
 - `[Pending]` First successful live booking from the webhook, then check the intake log.
-- `[Done]` Old opportunities: the app skips (and audits) any **Open** opportunity created more than 30 days ago, so the workflow can keep firing on edits (owner decision 27 Nov). WON opportunities always come in, whatever their age (found 27 Nov with opportunity 45634287, a paid booking created 23 Oct that was not in the app); a VT reference already in the app is refused as a duplicate.
+- `[Done]` Old opportunities: any opportunity whose walk (trip start) is in **2027 or later** always comes in, whatever its age (owner rule 27 Nov). For earlier walks, the app skips (and audits) an **Open** opportunity created more than 30 days ago, so the workflow can keep firing on edits. WON opportunities always come in (found 27 Nov with opportunity 45634287, a paid booking created 23 Oct that was not in the app). A VT reference already in the app is refused as a duplicate.
 - `[Pending]` Real sales agents: Insightly owners must exist as app users, or the booking goes to a fallback admin.
 - `[Pending]` Replace the webhook secret with one only the owner has seen (earlier values were shown in chat).
 - Rotating the secret later means changing both Vercel and the Insightly webhook address.
