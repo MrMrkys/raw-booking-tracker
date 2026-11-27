@@ -18,7 +18,7 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
 - From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8).
 - Initials mapping on import (FR-095, A9, deferred). Lead times are editable in Admin > Settings (FR-024) and add-ons come from an admin list (FR-064).
-- Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
+- Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008). The browser booking-flow test needs a test database to run against.
 
 **Built beyond this spec** (see `specs/003-issues-board-tasks/spec.md`, `specs/002-insightly-intake/spec.md` and `specs/NOTES.md`): client issues, destination bulletin, tasks, dashboard, destination picker and switcher, collapsible sidebar, pop-up editing, auto-fading saved messages, icon actions, add, invite and delete users, Google sign-in button with one generic error, HTTPS and security headers, automatic sign-out, delete-booking confirmation, Insightly intake, favicon.
 

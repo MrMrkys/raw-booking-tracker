@@ -42,7 +42,7 @@ Last updated 27 Nov 2026. Purpose: one place to see what was accomplished, what 
 - Assign roles to the users who were created without one.
 
 **Needs building**
-- Group trips screen and group import (FR-070). Initials mapping (A9, deferred). Browser end-to-end tests. Tablet-width sidebar auto-collapse (optional). Contrast check of dashboard chart colours.
+- Group trips screen and group import (FR-070). Initials mapping (A9, deferred). Browser booking-flow test needs a test Supabase project (`e2e/booking-flow.spec.ts`). Tablet-width sidebar auto-collapse (optional). Contrast check of dashboard chart colours.
 - Five companion documents: security rules, login rules, data rules (including the retention period), threat map, launch checklist.
 
 **Risks**

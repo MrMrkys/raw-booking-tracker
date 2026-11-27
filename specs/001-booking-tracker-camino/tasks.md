@@ -22,7 +22,7 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 ## Not done
 - [ ] Group trips screen and group import (FR-070)
 - [x] Bulk reassign screen (FR-052)
-- [ ] Browser E2E tests against a live Supabase
+- [x] Browser E2E tests (`npm run e2e`): public part runs locally; the booking flow is written but waits for a test Supabase project to run against
 - [x] Log refused sign-ins (FR-101)
 - [x] Backups and a tested restore (FR-102)
 - [ ] Initials mapping (A9, deferred)
