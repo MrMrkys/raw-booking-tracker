@@ -5,7 +5,7 @@ import { todayISO } from '@/lib/format'
 import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
 
-const SERIES = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)']
+const SERIES = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)']
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -48,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 id="dep" className="font-semibold">Departures by month</h2><p className="text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
           <div className="flex gap-1" role="group" aria-label="Time range">
-            {[6, 12].map((n) => <Link key={n} href={`/dashboard?range=${n}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-warn' : ''}`}>Next {n} months</Link>)}
+            {[6, 12].map((n) => <Link key={n} href={`/dashboard?range=${n}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
           </div>
         </div>
 

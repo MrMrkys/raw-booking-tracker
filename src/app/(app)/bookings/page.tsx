@@ -62,7 +62,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     const key = `${year}-${String(i + 1).padStart(2, '0')}`
     return { key, label: MONTHS[i], n: all.filter((b) => isCurrent(b.status) && b.trip_start_date.startsWith(key)).length }
   })
-  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
+  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3.5 rounded-[var(--radius-pill)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
   const count = (on: boolean) => `rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`
   const bar = 'flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]'
 
