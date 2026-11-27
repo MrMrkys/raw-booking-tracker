@@ -1,3 +1,4 @@
+import { HelpLink } from '@/components/HelpLink'
 import { ROLES, ROLE_LABEL } from '@/lib/domain'
 import { fetchRefs } from '@/lib/data'
 import { fmtDateTime } from '@/lib/format'
@@ -25,7 +26,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Users and roles</h1>
+        <h1 className="text-xl font-semibold">Users and roles <HelpLink topic="admin" label="Admin" /></h1>
         <a href="/admin/users?add=1" className="btn btn-primary">Add user</a>
       </div>
       <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role.</p>

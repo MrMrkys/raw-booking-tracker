@@ -1,7 +1,8 @@
+import { HelpLink } from '@/components/HelpLink'
 import Link from 'next/link'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { isCurrent, VIEWS } from '@/lib/domain'
-import { todayISO } from '@/lib/format'
+import { fmtBothZones, fmtDateTime, todayISO } from '@/lib/format'
 import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
 
@@ -12,9 +13,11 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const { range } = await searchParams
   const months = range === '6' ? 6 : 12
-  const { sb, me } = await requireUser()
+  const { sb, me, perms } = await requireUser()
   const today = todayISO()
-  const [bookings, { routes }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
+  const [bookings, { routes }, leads, sync] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
+    perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null })])
+  const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const ctx = { today, userId: me.id, leads }
   const cards = VIEWS.map((v) => ({ ...v, n: filterBookings(bookings, { view: v.key }, ctx).length }))
 
@@ -33,15 +36,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-5">
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
+        {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
+      </div>
 
-      <section aria-label="Booking counts" className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        {cards.map((c) => (
-          <Link key={c.key} href={`/bookings?view=${c.key}`} className="card card-strong p-4 transition-[transform] hover:-translate-y-0.5 focus-visible:-translate-y-0.5">
-            <span className="block text-3xl font-semibold tabular-nums">{c.n}</span>
-            <span className="mt-1 block text-sm text-muted">{c.label}</span>
-          </Link>
-        ))}
+      {/* "Needs attention" leads: it is the list that asks for action today. The other counts are quieter context. */}
+      <section aria-label="Booking counts" className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+        {[...cards].sort((a, b) => Number(b.key === 'attention') - Number(a.key === 'attention')).map((c) => {
+          const lead = c.key === 'attention'
+          return (
+            <Link key={c.key} href={`/bookings?view=${c.key}`}
+              className={`card card-strong p-4 transition-[transform,box-shadow] hover:-translate-y-0.5 focus-visible:-translate-y-0.5 ${lead ? 'col-span-2 !bg-[var(--accent)] !border-transparent text-[var(--accent-ink)] raised' : ''}`}>
+              <span className={`block font-semibold tabular-nums ${lead ? 'text-4xl' : 'text-2xl'}`}>{c.n}</span>
+              <span className={`mt-1 block text-sm ${lead ? 'font-medium opacity-90' : 'text-muted'}`}>{c.label}{lead ? ': open these first' : ''}</span>
+            </Link>
+          )
+        })}
       </section>
 
       <section aria-labelledby="dep" className="card card-strong p-4">

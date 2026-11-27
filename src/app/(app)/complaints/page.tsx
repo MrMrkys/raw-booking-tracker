@@ -5,7 +5,8 @@ import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/L
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { VtRefField } from '@/components/VtRefField'
 import { destinationName, requireDestination } from '@/lib/destination'
-import { fmtDate } from '@/lib/format'
+import { daysBetween } from '@/lib/dates'
+import { fmtDate, todayISO } from '@/lib/format'
 import { CHANNEL_LABEL, HANDLERS, manilaToday } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
 import { createComplaint, deleteComplaint, setResolved, updateComplaint } from './actions'
@@ -18,6 +19,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/complaints')
+  const today = todayISO()
   if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Client issues</h1><DestinationBar path="/complaints" dest={dest} /><DestinationComingSoon dest={dest} what="Client issues" /></div>
   const [{ data }, { data: prefill }] = await Promise.all([
     sb.from('complaints').select('*, bookings(vt_ref,trip_code)').eq('destination', dest).order('contact_date', { ascending: false }).limit(500),
@@ -94,7 +96,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
                   <p className="whitespace-pre-wrap break-words">{r.summary}</p>
                 </td>
                 <td className="td whitespace-nowrap">{r.handled_by ?? <span className="text-muted">Not recorded</span>}</td>
-                <td className="td whitespace-nowrap">{r.resolved_date ? <span className="chip chip-ok">{fmtDate(r.resolved_date)}</span> : <span className="chip chip-warn">Open</span>}</td>
+                <td className="td whitespace-nowrap">{r.resolved_date ? <span className="chip chip-ok">{fmtDate(r.resolved_date)}</span> : <span className={`chip ${daysBetween(r.contact_date, today) > 7 ? 'chip-warn' : 'text-ink'}`} title={`Open for ${daysBetween(r.contact_date, today)} days`}>Open{daysBetween(r.contact_date, today) > 7 ? ` ${daysBetween(r.contact_date, today)} days` : ''}</span>}</td>
                 {canWrite && (
                   <td className="td whitespace-nowrap">
                     <div className="flex items-center justify-end gap-0.5">

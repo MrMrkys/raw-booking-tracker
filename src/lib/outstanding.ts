@@ -25,6 +25,10 @@ export function outstandingItems(b: Input, today: string, leads: Leads = {}): Ou
   return out
 }
 
+/** Due items turn orange only when the trip is this close (or already under way): before that they are due, not late. */
+export const URGENT_DAYS = 14
+export const isUrgent = (tripStart: string, today: string) => daysBetween(today, tripStart) <= URGENT_DAYS
+
 /** A trip that has not started yet, Open or WON, with at least one due item. */
 export const needsAttention = (b: Input, today: string, leads: Leads = {}) =>
   isCurrent(b.status) && b.trip_start_date >= today && outstandingItems(b, today, leads).some((o) => o.due)

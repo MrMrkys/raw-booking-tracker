@@ -1,21 +1,22 @@
 'use client'
 import { BrandLogo } from '@/components/LegalPage'
-import { ArrowRightLeft, DatabaseBackup, Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
+import { ArrowRightLeft, CircleHelp, DatabaseBackup, Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, users: Users, reassign: ArrowRightLeft, routes: Map, settings: Settings, export: Download, backups: DatabaseBackup }
+const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, users: Users, reassign: ArrowRightLeft, routes: Map, settings: Settings, export: Download, backups: DatabaseBackup, help: CircleHelp }
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; download?: boolean; admin?: boolean }
 
 /**
  * App chrome: a collapsible sidebar and the page area. Expanded shows icon + title; collapsed (desktop) shows the icon only,
  * with the title in a tooltip on hover or keyboard focus. The choice is kept in a cookie so the server renders it without a flash.
- * On phones the sidebar stays a scrolling top bar.
+ * On phones the top bar shows the first three pages and a More menu for the rest, so no page is hidden off-screen.
  */
 export function AppFrame({ items, initialCollapsed, children }: { items: NavItem[]; initialCollapsed: boolean; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [hover, setHover] = useState(false)
+  const [more, setMore] = useState(false)
   const compact = collapsed && !hover
   const path = usePathname()
   const toggle = () => {
@@ -25,11 +26,17 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
   }
   const current = (href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'))
   const main = items.filter((i) => !i.admin), admin = items.filter((i) => i.admin)
+  const PHONE_BAR = 3
+  // Phones: the bar is four equal tabs (icon over a short label), so every item fits without sideways scrolling.
+  const PHONE_TAB = 'max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:px-1 max-md:py-1.5 max-md:text-xs max-md:rounded-[var(--radius-md)]'
+  const overflow = [...main.slice(PHONE_BAR), ...admin]
+  const inMore = overflow.find((i) => current(i.href))
+  useEffect(() => { setMore(false) }, [path])
 
   const lbl = `transition-opacity ${compact ? 'md:opacity-0' : ''}`
-  const link = (i: NavItem) => {
+  const link = (i: NavItem, n = 0) => {
     const Icon = ICONS[i.icon]
-    const cls = 'nav-link group relative'
+    const cls = `nav-link group relative ${i.admin || n >= PHONE_BAR ? 'max-md:hidden' : PHONE_TAB}`
     const body = <><Icon size={18} aria-hidden className="shrink-0" /><span className={lbl}>{i.label}</span></>
     return i.download
       ? <a key={i.href} href={i.href} className={cls}>{body}</a>
@@ -46,14 +53,20 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
           <span className={`${lbl} flex items-baseline gap-2`}><span className={compact ? 'md:hidden' : 'hidden md:inline-flex'}><BrandLogo className="!h-6" /></span><span className={compact ? '' : 'md:hidden'}>RAW Travel</span> <span className="text-muted font-normal">Bookings</span></span>
           
         </Link>
-        <nav aria-label="Main" className="mt-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible md:flex-1">
-          {main.map(link)}
+        <nav aria-label="Main" className="mt-2 flex md:flex-col gap-1 md:flex-1">
+          {main.map((i, n) => link(i, n))}
           {admin.length > 0 && (
             <>
               <div aria-hidden className="hidden md:block mt-3 mb-1 border-t border-line" />
               <p className={`hidden md:block px-3 pb-1 text-[11px] uppercase tracking-wide text-muted ${lbl}`}>Admin</p>
-              {admin.map(link)}
+              {admin.map((i) => link(i))}
             </>
+          )}
+          {overflow.length > 0 && (
+            <button type="button" onClick={() => setMore(!more)} aria-expanded={more} aria-controls="more-nav"
+              aria-current={inMore ? 'page' : undefined} className={`nav-link md:hidden cursor-pointer ${PHONE_TAB}`}>
+              <MoreHorizontal size={18} aria-hidden className="shrink-0" />{inMore ? inMore.label : 'More'}
+            </button>
           )}
           <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="nav-link group relative hidden md:flex mt-auto cursor-pointer">
@@ -62,6 +75,17 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
             
           </button>
         </nav>
+        {more && (
+          <nav id="more-nav" aria-label="More pages" className="md:hidden mt-2 grid grid-cols-2 gap-1 border-t border-line pt-2">
+            {overflow.map((i) => {
+              const Icon = ICONS[i.icon]
+              const body = <><Icon size={18} aria-hidden className="shrink-0" />{i.label}</>
+              return i.download
+                ? <a key={i.href} href={i.href} className="nav-link">{body}</a>
+                : <Link key={i.href} href={i.href} aria-current={current(i.href) ? 'page' : undefined} className="nav-link">{body}</Link>
+            })}
+          </nav>
+        )}
       </aside>
       </div>
       <main className="p-4 md:p-8 pb-24 md:pb-24 min-w-0">{children}</main>
