@@ -13,13 +13,13 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 
 | Area | Done | Partly | Pending |
 |---|---|---|---|
-| Functional requirements (FR) | 37 | 5 | 2 pending, 5 planned, 1 unconfirmed, 1 later phase, 10 removed (Import) |
+| Functional requirements (FR) | 43 | 4 | 2 pending, 1 planned, 1 later phase, 10 removed (Import) |
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
-- Merged 27 Nov revision (new statuses, Hotel and supplier states, Insightly updates, per-destination tables) is `[Planned]`, not built. Group trips are a later phase (FR-070, US8). Bulk reassign (FR-052, FR-006).
+- From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8). Bulk reassign (FR-052, FR-006).
 - Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
-- Initials mapping on import (FR-095, A9, deferred). Lead times are fixed in code (FR-024) and A2 and A6 are unconfirmed.
-- Five companion documents (NFR-001, NFR-002), real 2027 import and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
+- Initials mapping on import (FR-095, A9, deferred). Lead times are fixed in code (FR-024); admin-editable lead times and the admin add-on list (FR-064) are planned.
+- Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
 
 **Built beyond this spec** (see `specs/003-issues-board-tasks/spec.md`, `specs/002-insightly-intake/spec.md` and `specs/NOTES.md`): client issues, destination bulletin, tasks, dashboard, destination picker and switcher, collapsible sidebar, pop-up editing, auto-fading saved messages, icon actions, add, invite and delete users, Google sign-in button with one generic error, HTTPS and security headers, automatic sign-out, delete-booking confirmation, Insightly intake, favicon.
 
@@ -48,6 +48,17 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 - Q: Routes other than Camino? → A: Allowed later, each with its own tables. Camino tables stay as they are. Le Puy is part of Camino.
 - Q: "Manila"/"PI" naming? → A: Now "CS Team".
 - Q: Numbering of merged items? → A: Keep current numbering and fit new items in.
+
+### Session 2026-11-27 (owner answers to the open questions)
+- Q: How do the existing bookings map to the new statuses? → A: WON if the deposit is paid, otherwise Open; the old status stays as read-only legacy data (A11, A12). Cancelled bookings became LOST.
+- Q: Who wins when Insightly and staff edit the same field? → A: Insightly wins on the fields it owns; the app wins on checklist, notes, Ops and travellers; every overwrite shows in the change history. Which fields Insightly owns is still to be mapped (OQ1).
+- Q: Remove Import? → A: Yes, removed from the app.
+- Q: Old opportunities? → A: The app ignores opportunities created more than 30 days ago.
+- Q: Lead times? → A: 60, 90 and 45 days confirmed, editable by admins (A6, FR-024).
+- Q: Add-ons? → A: Admin-managed list (FR-064).
+- Q: Date Requested and SC-001? → A: Keep Date Requested; SC-001 reworded.
+- Q: Room-sharing pairs and route prefixes? → A: A pair is one booking (A2); ESN and ESP are right.
+- Q: Session maximum? → A: 8 hours (FR-004).
 
 ### Session 2026-11-22 (round 2)
 - Q: What does "PI" stand for? → A: It is the CS team's workstream; the spec keeps the label "PI".
@@ -307,7 +318,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-001** `[Done]`: System MUST require Google sign-in and grant access only to accounts in the `rawtravel.com` domain, enforced on the server side and not only on the sign-in screen.
 - **FR-002** `[Done]`: System MUST assign each user exactly one role and MUST show no booking data to a signed-in user without a role.
 - **FR-003** `[Done]`: Admins MUST be able to enable, disable and change the role of users.
-- **FR-004** `[Done]`: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 10 hours maximum, following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
+- **FR-004** `[Done]`: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 8 hours maximum (owner decision 27 Nov; was 10), following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
 - **FR-005** `[Done]`: Permissions MUST be configuration, not hard-coded, so field-level or role-level restrictions can be added later without redesign.
 - **FR-006** `[Partly]` _bulk reassign screen not built_: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
 
@@ -316,7 +327,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-011** `[Done]`: A VT reference, when set, MUST be unique. It MAY be empty or "pending" because it is created in Vuetrip after the booking exists.
 - **FR-012** `[Done]`: Required to create a booking: route, trip start date, sales agent, and at least one traveller (first name and surname). Everything else is optional.
 - **FR-013** `[Done]`: Route MUST come from an Admin-managed list. Import SHOULD suggest a route from the trip-code prefix.
-- **FR-014** `[Planned]` _app still uses Active, Completed, Cancelled until this is built_: System MUST use the Insightly Current State as the booking status: **Open, WON, LOST, Abandoned, Suspended**, pulled from Insightly (decision 27 Nov). WON is used only once the client has paid the deposit; until then the status is Open. Cancelling MUST NOT delete. A finished trip is shown by a date-based badge, not a stored status.
+- **FR-014** `[Done]` _existing bookings migrated 27 Nov (migration 0015); WON needs a deposit date, LOST/Abandoned/Suspended need a reason_: System MUST use the Insightly Current State as the booking status: **Open, WON, LOST, Abandoned, Suspended**, pulled from Insightly (decision 27 Nov). WON is used only once the client has paid the deposit; until then the status is Open. Cancelling MUST NOT delete. A finished trip is shown by a date-based badge, not a stored status.
 - **FR-015** `[Done]`: System MUST record who created and last changed a booking, and when.
 - **FR-016** `[Done]`: Each booking MUST support one or more travellers. The number of travellers is the count of its traveller records.
 - **FR-017** `[Done]`: Each traveller MUST hold first name, surname, an optional room type (Single, Double/Twin), dietary and medical details (one merged field), bike height (shown only for cycling trips), and an optional "travelling with" link to another traveller.
@@ -324,15 +335,15 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-019** `[Partly]` _warned on import only (import is removed); not yet on the booking form or Insightly intake_: System SHOULD warn when the date inside the trip code differs from the trip start date.
 
 **Checklist, dates and outstanding items**
-- **FR-020** `[Partly]` _Hotel item and supplier states planned (see FR-025 to FR-028)_: System MUST provide the checklist items Docs ready, App created, Transfers booked, Bags booked (and Hotel reservation, FR-025). Docs and App have the status Not done, Done or Not applicable; Transfers, Bags and Hotel use the supplier states in FR-026. Each has a free-text note, and who and when.
+- **FR-020** `[Done]`: System MUST provide the checklist items Docs ready, App created, Transfers booked, Bags booked (and Hotel reservation, FR-025). Docs and App have the status Not done, Done or Not applicable; Transfers, Bags and Hotel use the supplier states in FR-026. Each has a free-text note, and who and when.
 - **FR-021** `[Done]`: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
 - **FR-022** `[Done]`: System MUST reject impossible date combinations unless an Admin overrides with a reason.
 - **FR-023** `[Done]`: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
-- **FR-024** `[Partly]` _lead times are fixed in code, not configurable; A6 unconfirmed_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
-- **FR-025** `[Planned]`: The checklist MUST include a **Hotel reservation** item next to Transfers and Bags. Operations tracks supplier-side progress here; it is part of the checklist (decision 27 Nov), not a separate section.
-- **FR-026** `[Planned]`: Hotel, Transfers and Bags MUST use the states **Pending confirmation, Almost complete, Complete, Cancelled**. "Complete" means Ops has finished all requests for that service on that booking; it does not mean the other services or the booking are complete. Docs and App keep Not done / Done / Not applicable.
-- **FR-027** `[Planned]`: The system MUST record who changed a supplier status and when, including a move backward from Complete (for example to Cancelled), and the change MUST appear in the change history.
-- **FR-028** `[Planned]`: Supplier statuses other than Complete MUST count as outstanding items (FR-023).
+- **FR-024** `[Partly]` _lead times are fixed in code; A6 confirmed 27 Nov, admin setting planned_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
+- **FR-025** `[Done]`: The checklist MUST include a **Hotel reservation** item next to Transfers and Bags. Operations tracks supplier-side progress here; it is part of the checklist (decision 27 Nov), not a separate section.
+- **FR-026** `[Done]`: Hotel, Transfers and Bags MUST use the states **Pending confirmation, Almost complete, Complete, Cancelled**. "Complete" means Ops has finished all requests for that service on that booking; it does not mean the other services or the booking are complete. Docs and App keep Not done / Done / Not applicable.
+- **FR-027** `[Done]`: The system MUST record who changed a supplier status and when, including a move backward from Complete (for example to Cancelled), and the change MUST appear in the change history.
+- **FR-028** `[Done]`: Supplier statuses other than Complete MUST count as outstanding items (FR-023). Not applicable is also allowed on supplier items and does not count, so bookings without transfers or bags stay clear.
 
 **Pricing and margin**
 - **FR-030** `[Done]`: System MUST store, per booking, sale price per person, discount per person (AUD), margin at sell before discount, margin at sell after discount, and margin at confirmation. A "margin at booked" value is kept for group imports.
@@ -357,7 +368,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-061** `[Done]`: System MUST provide a dated CS contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
 - **FR-062** `[Done]`: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
 - **FR-063** `[Done]`: Open CS follow-ups MUST count as outstanding items.
-- **FR-064** `[Unconfirmed]`: Add-on names SHOULD come from an Admin-managed list that can be altered or added to (proposed in the new specs.md; today add-on names are free text). Not yet confirmed by the owner.
+- **FR-064** `[Planned]` _confirmed by the owner 27 Nov_: Add-on names SHOULD come from an Admin-managed list that can be altered or added to (proposed in the new specs.md; today add-on names are free text). Not yet confirmed by the owner.
 
 **Groups**
 - **FR-070** `[Later phase]` _tables exist, unused; group trips return in a later phase (27 Nov)_: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
@@ -474,7 +485,7 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 ## 8. Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
-- **SC-001** `[Pending]` _real 2027 import and reconciliation not done_: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained. `[Unconfirmed]` _Bookings now arrive from Insightly, so this needs rewording: reconcile Insightly against the 236 existing bookings._
+- **SC-001** `[Pending]` _real 2027 import and reconciliation not done_: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained. _Reworded 27 Nov: Insightly opportunities are reconciled against the 236 existing bookings before cut-over._
 - **SC-002** `[Partly]` _built; not timed_: An agent finds any booking by surname or VT reference in under 10 seconds.
 - **SC-003** `[Pending]` _pilot not started_: After a 2-week pilot, all Camino agents record new bookings only in the tool and the old tabs are set to read-only.
 - **SC-004** `[Done]`: For any booking, Ops or the CS Team can see what is outstanding without asking the sales agent.
@@ -486,16 +497,16 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 ## 9. Assumptions
 
 - A1. Pricing and discount apply per person to every traveller on the booking. Evidence: pairs in Groups carry the same price and discount on both rows.
-- A2. A group member pair sharing a room is one booking, and a single traveller is their own booking. Evidence: pairs share dates, singles have their own. Please confirm. `[Unconfirmed]`
+- A2. A group member pair sharing a room is one booking, and a single traveller is their own booking. Evidence: pairs share dates, singles have their own. Confirmed by the owner 27 Nov.
 - A3. All money is AUD. Dates are day-first (Australian) on import.
 - A4. Vuetrip remains the source for itineraries and documents. This tool neither reads nor writes VT in the MVP.
 - A5. Existing tabs can be exported to CSV or XLSX.
-- A6. "Needs attention" default lead times (to confirm): Docs ready 60 days, balance paid 90 days, transfers and bags 45 days before start. `[Unconfirmed]`
+- A6. "Needs attention" default lead times (to confirm): Docs ready 60 days, balance paid 90 days, transfers, bags and hotel reservation 45 days before start. Confirmed by the owner 27 Nov; admins will be able to change them.
 - A7. Margin visibility follows the owner decision (everyone who can see a booking). Because of this, the change history, Admin-only export and the threat map carry the protection. Revisit before launch. `[Revisit before launch]`
 - A8. Hotel-request tracking, blackout alerts and price-adjustment log are later phases.
 - A9. Mapping initials (MN, ED, JR, SV, AE and others) to named users on import is deferred. Imported log entries keep the original text and the person field stays empty until it is added. `[Deferred]`
-- A11 `[Unconfirmed]`. Existing 236 bookings map to the new statuses as: deposit paid then WON, otherwise Open; finished trips get the date-based badge.
-- A12 `[Unconfirmed]`. Legacy fields (for example Date Requested, Active/Completed/Cancelled) stay on existing bookings.
+- A11 (confirmed 27 Nov, migrated by 0015). Existing bookings map to the new statuses as: deposit paid then WON, otherwise Open; cancelled bookings become LOST; finished trips get the date-based Departed badge.
+- A12 (confirmed 27 Nov). Legacy fields (for example Date Requested, Active/Completed/Cancelled) stay on existing bookings.
 - A13. Each destination other than Camino gets its own tables later; the shared `bookings.destination` check is revisited then.
 - A10. Client data kept "until further notice" means no automatic deletion in the MVP; a retention period is set later in Data Rules.
 
@@ -503,14 +514,14 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 
 | # | Question | Assumed meanwhile |
 |---|---|---|
-| OQ1 | Which fields does an Insightly update overwrite? | Mapped later (owner) |
-| OQ2 | Conflict rule when staff edited a field the webhook now changes | Undecided; suggest Insightly wins for CRM fields, app wins for checklist, notes, ops |
-| OQ3 | Map the existing 236 bookings to the new statuses | Deposit paid then WON, else Open |
-| OQ4 | Admin-managed add-on list (FR-064) | Not built until confirmed |
-| OQ5 | Keep "Date Requested" | Kept |
-| OQ6 | Keep legacy data on existing bookings | Kept |
-| OQ7 | SC-001 wording | See SC-001 |
-| OQ8 | Remove Import code from the app (Admin > Import) | Not removed until confirmed |
+| OQ1 | Which fields does an Insightly update overwrite? | Open: the owner is mapping the Insightly fields first |
+| OQ2 | Conflict rule when staff edited a field the webhook now changes | Decided 27 Nov: Insightly wins on its fields, the app on checklist, notes, Ops, travellers; overwrites shown in history |
+| OQ3 | Map the existing 236 bookings to the new statuses | Decided and migrated: deposit paid then WON, else Open (cancelled became LOST) |
+| OQ4 | Admin-managed add-on list (FR-064) | Decided: admin-managed list, planned |
+| OQ5 | Keep "Date Requested" | Decided: kept |
+| OQ6 | Keep legacy data on existing bookings | Decided: kept, including the old status |
+| OQ7 | SC-001 wording | Decided: reworded |
+| OQ8 | Remove Import code from the app (Admin > Import) | Decided and done: removed |
 | OQ9 | Per-destination tables versus the shared `bookings.destination` | Leave as is |
 | OQ10 | List performance target (5,000 or 2,000) | Benchmark first |
 

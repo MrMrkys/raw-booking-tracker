@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
-import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
+import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
 import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { outstandingItems } from '@/lib/outstanding'
@@ -41,7 +41,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const logRows = (logs.data ?? []) as Log[]
   const opsLog = logRows.filter((l) => l.kind === 'ops')
   const csLog = logRows.filter((l) => l.kind === 'cs')
-  const checklistOpen = CHECKLIST.filter((c) => (b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done') === 'not_done').length
+  const checklistOpen = CHECKLIST.filter((c) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))).length
   const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
 
@@ -77,6 +77,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
           <span className="chip">{STATUS_LABEL[b.status]}</span>
+          {b.trip_start_date < today && <span className="chip">Departed</span>}
           {b.may_contact === 'no' && <span className="chip chip-bad">Do not contact</span>}
         </div>
         <p className="text-muted mt-1 break-words">
@@ -164,8 +165,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               return (
                 <form key={c.key} action={A.setChecklist.bind(null, id, c.key)} className="grid md:grid-cols-[160px_160px_1fr_auto] gap-2 items-center">
                   <span className="font-medium">{c.label}</span>
-                  <select name="status" defaultValue={row?.status ?? 'not_done'} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
-                    {Object.entries(CHECKLIST_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  <select name="status" defaultValue={row?.status ?? defaultStatus(c.kind)} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
+                    {Object.entries(statusesFor(c.kind)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                   <input name="note" defaultValue={row?.note ?? ''} aria-label={`${c.label} note`} placeholder="Note" className="input" disabled={!canWrite} />
                   {canWrite && <button className="btn">Save</button>}
@@ -266,15 +267,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <TabPanel id="history">
           {canWrite && (
             <div className="flex flex-wrap gap-4 items-end pb-4 mb-4 border-b border-line">
-              {b.status === 'cancelled' ? (
-                <form action={A.setStatus.bind(null, id, 'active')}><button className="btn">Restore booking</button></form>
-              ) : (
-                <form action={A.setStatus.bind(null, id, 'cancelled')} className="flex gap-2 items-end">
-                  <div><label className="label" htmlFor="reason">Reason for cancelling</label><input id="reason" name="reason" required className="input" /></div>
-                  <button className="btn btn-danger">Cancel booking</button>
-                </form>
-              )}
-              {b.status === 'active' && <form action={A.setStatus.bind(null, id, 'completed')}><button className="btn">Mark completed</button></form>}
+              <form action={A.setStatus.bind(null, id)} className="flex flex-wrap gap-2 items-end">
+                <div><label className="label" htmlFor="status">Status</label>
+                  <select id="status" name="status" defaultValue={b.status} className="input">
+                    {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select></div>
+                <div><label className="label" htmlFor="reason">Reason (needed for LOST, Abandoned, Suspended)</label><input id="reason" name="reason" className="input" /></div>
+                <button className="btn">Change status</button>
+              </form>
               {perms.has('admin.delete') && (
                 <a href={`/bookings/${id}?${new URLSearchParams({ ...(tab ? { tab } : {}), ...(ret ? { ret } : {}), delete: '1' })}`} className="btn btn-danger ml-auto">Delete permanently (admin)</a>
               )}

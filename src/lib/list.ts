@@ -1,5 +1,5 @@
 import { daysBetween } from './dates'
-import type { ViewKey } from './domain'
+import { isCurrent, type ViewKey } from './domain'
 import { needsAttention, outstandingItems, paymentState } from './outstanding'
 import type { Booking } from './types'
 
@@ -14,10 +14,10 @@ export type ListParams = {
  */
 export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string }): Booking[] {
   const terms = (p.q ?? '').toLowerCase().split(/\s+/).filter(Boolean)
-  const status = p.status || 'active' // a blank form value means the default, Active
+  const status = p.status || 'current' // a blank form value means the default: Open and WON
   return rows
     .filter((b) => {
-      if (status !== 'any' && b.status !== status) return false
+      if (status === 'current' ? !isCurrent(b.status) : status !== 'any' && b.status !== status) return false
       if (p.route && b.route_id !== p.route) return false
       if (p.sales && b.sales_agent_id !== p.sales) return false
       if (p.ops && b.ops_owner_id !== p.ops) return false

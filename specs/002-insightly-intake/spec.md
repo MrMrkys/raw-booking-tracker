@@ -25,10 +25,10 @@
 - FR-I9 `[Done]` The opportunity number is found in any payload shape Insightly sends (flat, nested, list, any key case).
 
 ## Merged decisions (27 Nov, revised specs.md)
-- FR-I10 `[Planned]` Insightly is the only way bookings arrive (no Import in the web app). Webhook keeps firing on edits and the app updates the existing booking.
-- FR-I11 `[Planned]` Booking status follows Insightly Current State: Open, WON, LOST, Abandoned, Suspended. WON is used only once the client paid the deposit, otherwise Open.
+- FR-I10 `[Planned]` Insightly is the only way bookings arrive (Import removed from the app 27 Nov). Webhook keeps firing on edits and the app updates the existing booking. Waits for the field mapping (FR-I13).
+- FR-I11 `[Done]` _new bookings take the opportunity state; a closed (LOST, Abandoned, Suspended) opportunity never creates a booking; updates to existing bookings come with FR-I10_ Booking status follows Insightly Current State: Open, WON, LOST, Abandoned, Suspended. WON is used only once the client paid the deposit, otherwise Open.
 - FR-I12 `[Planned]` The VT reference is not needed at creation; it is filled once the opportunity becomes WON.
-- FR-I13 `[Unconfirmed]` Which fields an update overwrites, and who wins when staff also edited the app ("mapped later").
+- FR-I13 `[Partly]` Conflict rule decided 27 Nov: Insightly wins on the fields it owns, the app wins on checklist, notes, Ops and travellers, and every overwrite shows in the change history. Which fields Insightly owns is still open: the owner is mapping the Insightly fields first.
 - FR-I14 `[Planned]` Workflow criteria must also include LOST, Abandoned and Suspended, otherwise those states never reach the app.
 - FR-I15 `[Planned]` Warn when PAX count and traveller list differ.
 - Each non-Camino route later gets its own tables; Camino tables stay as they are.
@@ -45,7 +45,7 @@ Insightly: Workflow "Booking Tracker", criteria "Current State equal to WON or O
 
 ## Open items
 - `[Pending]` First successful live booking from the webhook, then check the intake log.
-- `[Pending]` Decide how to stop old opportunities being imported on edit: change the workflow to fire on creation only, or add an "ignore opportunities older than N days" rule in the app (owner to choose N).
+- `[Done]` Old opportunities: the app skips (and audits) any opportunity created more than 30 days ago, so the workflow can keep firing on edits (owner decision 27 Nov).
 - `[Pending]` Real sales agents: Insightly owners must exist as app users, or the booking goes to a fallback admin.
 - `[Pending]` Replace the webhook secret with one only the owner has seen (earlier values were shown in chat).
 - Rotating the secret later means changing both Vercel and the Insightly webhook address.

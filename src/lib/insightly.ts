@@ -54,18 +54,30 @@ export type Mapped =
   | { skip: string }
   | { booking: Record<string, unknown>; traveller: Record<string, unknown>; note: string }
 
+/** Opportunities created longer ago than this are never turned into bookings (owner decision 27 Nov 2026). */
+export const MAX_OPPORTUNITY_AGE_DAYS = 30
+
 /** Pure mapping from an Insightly Opportunity to our booking. Anything uncertain goes into `checks`, shown in the note. */
-export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[]): Mapped {
+export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[], now = new Date()): Mapped {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)
   if (!id) return { skip: 'No opportunity number' }
+  // The workflow fires on every edit, so an edit to an old opportunity would otherwise create a booking for it.
+  const created = Date.parse(String(f.DATE_CREATED_UTC ?? ''))
+  if (Number.isFinite(created) && now.getTime() - created > MAX_OPPORTUNITY_AGE_DAYS * 86_400_000) {
+    return { skip: `Opportunity was created more than ${MAX_OPPORTUNITY_AGE_DAYS} days ago` }
+  }
   // The trip-code field is filled by the website; hand-made opportunities only carry it as the first part of the name ("ESC1FL / 2027.03.30 / ...").
   const prefix = text(f.OPPORTUNITY_FIELD_23) ?? text(String(f.OPPORTUNITY_NAME ?? '').split(' / ')[0])
   const route = matchRoute(prefix, routes.filter((r) => r.active !== false))
   if (!route) return { skip: `No route is set up for trip code "${prefix ?? 'blank'}"` }
   const start = day(f.OPPORTUNITY_FIELD_3)
   if (!start) return { skip: 'No trip start date on the opportunity' }
+  // FR-I11: the booking status is the Insightly Current State. A new booking is never made for a closed opportunity.
+  const state = String(f.OPPORTUNITY_STATE ?? 'OPEN').trim().toLowerCase()
+  if (state !== 'open' && state !== 'won') return { skip: `Opportunity is ${state.toUpperCase()}` }
 
   const checks: string[] = []
+  if (state === 'won') checks.push('Insightly says WON; enter the deposit date')
   const parts = String(f.OPPORTUNITY_NAME ?? '').split(' / ').map((s) => s.trim())
   const description = parts.length >= 5 ? parts[3] : text(f.OPPORTUNITY_NAME)
 
@@ -98,7 +110,7 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
 
   const booking = {
     vt_ref: vt, route_id: route.id,
-    trip_code: `${prefix}_${start.replace(/-/g, '.')}`, trip_description: description, trip_start_date: start,
+    status: state, trip_code: `${prefix}_${start.replace(/-/g, '.')}`, trip_description: description, trip_start_date: start,
     sales_agent_id: agent.id, travel_agent_name: text(f.OPPORTUNITY_FIELD_15),
     special_requests: text(f.Special_Requests__c), client_expectations: text(f.Customer_Expectations__c),
     date_booked: day(f.OPPORTUNITY_FIELD_25) ?? day(f.DATE_CREATED_UTC),

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
-import { CHECKLIST, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
+import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchRefs } from '@/lib/data'
 import { fmtDate, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
@@ -56,11 +56,11 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const viewHref = (k: string) => `/bookings?view=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`
   const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to'].filter((k) => sp[k]).length
 
-  const upcoming = all.filter((b) => b.status === 'active' && b.trip_start_date >= today).map((b) => b.trip_start_date).sort()[0]
+  const upcoming = all.filter((b) => isCurrent(b.status) && b.trip_start_date >= today).map((b) => b.trip_start_date).sort()[0]
   const year = Number(/^\d{4}$/.test(sp.year ?? '') ? sp.year : month ? month.slice(0, 4) : (upcoming ?? today).slice(0, 4))
   const perMonth = Array.from({ length: 12 }, (_, i) => {
     const key = `${year}-${String(i + 1).padStart(2, '0')}`
-    return { key, label: MONTHS[i], n: all.filter((b) => b.status === 'active' && b.trip_start_date.startsWith(key)).length }
+    return { key, label: MONTHS[i], n: all.filter((b) => isCurrent(b.status) && b.trip_start_date.startsWith(key)).length }
   })
   const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
   const count = (on: boolean) => `rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`
@@ -73,7 +73,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <FilterGrid>
             <FilterSelect name="route" label="Route" value={sp.route} options={routes.map((r) => [r.id, r.name] as const)} />
-            <FilterSelect name="status" label="Status" value={sp.status} blank="Active" options={[...Object.entries(STATUS_LABEL).filter(([k]) => k !== 'active'), ['any', 'Any']] as [string, string][]} />
+            <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
             <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} />
             <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} />
             <FilterSelect name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} />
@@ -133,7 +133,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
                     {b.may_contact === 'no' && <span className="chip chip-bad ml-2">Do not contact</span>}
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
-                    {b.status !== 'active' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
+                    {b.status !== 'won' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
+                    {b.trip_start_date < today && <span className="chip ml-2">Departed</span>}
                   </td>
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className="chip chip-warn">Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
 import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
@@ -69,7 +70,7 @@ describe('numbers', () => {
 
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
-  trip_start_date: '2027-04-17', status: 'active', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
+  trip_start_date: '2027-04-17', status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', destination: 'camino', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
@@ -77,7 +78,7 @@ const base = (o: Partial<Booking> = {}): Booking => ({
   margin_at_confirmation: null, margin_at_booked: null, group_trip_id: null, date_entered_in_group: null,
   same_hotels_as: null, legacy: {}, updated_at: 'x',
   travellers: [{ id: 't1', booking_id: 'b1', first_name: 'Jane', surname: 'Smith', is_lead: true, room_type: null, dietary_medical: null, bike_height: null, position: 0 }],
-  checklist_items: ['docs_ready', 'app_created', 'transfers_booked', 'bags_booked'].map((item) => ({ item, status: 'not_done' as const, note: null, updated_at: 'x', updated_by: null })),
+  checklist_items: CHECKLIST.map((c) => ({ item: c.key, status: defaultStatus(c.kind), note: null, updated_at: 'x', updated_by: null })),
   addons: [], ...o,
 })
 
@@ -102,9 +103,20 @@ describe('outstanding items (FR-023, FR-024)', () => {
     expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('docs_ready')
     expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('bags_booked')
   })
-  it('needs attention only for active, future trips', () => {
+  it('counts supplier items as outstanding until Complete or Not applicable (FR-028)', () => {
+    const at = (status: ChecklistStatus) => outstandingItems(base({ checklist_items: base().checklist_items.map((c) => c.item === 'hotel_reservation' ? { ...c, status } : c) }), '2027-03-30')
+      .find((o) => o.key === 'hotel_reservation')
+    expect(at('pending_confirmation')?.label).toBe('Hotel reservation')
+    expect(at('almost_complete')?.label).toBe('Hotel reservation: almost complete')
+    expect(at('cancelled')?.label).toBe('Hotel reservation: cancelled')
+    expect(at('complete')).toBeUndefined()
+    expect(at('not_applicable')).toBeUndefined()
+  })
+  it('needs attention only for Open or WON, future trips', () => {
     expect(needsAttention(base(), '2027-03-30')).toBe(true)
-    expect(needsAttention(base({ status: 'cancelled' }), '2027-03-30')).toBe(false)
+    expect(needsAttention(base({ status: 'open' }), '2027-03-30')).toBe(true)
+    expect(needsAttention(base({ status: 'suspended' }), '2027-03-30')).toBe(false)
+    expect(needsAttention(base({ status: 'lost' }), '2027-03-30')).toBe(false)
     expect(needsAttention(base(), '2027-05-01')).toBe(false)
   })
   it('payment state', () => {
@@ -130,20 +142,22 @@ describe('list filters (FR-070..FR-072)', () => {
     expect(filterBookings([a, b], { view: 'next30' }, ctx).map((x) => x.id)).toEqual(['b'])
     expect(filterBookings([a, b], { view: 'awaiting' }, ctx).map((x) => x.id)).toEqual(['a'])
   })
-  it('hides cancelled by default and sorts by trip start', () => {
-    const c = base({ id: 'c', status: 'cancelled' })
-    expect(filterBookings([a, b, c], {}, ctx).map((x) => x.id)).toEqual(['b', 'a'])
+  it('shows Open and WON by default, hides LOST, Abandoned and Suspended, and sorts by trip start', () => {
+    const c = base({ id: 'c', status: 'lost' })
+    const o = base({ id: 'o', status: 'open', trip_start_date: '2028-01-01' })
+    expect(filterBookings([a, b, c, o], {}, ctx).map((x) => x.id)).toEqual(['b', 'a', 'o'])
+    expect(filterBookings([a, b, c, o], { status: 'lost' }, ctx).map((x) => x.id)).toEqual(['c'])
     expect(filterBookings([a, b, c], { status: 'any' }, ctx)).toHaveLength(3)
   })
   it('filters by outstanding checklist item', () => {
-    const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: 'done' as const })) })
+    const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: c.status === 'not_done' ? ('done' as const) : ('complete' as const) })) })
     expect(filterBookings([a, done], { checklist: 'transfers_booked' }, ctx).map((x) => x.id)).toEqual(['a'])
   })
 })
 
 describe('filter form with blank fields', () => {
-  it('treats the blank Status option as Active and ignores other blank fields', () => {
-    const rows = [base({ id: 'x' }), base({ id: 'y', status: 'cancelled' })]
+  it('treats the blank Status option as Open and WON and ignores other blank fields', () => {
+    const rows = [base({ id: 'x' }), base({ id: 'y', status: 'lost' })]
     const blanks = { q: '', route: '', status: '', sales: '', ops: '', payment: '', checklist: '', from: '', to: '' }
     expect(filterBookings(rows, blanks, { today: '2026-11-23', userId: 'u' }).map((b) => b.id)).toEqual(['x'])
     expect(filterBookings(rows, { ...blanks, status: 'any' }, { today: '2026-11-23', userId: 'u' })).toHaveLength(2)
@@ -174,16 +188,17 @@ describe('Insightly intake mapping', () => {
     OPPORTUNITY_FIELD_23: 'ESC1SL', OPPORTUNITY_FIELD_3: '2027-09-02T00:00:00Z', BID_AMOUNT: 2400, PAX_Count__c: 2,
     DATE_CREATED_UTC: '2026-11-23T04:53:47.06Z', Room_Type__c: 'Double;Twin', OPPORTUNITY_DETAILS: 'Lee Family',
   }
+  const NOW = new Date('2026-11-27T00:00:00Z')
   it('maps a Camino opportunity to a booking with one lead traveller', () => {
-    const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users)
+    const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking).toMatchObject({ route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
+    expect(m.booking).toMatchObject({ status: 'open', route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
     expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
     expect(m.note).toMatch(/confirm it/)
   })
   it('falls back to the first admin and to the title for the lead name, and says so', () => {
-    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users)
+    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
     expect(m.booking.sales_agent_id).toBe('u-admin')
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee' })
@@ -191,8 +206,21 @@ describe('Insightly intake mapping', () => {
     expect(m.note).toMatch(/opportunity title/)
   })
   it('skips trips outside the configured routes and opportunities with no start date', () => {
-    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users)).toBe(true)
-    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users)).toBe(true)
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
+    expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
+  })
+  it('skips opportunities created more than 30 days ago, and accepts those with no created date', () => {
+    const m = mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
+    expect(m).toEqual({ skip: 'Opportunity was created more than 30 days ago' })
+    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
+    expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
+  })
+  it('takes the status from the Insightly state and skips closed opportunities', () => {
+    const won = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON' }, null, null, routes, users, NOW)
+    if ('skip' in won) throw new Error(won.skip)
+    expect(won.booking.status).toBe('won')
+    expect(won.note).toMatch(/deposit date/)
+    for (const s of ['LOST', 'ABANDONED', 'SUSPENDED']) expect(mapOpportunity({ ...opp, OPPORTUNITY_STATE: s }, null, null, routes, users, NOW)).toEqual({ skip: `Opportunity is ${s}` })
   })
   it('reads custom fields from the REST list shape', () => {
     expect(flattenOpportunity({ OPPORTUNITY_ID: 5, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: 'POC1' }] }).OPPORTUNITY_FIELD_23).toBe('POC1')

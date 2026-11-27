@@ -1,3 +1,5 @@
+import type { ChecklistStatus } from './domain'
+
 export type Traveller = {
   id: string
   booking_id: string
@@ -12,7 +14,7 @@ export type Traveller = {
 
 export type ChecklistRow = {
   item: string
-  status: 'not_done' | 'done' | 'not_applicable'
+  status: ChecklistStatus
   note: string | null
   updated_at: string
   updated_by: string | null
@@ -40,7 +42,7 @@ export type Booking = {
   needs_review: boolean
   trip_description: string | null
   trip_start_date: string
-  status: 'active' | 'completed' | 'cancelled'
+  status: 'open' | 'won' | 'lost' | 'abandoned' | 'suspended'
   sales_agent_id: string
   ops_owner_id: string | null
   travel_agent_name: string | null
