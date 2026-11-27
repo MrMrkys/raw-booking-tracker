@@ -17,7 +17,6 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
 - From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8).
-- Backups and a tested restore (FR-102).
 - Initials mapping on import (FR-095, A9, deferred). Lead times are editable in Admin > Settings (FR-024) and add-ons come from an admin list (FR-064).
 - Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
 
@@ -394,7 +393,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 **Audit**
 - **FR-100** `[Done]`: System MUST keep an immutable change history for every field (who, when, old, new).
 - **FR-101** `[Done]` _refused sign-ins are logged as `sign_in_refused` with the reason, the email when known and the IP; the login page still shows one generic message_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
-- **FR-102** `[Pending]` _no backup or restore plan confirmed or tested_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
+- **FR-102** `[Done]` _nightly copy of every app table to a private Supabase Storage bucket (Vercel Cron, needs `CRON_SECRET`), kept 30 days; Admin > Backups downloads a day's data or its restore SQL; the restore round trip is tested on every test run. The copy lives in the same Supabase project, so it covers lost or damaged data, not loss of the whole project_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
 
 **Retention**
 - **FR-103** `[Done]`: System MUST NOT delete client data automatically in the MVP. Data is kept until further notice, and a retention period will be set later in the Data Rules document. Permanent deletion stays Admin-only and logged (FR-006, FR-101).

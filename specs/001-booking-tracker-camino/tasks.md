@@ -24,7 +24,7 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 - [x] Bulk reassign screen (FR-052)
 - [ ] Browser E2E tests against a live Supabase
 - [x] Log refused sign-ins (FR-101)
-- [ ] Backups and a tested restore (FR-102)
+- [x] Backups and a tested restore (FR-102)
 - [ ] Initials mapping (A9, deferred)
 - [ ] Five companion documents: security rules, login rules, data rules, threat map, launch checklist
 - [ ] Confirm assumptions A2 and A6 with the team leader

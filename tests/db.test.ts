@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { BACKUP_ORDER, BACKUP_TABLES, backupName, expiredBackups, restoreSql, takeBackup } from '@/lib/backup'
 
 // Supabase provides auth.users, auth.uid() and the roles; this stub stands in for them.
 const STUB = `
@@ -274,5 +275,51 @@ describe('status, supplier-state and settings migrations (0015 to 0017)', () => 
     // 0017: the add-on list starts from the names already in use, once each.
     expect((await old.query<{ name: string }>(`select name from addon_options order by name`)).rows.map((x) => x.name)).toEqual(['Bike hire', 'Extra night'])
     await old.close()
+  })
+})
+
+describe('backups and restore (FR-102)', () => {
+  const snapshot = async () => {
+    const out: Record<string, string> = {}
+    for (const t of BACKUP_TABLES) {
+      out[t] = (await db.query<{ h: string | null }>(`select md5(string_agg(x::text, '|' order by x::text)) as h from public.${t} x`)).rows[0].h ?? 'empty'
+    }
+    return out
+  }
+  // Reads pages the way PostgREST returns them: one JSON value per row.
+  const read = async (t: string, from: number, to: number) => {
+    const order = (BACKUP_ORDER[t as keyof typeof BACKUP_ORDER] ?? ['id']).join(', ')
+    const r = await db.query<{ j: Record<string, unknown>[] }>(`select coalesce(json_agg(x), '[]') as j from (select * from public.${t} order by ${order} offset ${from} limit ${to - from + 1}) x`)
+    return r.rows[0].j
+  }
+
+  it('backs up every table in the database', async () => {
+    const r = await db.query<{ table_name: string }>(`select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'`)
+    expect(r.rows.map((x) => x.table_name).sort()).toEqual([...BACKUP_TABLES].sort())
+  })
+
+  it('restores the exact data after bookings are deleted and edited, and new ids still work', async () => {
+    const { id } = (await newBooking('A900')).rows[0]
+    await db.query(`insert into travellers (booking_id, first_name, surname, is_lead) values ($1, 'Ana', 'O''Brien $bk$', true)`, [id])
+    await db.query(`update bookings set extra_vt_refs = '{A901,A902}', legacy = '{"note": "kept"}' where id = $1`, [id])
+    const before = await snapshot()
+    const backup = await takeBackup(read)
+    expect(backup.tables.bookings.length).toBeGreaterThan(1)
+
+    await db.query(`delete from bookings`)
+    await db.query(`update app_users set display_name = 'changed'`)
+    expect((await snapshot()).bookings).toBe('empty')
+
+    await db.exec(restoreSql(JSON.parse(JSON.stringify(backup))))
+    expect(await snapshot()).toEqual(before)
+    // Sequences moved past the restored rows, and triggers are back on.
+    await as('sales', () => db.query(`update bookings set discount_pp = 1 where id = $1`, [id]))
+    expect((await db.query(`select 1 from change_history where booking_id = $1 and field = 'discount_pp' and new_value = '1.00'`, [id])).rows).toHaveLength(1)
+  })
+
+  it('keeps 30 days of daily files', () => {
+    const now = new Date('2026-12-31T16:00:00Z')
+    expect(backupName(now)).toBe('2026-12-31.json.gz')
+    expect(expiredBackups(['2026-11-30.json.gz', '2026-12-01.json.gz', '2026-12-31.json.gz', 'notes.txt'], now)).toEqual(['2026-11-30.json.gz'])
   })
 })
