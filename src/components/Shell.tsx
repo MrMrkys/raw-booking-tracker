@@ -12,8 +12,10 @@ export function Shell({ name, perms, collapsed, signedAt, children }: { name: st
     { href: '/bulletin', label: 'Bulletin', icon: 'bulletin' },
     { href: '/tasks', label: 'Tasks', icon: 'tasks' },
     ...(perms.has('admin.users') ? [{ href: '/admin/users', label: 'Users', icon: 'users', admin: true } as NavItem] : []),
+    ...(perms.has('admin.reassign') ? [{ href: '/admin/reassign', label: 'Reassign', icon: 'reassign', admin: true } as NavItem] : []),
     ...(perms.has('admin.routes') ? [{ href: '/admin/routes', label: 'Routes', icon: 'routes', admin: true } as NavItem] : []),
     ...(perms.has('admin.settings') ? [{ href: '/admin/settings', label: 'Settings', icon: 'settings', admin: true } as NavItem] : []),
+    ...(perms.has('admin.export') ? [{ href: '/admin/backups', label: 'Backups', icon: 'backups', admin: true } as NavItem] : []),
     ...(perms.has('admin.export') ? [{ href: '/admin/export', label: 'Export CSV', icon: 'export', admin: true, download: true } as NavItem] : []),
   ]
   return (

@@ -13,7 +13,7 @@ Inputs: `spec.md`, `plan-inputs.md`, `.specify/memory/constitution.md`.
 
 ## Deviations from plan-inputs.md
 - No shadcn/ui, TanStack Table or Playwright: plain Tailwind components and in-memory filtering keep it small. Revisit past ~5,000 bookings.
-- Tests: Vitest with PGlite (database rules) and unit tests; no browser E2E yet.
+- Tests: Vitest with PGlite (database rules) and unit tests. Playwright browser tests in `e2e/`: the public pages and locked doors run against a local build with no database; the booking flow (create, checklist, note, find, delete) runs only against a test database with `E2E_BASE_URL`, `E2E_EMAIL` and `E2E_PASSWORD`, and never against production.
 
 ## Risks
 - ~~Untested against live Supabase/Google~~ Now live and used for testing; browser end-to-end tests are still missing.

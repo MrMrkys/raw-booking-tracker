@@ -45,14 +45,15 @@ Statuses follow Insightly (Open, WON only after deposit, LOST, Abandoned, Suspen
 All answered except which Insightly fields an update overwrites (OQ1, the owner is mapping them). See the "Session 2026-11-27 (owner answers)" block in the main spec. Built: statuses (0015), supplier states (0016), Import removed (0014), 8-hour session, 30-day rule for old opportunities.
 
 ## Next work, in suggested order
-1. Apply migrations 0014 to 0016, then deploy. Admin-editable lead times, admin add-on list, VT reference hint, PAX warning.
-2. Insightly updates to existing bookings once the field mapping arrives; add LOST/Abandoned/Suspended to the Insightly workflow criteria.
-3. Live Insightly test: re-trigger opportunity 45753872 (trip-code fallback deployed, not yet confirmed). A Camino opportunity is needed for a real booking.
-4. Benchmark the list at 5,000 synthetic bookings locally (never against live data).
-5. Bulk reassign, refused sign-in logging, backups with a tested restore, browser tests.
+Done 27 Nov: migrations 0014 to 0017 live, admin lead times and add-on list, PAX and trip-code warnings, Insightly intake proven (45753872, 45634287), walks in 2027 or later always come in. Bulk reassign (Admin > Reassign), refused sign-in logging, nightly backups with a tested restore (Admin > Backups), Playwright browser tests (`npm run e2e`).
+1. Set `CRON_SECRET` in Vercel so the nightly backup runs (Back up now works without it).
+2. Create a test Supabase project so `e2e/booking-flow.spec.ts` can run (it refuses production).
+3. Insightly updates to existing bookings once the field mapping arrives; add LOST/Abandoned/Suspended to the Insightly workflow criteria.
+4. Google sign-in test, then remove the `PASSWORD_LOGIN` demo users.
+5. Benchmark the list at 5,000 synthetic bookings locally (never against live data). VT reference hint.
 
 ## Other backlog
-Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed). Google consent-screen app name still shows the Supabase domain (custom domain or brand verification undecided). Google sign-in test then remove `PASSWORD_LOGIN` demo users. Supabase "Leaked password protection". Bulk reassign. Refused sign-in logging. Backups and tested restore. Browser E2E tests. Companion documents. Privacy/terms pages (recoverable at commit 87628d1).
+Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed). Google consent-screen app name still shows the Supabase domain (custom domain or brand verification undecided). Google sign-in test then remove `PASSWORD_LOGIN` demo users. Supabase "Leaked password protection". Off-site copy of backups (they live in the same Supabase project). Companion documents. Privacy/terms pages (recoverable at commit 87628d1).
 
 ## Gotchas
 - Insightly's webhook form sends no custom headers or body, so the secret travels in the URL. Keep it out of chat and files.

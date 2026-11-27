@@ -16,10 +16,9 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 | Functional requirements (FR) | 46 | 2 | 2 pending, 1 later phase, 10 removed (Import) |
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
-- From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8). Bulk reassign (FR-052, FR-006).
-- Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
+- From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8).
 - Initials mapping on import (FR-095, A9, deferred). Lead times are editable in Admin > Settings (FR-024) and add-ons come from an admin list (FR-064).
-- Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
+- Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008). The browser booking-flow test needs a test database to run against.
 
 **Built beyond this spec** (see `specs/003-issues-board-tasks/spec.md`, `specs/002-insightly-intake/spec.md` and `specs/NOTES.md`): client issues, destination bulletin, tasks, dashboard, destination picker and switcher, collapsible sidebar, pop-up editing, auto-fading saved messages, icon actions, add, invite and delete users, Google sign-in button with one generic error, HTTPS and security headers, automatic sign-out, delete-booking confirmation, Insightly intake, favicon.
 
@@ -320,7 +319,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 - **FR-003** `[Done]`: Admins MUST be able to enable, disable and change the role of users.
 - **FR-004** `[Done]`: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 8 hours maximum (owner decision 27 Nov; was 10), following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
 - **FR-005** `[Done]`: Permissions MUST be configuration, not hard-coded, so field-level or role-level restrictions can be added later without redesign.
-- **FR-006** `[Partly]` _bulk reassign screen not built_: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
+- **FR-006** `[Done]`: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
 
 **Booking record**
 - **FR-010** `[Done]`: System MUST store one booking per party travelling together, with its own internal ID, an optional primary VT reference, and optional additional VT references.
@@ -361,7 +360,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 **Ops**
 - **FR-050** `[Done]`: System MUST record one Ops owner per booking, chosen from users with the Operations role.
 - **FR-051** `[Done]`: System MUST provide a dated Ops log per booking with date, person and text.
-- **FR-052** `[Pending]` _no bulk reassign screen yet_: Admins MUST be able to bulk-reassign Ops owner and sales agent, and the previous value MUST be kept in history.
+- **FR-052** `[Done]` _Admin > Reassign; the Users page links a switched-off person's open bookings to it_: Admins MUST be able to bulk-reassign Ops owner and sales agent, and the previous value MUST be kept in history.
 
 **CS Team workflow ("PI" in the legacy sheets)**
 - **FR-060** `[Done]`: System MUST record whether the client may be contacted (Yes, No, Not recorded) and MUST show a prominent "Do not contact" marker when No.
@@ -393,8 +392,8 @@ An Admin exports the filtered list to CSV for reconciliation.
 
 **Audit**
 - **FR-100** `[Done]`: System MUST keep an immutable change history for every field (who, when, old, new).
-- **FR-101** `[Partly]` _sign-ins, role changes, exports, imports, deletions logged; refused sign-ins not logged yet_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
-- **FR-102** `[Pending]` _no backup or restore plan confirmed or tested_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
+- **FR-101** `[Done]` _refused sign-ins are logged as `sign_in_refused` with the reason, the email when known and the IP; the login page still shows one generic message_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
+- **FR-102** `[Done]` _nightly copy of every app table to a private Supabase Storage bucket (Vercel Cron, needs `CRON_SECRET`), kept 30 days; Admin > Backups downloads a day's data or its restore SQL; the restore round trip is tested on every test run. The copy lives in the same Supabase project, so it covers lost or damaged data, not loss of the whole project_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
 
 **Retention**
 - **FR-103** `[Done]`: System MUST NOT delete client data automatically in the MVP. Data is kept until further notice, and a retention period will be set later in the Data Rules document. Permanent deletion stays Admin-only and logged (FR-006, FR-101).

@@ -1,10 +1,10 @@
 'use client'
-import { Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
+import { ArrowRightLeft, DatabaseBackup, Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 
-const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, users: Users, routes: Map, settings: Settings, export: Download }
+const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, users: Users, reassign: ArrowRightLeft, routes: Map, settings: Settings, export: Download, backups: DatabaseBackup }
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; download?: boolean; admin?: boolean }
 
 /**

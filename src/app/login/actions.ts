@@ -1,7 +1,8 @@
 'use server'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ALLOWED_DOMAIN } from '@/lib/domain'
+import { logRefusedSignIn, refusalDetail } from '@/lib/security-log'
 import { supabaseServer } from '@/lib/supabase/server'
 
 export async function signInWithGoogle(fd?: FormData) {
@@ -28,7 +29,10 @@ export async function signInWithPassword(fd: FormData) {
   const password = String(fd.get('password') ?? '')
   const sb = await supabaseServer()
   const { error } = await sb.auth.signInWithPassword({ email, password })
-  if (error) redirect('/login?error=signin')
+  if (error) {
+    await logRefusedSignIn(refusalDetail('wrong_password', { method: 'password', email, message: error.message, ip: (await headers()).get('x-forwarded-for') }))
+    redirect('/login?error=signin')
+  }
   await sb.rpc('log_event', { p_type: 'sign_in', p_detail: { method: 'password' } })
   redirect('/dashboard')
 }
