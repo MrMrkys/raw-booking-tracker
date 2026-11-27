@@ -2,10 +2,26 @@
 
 **Feature Branch**: `001-booking-tracker-camino`
 **Created**: 2026-11-22
-**Status**: Draft (clarification rounds 1 and 2 applied; no open markers; assumptions A2 and A6 await confirmation)
+**Status**: MVP built and live at https://raw-booking-tracker.vercel.app (in testing). Status of every item below was reviewed on 27 Nov 2026. A2 and A6 still await confirmation.
 **Input**: User description: "Streamline the internal tracking of bookings for Camino routes. Today bookings live in several Google Spreadsheets with a different format per sales agent, and notes about a booking are scattered across files. Build one web tool, sign-in with company Google accounts (@rawtravel.com), Camino routes first, other routes after the MVP."
 
 > This file says WHAT and WHY only. Technology choices are in `plan-inputs.md` and will be decided in `plan.md`. Evidence for decisions comes from the sample workbook `2027 Camino bookings` (5 agent tabs, Groups, Madeira, hidden Ops tabs).
+
+## Status at 27 Nov 2026
+
+Tags used below: `[Done]` built and live, `[Partly]` some of it built, `[Pending]` not built, `[Deferred]` postponed on purpose, `[Unconfirmed]` needs an owner decision.
+
+| Area | Done | Partly | Pending |
+|---|---|---|---|
+| Functional requirements (FR) | 48 | 6 | 2 |
+
+**Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
+- Group trips screen and group import (FR-070, US8). Bulk reassign (FR-052, FR-006).
+- Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
+- Initials mapping on import (FR-095, A9, deferred). Lead times are fixed in code (FR-024) and A2 and A6 are unconfirmed.
+- Five companion documents (NFR-001, NFR-002), real 2027 import and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
+
+**Built beyond this spec** (see `specs/003-issues-board-tasks/spec.md`, `specs/002-insightly-intake/spec.md` and `specs/NOTES.md`): client issues, destination bulletin, tasks, dashboard, destination picker and switcher, collapsible sidebar, pop-up editing, auto-fading saved messages, icon actions, add, invite and delete users, Google sign-in button with one generic error, HTTPS and security headers, automatic sign-out, delete-booking confirmation, Insightly intake, favicon.
 
 ## Clarifications
 
@@ -75,7 +91,7 @@ All roles can view and edit all bookings and all fields (owner decision). Roles 
 
 ## 4. User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Sign in with company Google account (Priority: P1)
+### User Story 1 - Sign in with company Google account (Priority: P1) — `[Done]`
 
 Staff sign in with their `@rawtravel.com` Google account. No separate password.
 
@@ -92,7 +108,7 @@ Staff sign in with their `@rawtravel.com` Google account. No separate password.
 
 ---
 
-### User Story 2 - Create and view a booking (Priority: P1)
+### User Story 2 - Create and view a booking (Priority: P1) — `[Done]`
 
 A Sales Agent creates a booking with trip details, pricing, and one or more travellers. Anyone can open it and see everything in one place.
 
@@ -110,7 +126,7 @@ A Sales Agent creates a booking with trip details, pricing, and one or more trav
 
 ---
 
-### User Story 3 - Checklist and milestone dates (Priority: P1)
+### User Story 3 - Checklist and milestone dates (Priority: P1) — `[Done]`
 
 Sales and Ops set the status of Docs ready, App created, Transfers booked and Bags booked, add a note to each, and record milestone dates, so everyone can see what remains.
 
@@ -127,7 +143,7 @@ Sales and Ops set the status of Docs ready, App created, Transfers booked and Ba
 
 ---
 
-### User Story 4 - Find and filter bookings (Priority: P1)
+### User Story 4 - Find and filter bookings (Priority: P1) — `[Done]`
 
 Users search and filter the list, and use saved views.
 
@@ -143,7 +159,7 @@ Users search and filter the list, and use saved views.
 
 ---
 
-### User Story 5 - Notes timeline and special sections (Priority: P1)
+### User Story 5 - Notes timeline and special sections (Priority: P1) — `[Done]`
 
 Users add dated notes to a booking. Special requests, client expectations, on-trail issues and dietary/medical details have their own labelled places.
 
@@ -158,7 +174,7 @@ Users add dated notes to a booking. Special requests, client expectations, on-tr
 
 ---
 
-### User Story 6 - Ops owner and Ops log (Priority: P1)
+### User Story 6 - Ops owner and Ops log (Priority: P1) — `[Done]`
 
 Operations has one assigned owner per booking and a dated log of actions ("requested Parador, awaiting reply").
 
@@ -173,7 +189,7 @@ Operations has one assigned owner per booking and a dated log of actions ("reque
 
 ---
 
-### User Story 7 - CS team contact log and add-ons (Priority: P2)
+### User Story 7 - CS team contact log and add-ons (Priority: P2) — `[Done]`
 
 The CS team records whether the client may be contacted, logs each contact (insurance, address and contact details, add-on follow-up), tracks add-ons from Requested to Confirmed, and notes follow-up needed.
 
@@ -189,7 +205,7 @@ The CS team records whether the client may be contacted, logs each contact (insu
 
 ---
 
-### User Story 8 - Group trips (Priority: P2)
+### User Story 8 - Group trips (Priority: P2) — `[Partly]`
 
 A group trip (for example "FL 39 Day Le Puy to St Jean MIX Group", "2 x TWIN | 3 x SINGLE", FULL) links the individual bookings travelling on it, so Ops can see the whole group and its room mix.
 
@@ -205,7 +221,7 @@ A group trip (for example "FL 39 Day Le Puy to St Jean MIX Group", "2 x TWIN | 3
 
 ---
 
-### User Story 9 - Change history (Priority: P1)
+### User Story 9 - Change history (Priority: P1) — `[Done]`
 
 Because everyone can edit everything, every field change is recorded and viewable.
 
@@ -220,7 +236,7 @@ Because everyone can edit everything, every field change is recorded and viewabl
 
 ---
 
-### User Story 10 - Import existing Camino bookings (Priority: P2)
+### User Story 10 - Import existing Camino bookings (Priority: P2) — `[Done]` _real data not imported yet_
 
 An Admin imports bookings from the existing agent tabs.
 
@@ -241,7 +257,7 @@ An Admin imports bookings from the existing agent tabs.
 
 ---
 
-### User Story 11 - Export (Priority: P3)
+### User Story 11 - Export (Priority: P3) — `[Done]`
 
 An Admin exports the filtered list to CSV for reconciliation.
 
@@ -270,84 +286,84 @@ An Admin exports the filtered list to CSV for reconciliation.
 ### Functional Requirements
 
 **Authentication and access**
-- **FR-001**: System MUST require Google sign-in and grant access only to accounts in the `rawtravel.com` domain, enforced on the server side and not only on the sign-in screen.
-- **FR-002**: System MUST assign each user exactly one role and MUST show no booking data to a signed-in user without a role.
-- **FR-003**: Admins MUST be able to enable, disable and change the role of users.
-- **FR-004**: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 10 hours maximum, following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
-- **FR-005**: Permissions MUST be configuration, not hard-coded, so field-level or role-level restrictions can be added later without redesign.
-- **FR-006**: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
+- **FR-001** `[Done]`: System MUST require Google sign-in and grant access only to accounts in the `rawtravel.com` domain, enforced on the server side and not only on the sign-in screen.
+- **FR-002** `[Done]`: System MUST assign each user exactly one role and MUST show no booking data to a signed-in user without a role.
+- **FR-003** `[Done]`: Admins MUST be able to enable, disable and change the role of users.
+- **FR-004** `[Done]`: Sessions MUST expire after inactivity and after a maximum length, enforced on the server. Set to 30 minutes idle (warning 2 minutes before) and 10 hours maximum, following OWASP guidance (15-30 min idle for lower-risk apps, 4-8 h absolute for an office day); changeable with SESSION_IDLE_MINUTES and SESSION_MAX_HOURS. To be confirmed in the Login Rules document.
+- **FR-005** `[Done]`: Permissions MUST be configuration, not hard-coded, so field-level or role-level restrictions can be added later without redesign.
+- **FR-006** `[Partly]` _bulk reassign screen not built_: Only Admins MAY manage users and roles, import or undo imports, permanently delete, export, bulk-reassign, edit the route list and override date rules.
 
 **Booking record**
-- **FR-010**: System MUST store one booking per party travelling together, with its own internal ID, an optional primary VT reference, and optional additional VT references.
-- **FR-011**: A VT reference, when set, MUST be unique. It MAY be empty or "pending" because it is created in Vuetrip after the booking exists.
-- **FR-012**: Required to create a booking: route, trip start date, sales agent, and at least one traveller (first name and surname). Everything else is optional.
-- **FR-013**: Route MUST come from an Admin-managed list. Import SHOULD suggest a route from the trip-code prefix.
-- **FR-014**: System MUST track booking status Active, Completed or Cancelled (proposed; the sheets do not record status). Cancelling MUST NOT delete.
-- **FR-015**: System MUST record who created and last changed a booking, and when.
-- **FR-016**: Each booking MUST support one or more travellers. The number of travellers is the count of its traveller records.
-- **FR-017**: Each traveller MUST hold first name, surname, an optional room type (Single, Double/Twin), dietary and medical details (one merged field), bike height (shown only for cycling trips), and an optional "travelling with" link to another traveller.
-- **FR-018**: System MUST store trip code, trip description, trip start date, travel agent name and date leaving Australia (if early) on the booking.
-- **FR-019**: System SHOULD warn when the date inside the trip code differs from the trip start date.
+- **FR-010** `[Done]`: System MUST store one booking per party travelling together, with its own internal ID, an optional primary VT reference, and optional additional VT references.
+- **FR-011** `[Done]`: A VT reference, when set, MUST be unique. It MAY be empty or "pending" because it is created in Vuetrip after the booking exists.
+- **FR-012** `[Done]`: Required to create a booking: route, trip start date, sales agent, and at least one traveller (first name and surname). Everything else is optional.
+- **FR-013** `[Done]`: Route MUST come from an Admin-managed list. Import SHOULD suggest a route from the trip-code prefix.
+- **FR-014** `[Done]`: System MUST track booking status Active, Completed or Cancelled (proposed; the sheets do not record status). Cancelling MUST NOT delete.
+- **FR-015** `[Done]`: System MUST record who created and last changed a booking, and when.
+- **FR-016** `[Done]`: Each booking MUST support one or more travellers. The number of travellers is the count of its traveller records.
+- **FR-017** `[Done]`: Each traveller MUST hold first name, surname, an optional room type (Single, Double/Twin), dietary and medical details (one merged field), bike height (shown only for cycling trips), and an optional "travelling with" link to another traveller.
+- **FR-018** `[Done]`: System MUST store trip code, trip description, trip start date, travel agent name and date leaving Australia (if early) on the booking.
+- **FR-019** `[Partly]` _warns on import only, not yet on the booking form_: System SHOULD warn when the date inside the trip code differs from the trip start date.
 
 **Checklist, dates and outstanding items**
-- **FR-020**: System MUST provide four checklist items: Docs ready, App created, Transfers booked, Bags booked. Each has a status (Not done, Done, Not applicable), a free-text note, and who and when.
-- **FR-021**: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
-- **FR-022**: System MUST reject impossible date combinations unless an Admin overrides with a reason.
-- **FR-023**: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
-- **FR-024**: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
+- **FR-020** `[Done]`: System MUST provide four checklist items: Docs ready, App created, Transfers booked, Bags booked. Each has a status (Not done, Done, Not applicable), a free-text note, and who and when.
+- **FR-021** `[Done]`: System MUST store these milestone dates on the booking: date booked, welcome letter sent, deposit paid, paid in full, pack mailed, app and PDF sent, date leaving Australia, and date accommodation requested (the date the request was sent to suppliers).
+- **FR-022** `[Done]`: System MUST reject impossible date combinations unless an Admin overrides with a reason.
+- **FR-023** `[Done]`: System MUST show an outstanding-items summary per booking from checklist states, missing milestone dates, open CS follow-ups and a missing VT reference.
+- **FR-024** `[Partly]` _lead times are fixed in code, not configurable; A6 unconfirmed_: System MUST provide a "Needs attention" rule: outstanding items and trip start within a configurable number of days (default proposals in Section 9).
 
 **Pricing and margin**
-- **FR-030**: System MUST store, per booking, sale price per person, discount per person (AUD), margin at sell before discount, margin at sell after discount, and margin at confirmation. A "margin at booked" value is kept for group imports.
-- **FR-031**: System MUST calculate net price per person (price minus discount) and total price (net price times travellers), and MUST NOT allow them to be typed over.
-- **FR-032**: Margins MUST be stored as a single numeric percentage. Non-numeric source values ("multiple bookings", "N/A", "na") MUST be moved to notes on import.
-- **FR-033**: Margins and prices MUST be visible to anyone who can see the booking (owner decision).
-- **FR-034**: Every change to price, discount and margin MUST appear in the change history.
+- **FR-030** `[Done]`: System MUST store, per booking, sale price per person, discount per person (AUD), margin at sell before discount, margin at sell after discount, and margin at confirmation. A "margin at booked" value is kept for group imports.
+- **FR-031** `[Done]`: System MUST calculate net price per person (price minus discount) and total price (net price times travellers), and MUST NOT allow them to be typed over.
+- **FR-032** `[Done]`: Margins MUST be stored as a single numeric percentage. Non-numeric source values ("multiple bookings", "N/A", "na") MUST be moved to notes on import.
+- **FR-033** `[Done]`: Margins and prices MUST be visible to anyone who can see the booking (owner decision).
+- **FR-034** `[Done]`: Every change to price, discount and margin MUST appear in the change history.
 
 **Notes and client information**
-- **FR-040**: System MUST provide a booking timeline of notes with author, time and category (General, Sales, Ops, Manila, Finance, On trail). Notes MUST NOT be silently editable or deletable.
-- **FR-041**: Special requests and client expectations MUST be separate free-text fields on the booking.
-- **FR-042**: Dietary and medical details MUST be one field per traveller (merging the two source columns).
-- **FR-043**: "On Trail Issues" MUST be recorded as notes with the category On trail.
+- **FR-040** `[Done]`: System MUST provide a booking timeline of notes with author, time and category (General, Sales, Ops, Manila, Finance, On trail). Notes MUST NOT be silently editable or deletable.
+- **FR-041** `[Done]`: Special requests and client expectations MUST be separate free-text fields on the booking.
+- **FR-042** `[Done]`: Dietary and medical details MUST be one field per traveller (merging the two source columns).
+- **FR-043** `[Done]`: "On Trail Issues" MUST be recorded as notes with the category On trail.
 
 **Ops**
-- **FR-050**: System MUST record one Ops owner per booking, chosen from users with the Operations role.
-- **FR-051**: System MUST provide a dated Ops log per booking with date, person and text.
-- **FR-052**: Admins MUST be able to bulk-reassign Ops owner and sales agent, and the previous value MUST be kept in history.
+- **FR-050** `[Done]`: System MUST record one Ops owner per booking, chosen from users with the Operations role.
+- **FR-051** `[Done]`: System MUST provide a dated Ops log per booking with date, person and text.
+- **FR-052** `[Pending]` _no bulk reassign screen yet_: Admins MUST be able to bulk-reassign Ops owner and sales agent, and the previous value MUST be kept in history.
 
 **Manila ("PI") workflow**
-- **FR-060**: System MUST record whether the client may be contacted (Yes, No, Not recorded) and MUST show a prominent "Do not contact" marker when No.
-- **FR-061**: System MUST provide a dated Manila contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
-- **FR-062**: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
-- **FR-063**: Open CS follow-ups MUST count as outstanding items.
+- **FR-060** `[Done]`: System MUST record whether the client may be contacted (Yes, No, Not recorded) and MUST show a prominent "Do not contact" marker when No.
+- **FR-061** `[Done]`: System MUST provide a dated Manila contact log with date, person and type (insurance, address and contact details, add-on follow-up, other).
+- **FR-062** `[Done]`: System MUST record add-ons as separate lines, each with a name (free text), state Requested or Confirmed, and dates and people for each state.
+- **FR-063** `[Done]`: Open CS follow-ups MUST count as outstanding items.
 
 **Groups**
-- **FR-070**: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
-- **FR-071**: A booking MAY reference another booking whose hotels it should match.
+- **FR-070** `[Partly]` _database tables exist; no group trip screen or group import_: System MUST support a group trip with trip code, description, optional group VT reference, room mix text, a FULL flag and a waitlist note, linking many bookings. Each link MUST record the date the booking was entered into the group trip ("Date entered In GT").
+- **FR-071** `[Done]` _kept as a free-text reference_: A booking MAY reference another booking whose hotels it should match.
 
 **List and search**
-- **FR-080**: List MUST be searchable by traveller surname and first name, VT reference and trip code.
-- **FR-081**: List MUST filter by start date range, route, status, sales agent, Ops owner, checklist state and payment state.
-- **FR-082**: System MUST provide saved views: "Needs attention", "My bookings", "Departing in the next 30 days", "Awaiting deposit or balance".
+- **FR-080** `[Done]`: List MUST be searchable by traveller surname and first name, VT reference and trip code.
+- **FR-081** `[Done]`: List MUST filter by start date range, route, status, sales agent, Ops owner, checklist state and payment state.
+- **FR-082** `[Done]`: System MUST provide saved views: "Needs attention", "My bookings", "Departing in the next 30 days", "Awaiting deposit or balance".
 
 **Import**
-- **FR-090**: Admins MUST be able to upload CSV or XLSX, choose the sales agent for the file, and map columns to fields.
-- **FR-091**: System MUST show a validation preview and MUST NOT save until the Admin confirms.
-- **FR-092**: Import MUST group rows by VT reference and ditto marks into one booking with several travellers.
-- **FR-093**: Import MUST read dates day-first, show interpreted dates in the preview, and warn on suspicious dates (for example a deposit paid a year after booking).
-- **FR-094**: Import MUST move text found in date or numeric columns into notes instead of dropping it.
-- **FR-095**: Import MUST turn "date + initials" values (for example "06/11 MN") into log entries, reading the date where it can and always keeping the full original text. Mapping initials to named users is deferred (A9).
-- **FR-096**: Import MUST preserve source columns that have no field yet (Total Sales Price AUD SE, Margin, Date) as read-only legacy data on the booking.
-- **FR-097**: Import MUST flag rows where net price does not equal price minus discount.
-- **FR-098**: Every import MUST be a batch that can be reviewed and undone as a whole, with a report and downloadable error rows.
-- **FR-099**: Import MUST handle duplicates by VT reference, letting the Admin choose skip or update.
+- **FR-090** `[Done]`: Admins MUST be able to upload CSV or XLSX, choose the sales agent for the file, and map columns to fields.
+- **FR-091** `[Done]`: System MUST show a validation preview and MUST NOT save until the Admin confirms.
+- **FR-092** `[Done]`: Import MUST group rows by VT reference and ditto marks into one booking with several travellers.
+- **FR-093** `[Done]`: Import MUST read dates day-first, show interpreted dates in the preview, and warn on suspicious dates (for example a deposit paid a year after booking).
+- **FR-094** `[Done]`: Import MUST move text found in date or numeric columns into notes instead of dropping it.
+- **FR-095** `[Partly]` _dates and text kept; initials mapping deferred (A9)_: Import MUST turn "date + initials" values (for example "06/11 MN") into log entries, reading the date where it can and always keeping the full original text. Mapping initials to named users is deferred (A9).
+- **FR-096** `[Done]`: Import MUST preserve source columns that have no field yet (Total Sales Price AUD SE, Margin, Date) as read-only legacy data on the booking.
+- **FR-097** `[Done]`: Import MUST flag rows where net price does not equal price minus discount.
+- **FR-098** `[Done]` _undo removes new bookings only, not "update existing"_: Every import MUST be a batch that can be reviewed and undone as a whole, with a report and downloadable error rows.
+- **FR-099** `[Done]`: Import MUST handle duplicates by VT reference, letting the Admin choose skip or update.
 
 **Audit**
-- **FR-100**: System MUST keep an immutable change history for every field (who, when, old, new).
-- **FR-101**: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
-- **FR-102**: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
+- **FR-100** `[Done]`: System MUST keep an immutable change history for every field (who, when, old, new).
+- **FR-101** `[Partly]` _sign-ins, role changes, exports, imports, deletions logged; refused sign-ins not logged yet_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
+- **FR-102** `[Pending]` _no backup or restore plan confirmed or tested_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
 
 **Retention**
-- **FR-103**: System MUST NOT delete client data automatically in the MVP. Data is kept until further notice, and a retention period will be set later in the Data Rules document. Permanent deletion stays Admin-only and logged (FR-006, FR-101).
+- **FR-103** `[Done]`: System MUST NOT delete client data automatically in the MVP. Data is kept until further notice, and a retention period will be set later in the Data Rules document. Permanent deletion stays Admin-only and logged (FR-006, FR-101).
 
 ### Key Entities
 
@@ -368,14 +384,14 @@ An Admin exports the filtered list to CSV for reconciliation.
 
 ## 6. Non-Functional Requirements
 
-- **NFR-001 Security**: Company-only access; every edit is attributable. Detailed rules go in Security Rules and Login Rules.
-- **NFR-002 Privacy**: Client names and dietary or medical details are personal data. Retention, access and deletion rules go in Data Rules.
-- **NFR-003 Scale**: 2027 Camino is about 360 traveller rows today. The list must stay responsive at 2,000 bookings (several years of history).
-- **NFR-004 Availability**: Business-hours availability is enough for the MVP.
-- **NFR-005 Usability**: A trained agent can create a typical booking in under 3 minutes. Desktop is primary; phone-width must be usable.
-- **NFR-006 Accessibility**: WCAG 2.1 AA for core flows (proposed).
-- **NFR-007 Data location**: Client data is stored in Sydney, Australia (owner decision).
-- **NFR-008 Extensibility**: Adding a route, checklist item or role restriction must not need a redesign.
+- **NFR-001 Security** `[Partly]` _companion security documents not written_: Company-only access; every edit is attributable. Detailed rules go in Security Rules and Login Rules.
+- **NFR-002 Privacy** `[Pending]` _Data Rules document and retention period pending_: Client names and dietary or medical details are personal data. Retention, access and deletion rules go in Data Rules.
+- **NFR-003 Scale** `[Done]` _in-memory filtering, fine to a few thousand bookings_: 2027 Camino is about 360 traveller rows today. The list must stay responsive at 2,000 bookings (several years of history).
+- **NFR-004 Availability** `[Done]`: Business-hours availability is enough for the MVP.
+- **NFR-005 Usability** `[Partly]` _not timed with real agents_: A trained agent can create a typical booking in under 3 minutes. Desktop is primary; phone-width must be usable.
+- **NFR-006 Accessibility** `[Partly]` _contrast and reduced-motion handled; no formal audit_: WCAG 2.1 AA for core flows (proposed).
+- **NFR-007 Data location** `[Done]`: Client data is stored in Sydney, Australia (owner decision).
+- **NFR-008 Extensibility** `[Done]`: Adding a route, checklist item or role restriction must not need a redesign.
 
 ## 7. Field Mapping: Workbook Columns to the Tracker
 
@@ -435,24 +451,24 @@ Top-of-tab content (blackout dates, route owners, margin guidance, Insightly lin
 ## 8. Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
-- **SC-001**: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained.
-- **SC-002**: An agent finds any booking by surname or VT reference in under 10 seconds.
-- **SC-003**: After a 2-week pilot, all Camino agents record new bookings only in the tool and the old tabs are set to read-only.
-- **SC-004**: For any booking, Ops or Manila can see what is outstanding without asking the sales agent.
-- **SC-005**: Zero successful sign-ins from accounts outside `rawtravel.com`, in testing and the first 30 days.
-- **SC-006**: 100% of field changes (including price and margin) appear in the change history with person and time.
-- **SC-007**: Import preview catches every row with a non-date in a date column or a non-number in a margin column.
-- **SC-008**: At least 80% of pilot users say the tool is faster than the spreadsheet for daily tasks.
+- **SC-001** `[Pending]` _real 2027 import and reconciliation not done_: 100% of active 2027 Camino bookings are imported and reconciled against the tabs before cut-over, with differences explained.
+- **SC-002** `[Partly]` _built; not timed_: An agent finds any booking by surname or VT reference in under 10 seconds.
+- **SC-003** `[Pending]` _pilot not started_: After a 2-week pilot, all Camino agents record new bookings only in the tool and the old tabs are set to read-only.
+- **SC-004** `[Done]`: For any booking, Ops or Manila can see what is outstanding without asking the sales agent.
+- **SC-005** `[Partly]` _enforced in code and database; 30-day live period not complete; named Gmail addresses can be invited_: Zero successful sign-ins from accounts outside `rawtravel.com`, in testing and the first 30 days.
+- **SC-006** `[Done]`: 100% of field changes (including price and margin) appear in the change history with person and time.
+- **SC-007** `[Done]`: Import preview catches every row with a non-date in a date column or a non-number in a margin column.
+- **SC-008** `[Pending]` _survey after pilot_: At least 80% of pilot users say the tool is faster than the spreadsheet for daily tasks.
 
 ## 9. Assumptions
 
 - A1. Pricing and discount apply per person to every traveller on the booking. Evidence: pairs in Groups carry the same price and discount on both rows.
-- A2. A group member pair sharing a room is one booking, and a single traveller is their own booking. Evidence: pairs share dates, singles have their own. Please confirm.
+- A2. A group member pair sharing a room is one booking, and a single traveller is their own booking. Evidence: pairs share dates, singles have their own. Please confirm. `[Unconfirmed]`
 - A3. All money is AUD. Dates are day-first (Australian) on import.
 - A4. Vuetrip remains the source for itineraries and documents. This tool neither reads nor writes VT in the MVP.
 - A5. Existing tabs can be exported to CSV or XLSX.
-- A6. "Needs attention" default lead times (to confirm): Docs ready 60 days, balance paid 90 days, transfers and bags 45 days before start.
-- A7. Margin visibility follows the owner decision (everyone who can see a booking). Because of this, the change history, Admin-only export and the threat map carry the protection. Revisit before launch.
+- A6. "Needs attention" default lead times (to confirm): Docs ready 60 days, balance paid 90 days, transfers and bags 45 days before start. `[Unconfirmed]`
+- A7. Margin visibility follows the owner decision (everyone who can see a booking). Because of this, the change history, Admin-only export and the threat map carry the protection. Revisit before launch. `[Revisit before launch]`
 - A8. Hotel-request tracking, blackout alerts and price-adjustment log are later phases.
-- A9. Mapping initials (MN, ED, JR, SV, AE and others) to named users on import is deferred. Imported log entries keep the original text and the person field stays empty until it is added.
+- A9. Mapping initials (MN, ED, JR, SV, AE and others) to named users on import is deferred. Imported log entries keep the original text and the person field stays empty until it is added. `[Deferred]`
 - A10. Client data kept "until further notice" means no automatic deletion in the MVP; a retention period is set later in Data Rules.

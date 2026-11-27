@@ -1,5 +1,7 @@
 # Plan Inputs (not part of the spec)
 
+**Status (27 Nov 2026):** the plan was carried out. Where the build differs from the recommendation below, the "What was actually built" section says so.
+
 Inputs for `plan.md`. Spec Kit keeps technology out of `spec.md`, so these live here until the plan step confirms them.
 
 ## Fixed constraints (stated by the owner)
@@ -21,3 +23,16 @@ Inputs for `plan.md`. Spec Kit keeps technology out of `spec.md`, so these live 
 
 ## Constitution (proposed next step)
 Spec Kit begins with a constitution. Suggested articles: simplicity (one app, one database), test-first for import and audit logic, security and audit by default, and integration-first testing against a real database. The five project documents (security rules, login rules, data rules, threat map, launch checklist) can feed it.
+
+## What was actually built (27 Nov 2026)
+- Hosting: Vercel (project raw-booking-tracker, deploys from GitHub MrMrkys/raw-booking-tracker on every push). Database: Supabase, Sydney (project id xkibzgvuwaidhlydilae). Site: https://raw-booking-tracker.vercel.app.
+- Stack as recommended, with these differences: no shadcn/ui, TanStack Table or Playwright (plain Tailwind v4 components, in-memory list filtering, Vitest with PGlite). Next.js 16, React 19, zod 4, lucide-react. Dark and light themes through CSS tokens (`src/app/globals.css`, `light-dark()`).
+- Style sources: code follows the ponytail repo, UI follows unslop (Damir Sokolovsky, CC BY 4.0; keep the credit).
+- Tests: 84 passing (database rules in PGlite, import parser, date and list rules). No browser end-to-end tests yet.
+- Migrations 0001 to 0013 are in `supabase/migrations` and applied to the live project (applied through the Supabase tools, not CI).
+- Auth: Google through Supabase, domain rule enforced in the callback, a database trigger (`enforce_company_domain`) and `my_permissions()`. Admins can invite named outside addresses (for example Gmail) in Admin > Users; they are marked external. A temporary password login for demo users is still switched on (`PASSWORD_LOGIN`) and is to be removed.
+- Security: HSTS, CSP, frame, referrer, permissions and cross-origin headers in `next.config.ts`; http is redirected to https in `proxy.ts`; idle sign-out 30 minutes (warning 2 minutes before) and 10 hours maximum (warning 5 minutes before), set with `SESSION_IDLE_MINUTES` and `SESSION_MAX_HOURS`; generic sign-in error; secure cookies.
+- Integrations: Insightly intake (`/api/insightly`, see specs/002).
+
+## Environment variable names (values are never kept in the repository or in these notes)
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `APP_SERVICE_ROLE_KEY` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), `INSIGHTLY_API_KEY`, `INSIGHTLY_WEBHOOK_SECRET`, optional `INSIGHTLY_API_URL`, `INSIGHTLY_CRM_URL`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`, temporary `PASSWORD_LOGIN`.

@@ -1,5 +1,7 @@
 # Plan: Booking tracker (Camino MVP)
 
+**Status (27 Nov 2026):** built and live. This plan has not been rewritten for the upcoming revision; see `specs/NOTES.md` for what is next.
+
 Inputs: `spec.md`, `plan-inputs.md`, `.specify/memory/constitution.md`.
 
 ## Architecture
@@ -14,5 +16,13 @@ Inputs: `spec.md`, `plan-inputs.md`, `.specify/memory/constitution.md`.
 - Tests: Vitest with PGlite (database rules) and unit tests; no browser E2E yet.
 
 ## Risks
-- Untested against live Supabase/Google; first deploy needs the README steps and a smoke test.
+- ~~Untested against live Supabase/Google~~ Now live and used for testing; browser end-to-end tests are still missing.
+- Integration-managed Supabase variables in Vercel point at an old project; the app reads `APP_SERVICE_ROLE_KEY` first to avoid this.
+- Margins are visible to everyone who can see a booking (A7); revisit before launch.
 - Import commit trusts the previewed payload (admin only, DB constraints still apply).
+
+## Added since this plan (27 Nov 2026)
+- Pop-up editing (`Modal`), auto-fading saved messages (`Toaster`), icon actions (`IconActions`), collapsible hover sidebar, destination session (`dest` cookie, picker and switcher).
+- Complaints, bulletin, tasks and dashboard pages (spec 003). Users: add, invite, change role, set inactive, delete (`delete_user` function).
+- Security hardening: headers, HTTPS, session limits, generic sign-in error, locked-down function grants (migration 0011).
+- Insightly intake (spec 002).
