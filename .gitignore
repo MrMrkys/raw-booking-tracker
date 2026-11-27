@@ -8,3 +8,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# Personal Claude Code settings (impeccable puts its hooks here)
+.claude/settings.local.json
