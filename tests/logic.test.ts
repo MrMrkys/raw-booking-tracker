@@ -234,3 +234,14 @@ describe('session limits', () => {
   it('treats a fresh sign-in as activity even with an old cookie', () => expect(s(5 * H, 1 * MIN)).toBe('ok'))
   it('starts the idle clock at sign-in when there is no cookie yet', () => { expect(s(null, 5 * MIN)).toBe('ok'); expect(s(null, 40 * MIN)).toBe('idle') })
 })
+
+import { findOpportunityId } from '@/lib/webhook-id'
+describe('findOpportunityId (Insightly webhook payloads)', () => {
+  it.each([
+    [{ id: 5 }, 5], [{ OPPORTUNITY_ID: 45753872 }, 45753872], [{ RECORD_ID: '7' }, 7],
+    [[{ OPPORTUNITY_ID: 9, OPPORTUNITY_NAME: 'x' }], 9],
+    [{ OBJECT_NAME: 'Opportunity', NEW_VALUES: { Opportunity_Id: 11 } }, 11],
+    [{ opportunityId: 12 }, 12],
+  ])('%j -> %s', (b, n) => expect(findOpportunityId(b)).toBe(n))
+  it('returns null when there is no id', () => { expect(findOpportunityId({ name: 'a' })).toBeNull(); expect(findOpportunityId(null)).toBeNull() })
+})

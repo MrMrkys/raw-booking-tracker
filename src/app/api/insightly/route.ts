@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 import { fetchOpportunity, mapOpportunity } from '@/lib/insightly'
+import { findOpportunityId, shapeOf } from '@/lib/webhook-id'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -17,13 +18,18 @@ export async function POST(req: NextRequest) {
   const given = req.headers.get('x-webhook-secret') ?? req.nextUrl.searchParams.get('key') ?? ''
   if (!given || !same(given, secret)) return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
 
-  let body: Record<string, unknown> = {}
+  let body: unknown = {}
   try {
     const raw = await req.text()
-    if (raw.length < 100_000) body = raw.trim().startsWith('{') ? JSON.parse(raw) : Object.fromEntries(new URLSearchParams(raw))
+    if (raw.length < 100_000) { const t = raw.trim(); body = t.startsWith('{') || t.startsWith('[') ? JSON.parse(t) : Object.fromEntries(new URLSearchParams(raw)) }
   } catch { /* handled below: no id */ }
-  const id = Number(body.id ?? body.OPPORTUNITY_ID ?? body.RECORD_ID ?? body.record_id ?? req.nextUrl.searchParams.get('id'))
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Send the opportunity number as "id"' }, { status: 400 })
+  const id = findOpportunityId(body) ?? Number(req.nextUrl.searchParams.get('id'))
+  if (!Number.isInteger(id) || id <= 0) {
+    // Record only the shape (key names) of what arrived, so the sender's format can be fixed without storing client data.
+    const sbDiag = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { persistSession: false } })
+    await sbDiag.from('audit_events').insert({ event_type: 'insightly_intake', detail: { result: 'no_id', shape: shapeOf(body) } })
+    return NextResponse.json({ error: 'Send the opportunity number as "id"' }, { status: 400 })
+  }
   const dry = req.nextUrl.searchParams.get('dry') === '1'
 
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { persistSession: false } })
