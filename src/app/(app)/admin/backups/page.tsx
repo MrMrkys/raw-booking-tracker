@@ -16,10 +16,10 @@ export default async function Backups() {
     <div className="max-w-3xl grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Backups</h1>
-        <form action={backupNow}><button className="btn btn-primary">Back up now</button></form>
+        <form action={backupNow}><button className="btn btn-primary" disabled={!!problem} aria-describedby={problem ? "backup-problem" : undefined}>Back up now</button></form>
       </div>
       <p className="text-muted">A copy of all app data is saved every night at about 3 AM Sydney time and kept for {BACKUP_KEEP_DAYS} days. {last ? `Last backup: ${fmtDateTime(last.at)}.` : 'No backup has run yet.'}</p>
-      {problem && <p role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{problem}</p>}
+      {problem && <p id="backup-problem" role="alert" className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm !whitespace-normal">{problem}. Backups cannot run until this is fixed.{/service key/.test(problem) && ' In Vercel, set the server key (SUPABASE_SERVICE_ROLE_KEY) for Production, then redeploy.'}</p>}
       <section className="card overflow-x-auto" aria-label="Saved backups">
         <table className="w-full">
           <thead><tr><th className="th">Date (UTC)</th><th className="th">Size</th><th className="th text-right">Download</th></tr></thead>
