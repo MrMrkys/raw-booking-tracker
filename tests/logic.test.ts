@@ -4,6 +4,7 @@ import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib
 import { filterBookings } from '@/lib/list'
 import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
+import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
@@ -334,5 +335,18 @@ describe('bulk reassign (FR-052)', () => {
   })
   it('finds bookings with no Ops owner yet', () => {
     expect(ids(reassignCandidates(rows, 'ops_owner_id', null, 'upcoming', '2026-11-27'))).toEqual(['soon', 'other'])
+  })
+})
+
+describe('refused sign-in log (FR-101)', () => {
+  it('tells a refused outside account apart from other provider errors', () => {
+    expect(classifyProviderError('Database error saving new user')).toBe('not_allowed_domain')
+    expect(classifyProviderError('access_denied')).toBe('provider_error')
+    expect(classifyProviderError(null)).toBe('provider_error')
+  })
+  it('stores a short, tidy record and drops empty fields', () => {
+    expect(refusalDetail('wrong_password', { method: 'password', email: ' Sam@RawTravel.com ', ip: '1.2.3.4, 10.0.0.1', message: 'x'.repeat(300) }))
+      .toEqual({ reason: 'wrong_password', method: 'password', email: 'sam@rawtravel.com', ip: '1.2.3.4', message: 'x'.repeat(200) })
+    expect(refusalDetail('provider_error', { method: 'google' })).toEqual({ reason: 'provider_error', method: 'google' })
   })
 })

@@ -17,7 +17,7 @@ Tags used below: `[Planned]` agreed on 27 Nov, not built, `[Later phase]` agreed
 
 **Not finished** (details on each item, plus the full list of open items in `specs/NOTES.md`):
 - From the 27 Nov revision, statuses (FR-014) and Hotel and supplier states (FR-025 to FR-028) are built; Insightly updates wait for the field mapping (OQ1), per-destination tables are a later phase. Group trips are a later phase (FR-070, US8).
-- Refused sign-ins are not logged (FR-101). Backups and a tested restore (FR-102).
+- Backups and a tested restore (FR-102).
 - Initials mapping on import (FR-095, A9, deferred). Lead times are editable in Admin > Settings (FR-024) and add-ons come from an admin list (FR-064).
 - Five companion documents (NFR-001, NFR-002), reconciliation and pilot (SC-001, SC-003, SC-008), browser end-to-end tests.
 
@@ -393,7 +393,7 @@ An Admin exports the filtered list to CSV for reconciliation.
 
 **Audit**
 - **FR-100** `[Done]`: System MUST keep an immutable change history for every field (who, when, old, new).
-- **FR-101** `[Partly]` _sign-ins, role changes, exports, imports, deletions logged; refused sign-ins not logged yet_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
+- **FR-101** `[Done]` _refused sign-ins are logged as `sign_in_refused` with the reason, the email when known and the IP; the login page still shows one generic message_: System MUST log security events: sign-ins, refused sign-ins, role changes, exports, imports, deletions.
 - **FR-102** `[Pending]` _no backup or restore plan confirmed or tested_: System MUST support daily backups and a tested restore (proposed targets: lose at most 24 hours, restore within one business day).
 
 **Retention**
