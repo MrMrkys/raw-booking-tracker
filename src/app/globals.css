@@ -152,7 +152,7 @@ p, li, dd { text-wrap: pretty; }
     border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .btn[data-pending-submit]::after, form[data-pending] .btn-primary::after { animation-duration: 2s; } }
-  .chip { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line-strong); color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line-strong); color: var(--muted); }
   .chip-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
   .chip-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
   .chip-accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
