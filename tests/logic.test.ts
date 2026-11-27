@@ -229,11 +229,16 @@ describe('Insightly intake mapping', () => {
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
   })
-  it('skips opportunities created more than 30 days ago, and accepts those with no created date', () => {
+  it('skips Open opportunities created more than 30 days ago, and accepts those with no created date', () => {
     const m = mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
-    expect(m).toEqual({ skip: 'Opportunity was created more than 30 days ago' })
+    expect(m).toEqual({ skip: 'Open opportunity was created more than 30 days ago' })
     expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
     expect('skip' in mapOpportunity({ ...opp, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
+  })
+  it('always accepts WON opportunities, however old', () => {
+    const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON', DATE_CREATED_UTC: '2026-10-23T05:44:58Z' }, null, null, routes, users, NOW)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.status).toBe('won')
   })
   it('takes the status from the Insightly state and skips closed opportunities', () => {
     const won = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON' }, null, null, routes, users, NOW)
