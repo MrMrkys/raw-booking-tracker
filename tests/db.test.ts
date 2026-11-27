@@ -102,10 +102,16 @@ describe('adding users before first sign-in', () => {
 })
 
 describe('bookings (FR-010, FR-011, FR-020, FR-031)', () => {
-  it('creates four checklist items and calculates net price', async () => {
+  it('creates five checklist items, supplier items as Pending confirmation, and calculates net price', async () => {
     const { id } = (await newBooking('A100')).rows[0]
-    const items = await db.query(`select item from checklist_items where booking_id = $1`, [id])
-    expect(items.rows).toHaveLength(4)
+    const items = await db.query<{ item: string; status: string }>(`select item, status from checklist_items where booking_id = $1 order by item`, [id])
+    expect(items.rows.map((r) => [r.item, r.status])).toEqual([
+      ['docs_ready', 'not_done'], ['app_created', 'not_done'], ['hotel_reservation', 'pending_confirmation'],
+      ['transfers_booked', 'pending_confirmation'], ['bags_booked', 'pending_confirmation'],
+    ])
+    await expect(db.query(`update checklist_items set status = 'done' where booking_id = $1 and item = 'hotel_reservation'`, [id])).rejects.toThrow()
+    await expect(db.query(`update checklist_items set status = 'complete' where booking_id = $1 and item = 'docs_ready'`, [id])).rejects.toThrow()
+    await db.query(`update checklist_items set status = 'almost_complete' where booking_id = $1 and item = 'hotel_reservation'`, [id])
     const b = (await db.query<{ net_price_pp: string }>(`select net_price_pp from bookings where id = $1`, [id])).rows[0]
     expect(Number(b.net_price_pp)).toBe(8250)
     await expect(db.query(`update bookings set net_price_pp = 1 where id = $1`, [id])).rejects.toThrow()
@@ -203,7 +209,7 @@ describe('complaints, bulletin, tasks', () => {
   })
 })
 
-describe('status migration to Insightly states (0015, FR-014)', () => {
+describe('status and supplier-state migrations (0015, 0016)', () => {
   it('maps deposit paid to WON, others to Open, cancelled to LOST, and keeps the old status as legacy data', async () => {
     const old = new PGlite()
     await old.exec(STUB)
@@ -216,6 +222,8 @@ describe('status migration to Insightly states (0015, FR-014)', () => {
     const add = (vt: string, status: string, deposit: string | null) => old.query(
       `insert into bookings (vt_ref, route_id, trip_start_date, sales_agent_id, status, deposit_paid) values ($1, $2, '2027-04-17', $3, $4, $5)`, [vt, r, u, status, deposit])
     await add('M1', 'active', '2026-10-01'); await add('M2', 'active', null); await add('M3', 'completed', '2026-01-01'); await add('M4', 'cancelled', '2026-10-01')
+    await old.query(`update checklist_items set status = 'done' where item in ('transfers_booked', 'docs_ready') and booking_id = (select id from bookings where vt_ref = 'M1')`)
+    await old.query(`update checklist_items set status = 'not_applicable' where item = 'bags_booked' and booking_id = (select id from bookings where vt_ref = 'M1')`)
     for (const f of files.slice(cut)) await old.exec(readFileSync(`${dir}/${f}`, 'utf8'))
     const rows = (await old.query<{ vt_ref: string; status: string; legacy: Record<string, string> }>(`select vt_ref, status, legacy from bookings order by vt_ref`)).rows
     expect(rows.map((x) => [x.vt_ref, x.status, x.legacy['Status before 27 Nov 2026']])).toEqual([
@@ -224,6 +232,14 @@ describe('status migration to Insightly states (0015, FR-014)', () => {
     const hist = await old.query(`select 1 from change_history where field = 'status' and old_value = 'active' and new_value = 'won'`)
     expect(hist.rows).toHaveLength(1)
     expect((await old.query<{ d: string }>(`select column_default as d from information_schema.columns where table_name = 'bookings' and column_name = 'status'`)).rows[0].d).toMatch(/open/)
+    // 0016: Transfers and Bags convert to supplier states, Hotel reservation is added to every booking.
+    const items = (await old.query<{ item: string; status: string }>(
+      `select item, status from checklist_items where booking_id = (select id from bookings where vt_ref = 'M1') order by item`)).rows
+    expect(items.map((x) => [x.item, x.status])).toEqual([
+      ['docs_ready', 'done'], ['app_created', 'not_done'], ['hotel_reservation', 'pending_confirmation'],
+      ['transfers_booked', 'complete'], ['bags_booked', 'not_applicable'],
+    ])
+    expect((await old.query(`select 1 from checklist_items where item = 'hotel_reservation'`)).rows).toHaveLength(4)
     await old.close()
   })
 })

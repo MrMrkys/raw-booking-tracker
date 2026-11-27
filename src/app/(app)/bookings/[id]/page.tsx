@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
-import { CHECKLIST, CHECKLIST_STATUS, CONTACT_LABEL, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
+import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
 import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { outstandingItems } from '@/lib/outstanding'
@@ -41,7 +41,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const logRows = (logs.data ?? []) as Log[]
   const opsLog = logRows.filter((l) => l.kind === 'ops')
   const csLog = logRows.filter((l) => l.kind === 'cs')
-  const checklistOpen = CHECKLIST.filter((c) => (b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done') === 'not_done').length
+  const checklistOpen = CHECKLIST.filter((c) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))).length
   const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
 
@@ -165,8 +165,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               return (
                 <form key={c.key} action={A.setChecklist.bind(null, id, c.key)} className="grid md:grid-cols-[160px_160px_1fr_auto] gap-2 items-center">
                   <span className="font-medium">{c.label}</span>
-                  <select name="status" defaultValue={row?.status ?? 'not_done'} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
-                    {Object.entries(CHECKLIST_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  <select name="status" defaultValue={row?.status ?? defaultStatus(c.kind)} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
+                    {Object.entries(statusesFor(c.kind)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                   <input name="note" defaultValue={row?.note ?? ''} aria-label={`${c.label} note`} placeholder="Note" className="input" disabled={!canWrite} />
                   {canWrite && <button className="btn">Save</button>}

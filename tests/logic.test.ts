@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
 import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
@@ -77,7 +78,7 @@ const base = (o: Partial<Booking> = {}): Booking => ({
   margin_at_confirmation: null, margin_at_booked: null, group_trip_id: null, date_entered_in_group: null,
   same_hotels_as: null, legacy: {}, updated_at: 'x',
   travellers: [{ id: 't1', booking_id: 'b1', first_name: 'Jane', surname: 'Smith', is_lead: true, room_type: null, dietary_medical: null, bike_height: null, position: 0 }],
-  checklist_items: ['docs_ready', 'app_created', 'transfers_booked', 'bags_booked'].map((item) => ({ item, status: 'not_done' as const, note: null, updated_at: 'x', updated_by: null })),
+  checklist_items: CHECKLIST.map((c) => ({ item: c.key, status: defaultStatus(c.kind), note: null, updated_at: 'x', updated_by: null })),
   addons: [], ...o,
 })
 
@@ -101,6 +102,15 @@ describe('outstanding items (FR-023, FR-024)', () => {
     const items = base().checklist_items.map((c, i) => ({ ...c, status: i === 0 ? ('done' as const) : ('not_applicable' as const) }))
     expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('docs_ready')
     expect(outstandingItems(base({ checklist_items: items }), '2027-03-30').map((o) => o.key)).not.toContain('bags_booked')
+  })
+  it('counts supplier items as outstanding until Complete or Not applicable (FR-028)', () => {
+    const at = (status: ChecklistStatus) => outstandingItems(base({ checklist_items: base().checklist_items.map((c) => c.item === 'hotel_reservation' ? { ...c, status } : c) }), '2027-03-30')
+      .find((o) => o.key === 'hotel_reservation')
+    expect(at('pending_confirmation')?.label).toBe('Hotel reservation')
+    expect(at('almost_complete')?.label).toBe('Hotel reservation: almost complete')
+    expect(at('cancelled')?.label).toBe('Hotel reservation: cancelled')
+    expect(at('complete')).toBeUndefined()
+    expect(at('not_applicable')).toBeUndefined()
   })
   it('needs attention only for Open or WON, future trips', () => {
     expect(needsAttention(base(), '2027-03-30')).toBe(true)
@@ -140,7 +150,7 @@ describe('list filters (FR-070..FR-072)', () => {
     expect(filterBookings([a, b, c], { status: 'any' }, ctx)).toHaveLength(3)
   })
   it('filters by outstanding checklist item', () => {
-    const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: 'done' as const })) })
+    const done = base({ id: 'd', checklist_items: base().checklist_items.map((c) => ({ ...c, status: c.status === 'not_done' ? ('done' as const) : ('complete' as const) })) })
     expect(filterBookings([a, done], { checklist: 'transfers_booked' }, ctx).map((x) => x.id)).toEqual(['a'])
   })
 })

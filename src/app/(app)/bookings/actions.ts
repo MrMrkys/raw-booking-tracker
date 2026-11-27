@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { validateDates } from '@/lib/dates'
-import { CHECKLIST, STATUS_LABEL, STATUS_NEEDS_REASON, type BookingStatus } from '@/lib/domain'
+import { CHECKLIST, statusesFor, STATUS_LABEL, STATUS_NEEDS_REASON, type BookingStatus } from '@/lib/domain'
 import { bookingKeys, bookingSchema, noteSchema, readForm, travellerSchema } from '@/lib/schemas'
 import { requirePerm } from '@/lib/session'
 
@@ -111,9 +111,10 @@ export async function deleteBooking(id: string, fd: FormData) {
 
 export async function setChecklist(id: string, item: string, fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
-  if (!CHECKLIST.some((c) => c.key === item)) return back(id, 'error', 'Unknown checklist item')
+  const c = CHECKLIST.find((x) => x.key === item)
+  if (!c) return back(id, 'error', 'Unknown checklist item')
   const status = String(fd.get('status'))
-  if (!['not_done', 'done', 'not_applicable'].includes(status)) return back(id, 'error', 'Unknown status')
+  if (!(status in statusesFor(c.kind))) return back(id, 'error', 'Unknown status')
   const note = String(fd.get('note') ?? '').trim() || null
   const { error } = await sb.from('checklist_items').upsert({ booking_id: id, item, status, note, updated_by: me.id, updated_at: new Date().toISOString() })
   if (error) return back(id, 'error', error.message)

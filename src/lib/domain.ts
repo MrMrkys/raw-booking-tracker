@@ -11,15 +11,26 @@ export const ROLE_LABEL: Record<Role, string> = {
 }
 
 // lead = days before trip start when a missing item starts to count as due (spec A6 defaults; 0 = always due).
+// kind: 'task' items are Not done / Done / Not applicable; 'supplier' items use the supplier states (FR-025, FR-026).
 export const CHECKLIST = [
-  { key: 'docs_ready', label: 'Docs ready', lead: 60 },
-  { key: 'app_created', label: 'App created', lead: 60 },
-  { key: 'transfers_booked', label: 'Transfers booked', lead: 45 },
-  { key: 'bags_booked', label: 'Bags booked', lead: 45 },
+  { key: 'docs_ready', label: 'Docs ready', lead: 60, kind: 'task' },
+  { key: 'app_created', label: 'App created', lead: 60, kind: 'task' },
+  { key: 'hotel_reservation', label: 'Hotel reservation', lead: 45, kind: 'supplier' },
+  { key: 'transfers_booked', label: 'Transfers', lead: 45, kind: 'supplier' },
+  { key: 'bags_booked', label: 'Bags', lead: 45, kind: 'supplier' },
 ] as const
 export type ChecklistKey = (typeof CHECKLIST)[number]['key']
 
 export const CHECKLIST_STATUS = { not_done: 'Not done', done: 'Done', not_applicable: 'Not applicable' } as const
+export const SUPPLIER_STATUS = {
+  pending_confirmation: 'Pending confirmation', almost_complete: 'Almost complete', complete: 'Complete', cancelled: 'Cancelled', not_applicable: 'Not applicable',
+} as const
+export type ChecklistStatus = keyof typeof CHECKLIST_STATUS | keyof typeof SUPPLIER_STATUS
+export const statusesFor = (kind: 'task' | 'supplier') => (kind === 'supplier' ? SUPPLIER_STATUS : CHECKLIST_STATUS) as Record<string, string>
+export const defaultStatus = (kind: 'task' | 'supplier'): ChecklistStatus => (kind === 'supplier' ? 'pending_confirmation' : 'not_done')
+/** FR-023, FR-028: a task item is open while Not done; a supplier item is open until Complete (or Not applicable). */
+export const isOpenItem = (kind: 'task' | 'supplier', status: string) =>
+  kind === 'supplier' ? status !== 'complete' && status !== 'not_applicable' : status === 'not_done'
 
 // Milestones in trail order. `lead` is set only for those that count as outstanding when missing.
 export const MILESTONES = [

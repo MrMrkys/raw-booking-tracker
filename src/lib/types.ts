@@ -1,3 +1,5 @@
+import type { ChecklistStatus } from './domain'
+
 export type Traveller = {
   id: string
   booking_id: string
@@ -12,7 +14,7 @@ export type Traveller = {
 
 export type ChecklistRow = {
   item: string
-  status: 'not_done' | 'done' | 'not_applicable'
+  status: ChecklistStatus
   note: string | null
   updated_at: string
   updated_by: string | null

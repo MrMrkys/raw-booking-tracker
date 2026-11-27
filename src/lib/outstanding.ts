@@ -1,5 +1,5 @@
 import { daysBetween } from './dates'
-import { CHECKLIST, isCurrent, MILESTONES } from './domain'
+import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, MILESTONES, SUPPLIER_STATUS } from './domain'
 import type { Booking } from './types'
 
 export type Outstanding = { key: string; label: string; due: boolean }
@@ -14,8 +14,8 @@ export function outstandingItems(b: Input, today: string): Outstanding[] {
   const out: Outstanding[] = []
   if (!b.vt_ref) out.push({ key: 'vt_ref', label: 'Awaiting VT reference', due: true })
   for (const c of CHECKLIST) {
-    const s = b.checklist_items.find((i) => i.item === c.key)?.status ?? 'not_done'
-    if (s === 'not_done') out.push({ key: c.key, label: c.label, due: due(c.lead) })
+    const s = b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind)
+    if (isOpenItem(c.kind, s)) out.push({ key: c.key, label: s === 'not_done' || s === 'pending_confirmation' ? c.label : `${c.label}: ${(SUPPLIER_STATUS[s as keyof typeof SUPPLIER_STATUS] ?? s).toLowerCase()}`, due: due(c.lead) })
   }
   for (const m of MILESTONES) {
     if ('lead' in m && !b[m.key]) out.push({ key: m.key, label: m.label, due: due(m.lead) })
