@@ -58,7 +58,8 @@ export type Mapped =
 export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[]): Mapped {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)
   if (!id) return { skip: 'No opportunity number' }
-  const prefix = text(f.OPPORTUNITY_FIELD_23)
+  // The trip-code field is filled by the website; hand-made opportunities only carry it as the first part of the name ("ESC1FL / 2027.03.30 / ...").
+  const prefix = text(f.OPPORTUNITY_FIELD_23) ?? text(String(f.OPPORTUNITY_NAME ?? '').split(' / ')[0])
   const route = matchRoute(prefix, routes.filter((r) => r.active !== false))
   if (!route) return { skip: `No route is set up for trip code "${prefix ?? 'blank'}"` }
   const start = day(f.OPPORTUNITY_FIELD_3)

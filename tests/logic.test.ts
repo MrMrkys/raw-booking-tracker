@@ -245,3 +245,11 @@ describe('findOpportunityId (Insightly webhook payloads)', () => {
   ])('%j -> %s', (b, n) => expect(findOpportunityId(b)).toBe(n))
   it('returns null when there is no id', () => { expect(findOpportunityId({ name: 'a' })).toBeNull(); expect(findOpportunityId(null)).toBeNull() })
 })
+
+describe('mapOpportunity trip code fallback', () => {
+  it('uses the first part of the name when the trip-code field is empty', () => {
+    const routes = [{ id: 'r1', name: 'Camino Francés', code_prefix: 'ESC', active: true }]
+    const m = mapOpportunity({ OPPORTUNITY_ID: 1, OPPORTUNITY_NAME: 'ESC1FL / 2027.03.30 / Test', OPPORTUNITY_FIELD_3: '2027-03-30T00:00:00Z', OPPORTUNITY_FIELD_23: null } as never, { first: 'A', last: 'B', email: null } as never, null, routes as never, [{ id: 'u', email: 'a@rawtravel.com', role: 'admin', active: true }] as never)
+    expect('skip' in m).toBe(false)
+  })
+})
