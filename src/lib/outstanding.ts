@@ -1,5 +1,5 @@
 import { daysBetween } from './dates'
-import { CHECKLIST, MILESTONES } from './domain'
+import { CHECKLIST, isCurrent, MILESTONES } from './domain'
 import type { Booking } from './types'
 
 export type Outstanding = { key: string; label: string; due: boolean }
@@ -25,9 +25,9 @@ export function outstandingItems(b: Input, today: string): Outstanding[] {
   return out
 }
 
-/** A trip that has not started yet, still active, with at least one due item. */
+/** A trip that has not started yet, Open or WON, with at least one due item. */
 export const needsAttention = (b: Input, today: string) =>
-  b.status === 'active' && b.trip_start_date >= today && outstandingItems(b, today).some((o) => o.due)
+  isCurrent(b.status) && b.trip_start_date >= today && outstandingItems(b, today).some((o) => o.due)
 
 export const paymentState = (b: Pick<Booking, 'deposit_paid' | 'paid_in_full'>) =>
   b.paid_in_full ? 'paid_in_full' : b.deposit_paid ? 'deposit_paid' : 'awaiting_deposit'

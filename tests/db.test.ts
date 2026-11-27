@@ -202,3 +202,28 @@ describe('complaints, bulletin, tasks', () => {
     expect((await as('sales', () => db.query(`delete from tasks where id = $1 returning id`, [t.rows[0].id]))).rows).toHaveLength(1)
   })
 })
+
+describe('status migration to Insightly states (0015, FR-014)', () => {
+  it('maps deposit paid to WON, others to Open, cancelled to LOST, and keeps the old status as legacy data', async () => {
+    const old = new PGlite()
+    await old.exec(STUB)
+    const dir = 'supabase/migrations'
+    const files = readdirSync(dir).sort()
+    const cut = files.findIndex((f) => f.startsWith('0015_'))
+    for (const f of files.slice(0, cut)) await old.exec(readFileSync(`${dir}/${f}`, 'utf8'))
+    const u = (await old.query<{ id: string }>(`insert into auth.users (email) values ('m@rawtravel.com') returning id`)).rows[0].id
+    const r = (await old.query<{ id: string }>(`select id from routes limit 1`)).rows[0].id
+    const add = (vt: string, status: string, deposit: string | null) => old.query(
+      `insert into bookings (vt_ref, route_id, trip_start_date, sales_agent_id, status, deposit_paid) values ($1, $2, '2027-04-17', $3, $4, $5)`, [vt, r, u, status, deposit])
+    await add('M1', 'active', '2026-10-01'); await add('M2', 'active', null); await add('M3', 'completed', '2026-01-01'); await add('M4', 'cancelled', '2026-10-01')
+    for (const f of files.slice(cut)) await old.exec(readFileSync(`${dir}/${f}`, 'utf8'))
+    const rows = (await old.query<{ vt_ref: string; status: string; legacy: Record<string, string> }>(`select vt_ref, status, legacy from bookings order by vt_ref`)).rows
+    expect(rows.map((x) => [x.vt_ref, x.status, x.legacy['Status before 27 Nov 2026']])).toEqual([
+      ['M1', 'won', 'Active'], ['M2', 'open', 'Active'], ['M3', 'won', 'Completed'], ['M4', 'lost', 'Cancelled'],
+    ])
+    const hist = await old.query(`select 1 from change_history where field = 'status' and old_value = 'active' and new_value = 'won'`)
+    expect(hist.rows).toHaveLength(1)
+    expect((await old.query<{ d: string }>(`select column_default as d from information_schema.columns where table_name = 'bookings' and column_name = 'status'`)).rows[0].d).toMatch(/open/)
+    await old.close()
+  })
+})

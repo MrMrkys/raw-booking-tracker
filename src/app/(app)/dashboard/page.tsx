@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { fetchBookings, fetchRefs } from '@/lib/data'
-import { VIEWS } from '@/lib/domain'
+import { isCurrent, VIEWS } from '@/lib/domain'
 import { todayISO } from '@/lib/format'
 import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
@@ -23,7 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const slots = Array.from({ length: months }, (_, i) => {
     const idx = m0 - 1 + i, y = y0 + Math.floor(idx / 12), m = (idx % 12) + 1
     const from = `${y}-${pad(m)}-01`, to = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`
-    return { y, m, from, to, label: `${MONTH[m - 1]} ${String(y).slice(2)}`, rows: bookings.filter((b) => b.status === 'active' && b.trip_start_date >= from && b.trip_start_date <= to) }
+    return { y, m, from, to, label: `${MONTH[m - 1]} ${String(y).slice(2)}`, rows: bookings.filter((b) => isCurrent(b.status) && b.trip_start_date >= from && b.trip_start_date <= to) }
   })
   const colour = new Map(routes.map((r, i) => [r.id, SERIES[i % SERIES.length]]))
   const peak = Math.max(1, ...slots.map((s) => s.rows.length))

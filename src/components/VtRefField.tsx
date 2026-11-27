@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useId, useRef, useState } from 'react'
+import { STATUS_LABEL } from '@/lib/domain'
 
 type Hit = { id: string; vt_ref: string; destination: string; trip_start_date: string; status: string; lead: string }
 const NAMES: Record<string, string> = { camino: 'Camino Route', uk: 'United Kingdom', au: 'Australia', nz: 'New Zealand', alps: 'ALPS' }
@@ -55,7 +56,7 @@ export function VtRefField({ defaultValue = '', name = 'vt_ref', required = true
       <p id={`${id}-s`} role="status" aria-live="polite" className="mt-1.5 text-xs min-h-5">
         {typed.length < 2 ? <span className="text-muted">Type the VT reference. Matching bookings appear as you type.</span>
           : hits === null ? <span className="text-muted">Checking…</span>
-          : exact ? <span className="chip chip-ok !whitespace-normal">Found: {exact.lead || 'No traveller'} · starts {fmt(exact.trip_start_date)} · {NAMES[exact.destination] ?? exact.destination}{exact.status !== 'active' && ` · ${exact.status}`}</span>
+          : exact ? <span className="chip chip-ok !whitespace-normal">Found: {exact.lead || 'No traveller'} · starts {fmt(exact.trip_start_date)} · {NAMES[exact.destination] ?? exact.destination}{exact.status !== 'won' && ` · ${STATUS_LABEL[exact.status as keyof typeof STATUS_LABEL] ?? exact.status}`}</span>
           : hits.length ? <span className="text-muted">No exact match yet. Pick a suggestion or keep typing.</span>
           : <span className="chip chip-warn !whitespace-normal">No booking has this VT reference. Check it before saving.</span>}
       </p>

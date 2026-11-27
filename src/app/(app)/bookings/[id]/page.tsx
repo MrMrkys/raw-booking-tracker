@@ -77,6 +77,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
           <span className="chip">{STATUS_LABEL[b.status]}</span>
+          {b.trip_start_date < today && <span className="chip">Departed</span>}
           {b.may_contact === 'no' && <span className="chip chip-bad">Do not contact</span>}
         </div>
         <p className="text-muted mt-1 break-words">
@@ -266,15 +267,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <TabPanel id="history">
           {canWrite && (
             <div className="flex flex-wrap gap-4 items-end pb-4 mb-4 border-b border-line">
-              {b.status === 'cancelled' ? (
-                <form action={A.setStatus.bind(null, id, 'active')}><button className="btn">Restore booking</button></form>
-              ) : (
-                <form action={A.setStatus.bind(null, id, 'cancelled')} className="flex gap-2 items-end">
-                  <div><label className="label" htmlFor="reason">Reason for cancelling</label><input id="reason" name="reason" required className="input" /></div>
-                  <button className="btn btn-danger">Cancel booking</button>
-                </form>
-              )}
-              {b.status === 'active' && <form action={A.setStatus.bind(null, id, 'completed')}><button className="btn">Mark completed</button></form>}
+              <form action={A.setStatus.bind(null, id)} className="flex flex-wrap gap-2 items-end">
+                <div><label className="label" htmlFor="status">Status</label>
+                  <select id="status" name="status" defaultValue={b.status} className="input">
+                    {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select></div>
+                <div><label className="label" htmlFor="reason">Reason (needed for LOST, Abandoned, Suspended)</label><input id="reason" name="reason" className="input" /></div>
+                <button className="btn">Change status</button>
+              </form>
               {perms.has('admin.delete') && (
                 <a href={`/bookings/${id}?${new URLSearchParams({ ...(tab ? { tab } : {}), ...(ret ? { ret } : {}), delete: '1' })}`} className="btn btn-danger ml-auto">Delete permanently (admin)</a>
               )}

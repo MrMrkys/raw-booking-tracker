@@ -72,8 +72,12 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
   if (!route) return { skip: `No route is set up for trip code "${prefix ?? 'blank'}"` }
   const start = day(f.OPPORTUNITY_FIELD_3)
   if (!start) return { skip: 'No trip start date on the opportunity' }
+  // FR-I11: the booking status is the Insightly Current State. A new booking is never made for a closed opportunity.
+  const state = String(f.OPPORTUNITY_STATE ?? 'OPEN').trim().toLowerCase()
+  if (state !== 'open' && state !== 'won') return { skip: `Opportunity is ${state.toUpperCase()}` }
 
   const checks: string[] = []
+  if (state === 'won') checks.push('Insightly says WON; enter the deposit date')
   const parts = String(f.OPPORTUNITY_NAME ?? '').split(' / ').map((s) => s.trim())
   const description = parts.length >= 5 ? parts[3] : text(f.OPPORTUNITY_NAME)
 
@@ -106,7 +110,7 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
 
   const booking = {
     vt_ref: vt, route_id: route.id,
-    trip_code: `${prefix}_${start.replace(/-/g, '.')}`, trip_description: description, trip_start_date: start,
+    status: state, trip_code: `${prefix}_${start.replace(/-/g, '.')}`, trip_description: description, trip_start_date: start,
     sales_agent_id: agent.id, travel_agent_name: text(f.OPPORTUNITY_FIELD_15),
     special_requests: text(f.Special_Requests__c), client_expectations: text(f.Customer_Expectations__c),
     date_booked: day(f.OPPORTUNITY_FIELD_25) ?? day(f.DATE_CREATED_UTC),

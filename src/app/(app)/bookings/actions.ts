@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { validateDates } from '@/lib/dates'
-import { CHECKLIST } from '@/lib/domain'
+import { CHECKLIST, STATUS_LABEL, STATUS_NEEDS_REASON, type BookingStatus } from '@/lib/domain'
 import { bookingKeys, bookingSchema, noteSchema, readForm, travellerSchema } from '@/lib/schemas'
 import { requirePerm } from '@/lib/session'
 
@@ -80,15 +80,22 @@ export async function updateBooking(id: string, fd: FormData) {
   return back(id, 'saved', 'Saved')
 }
 
-export async function setStatus(id: string, status: 'active' | 'cancelled' | 'completed', fd: FormData) {
+/** FR-014: statuses follow Insightly. WON needs a deposit date; LOST, Abandoned and Suspended need a reason (kept as a note). */
+export async function setStatus(id: string, fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
+  const status = String(fd.get('status')) as BookingStatus
+  if (!(status in STATUS_LABEL)) return back(id, 'error', 'Unknown status')
   const reason = String(fd.get('reason') ?? '').trim()
-  if (status === 'cancelled' && !reason) return back(id, 'error', 'Say why the booking is cancelled')
+  if (STATUS_NEEDS_REASON.includes(status) && !reason) return back(id, 'error', `Say why the booking is ${STATUS_LABEL[status]}`)
+  if (status === 'won') {
+    const { data: b } = await sb.from('bookings').select('deposit_paid').eq('id', id).maybeSingle()
+    if (!b?.deposit_paid) return back(id, 'error', 'WON is used only once the deposit is paid. Enter the deposit date on the Booking tab first.')
+  }
   const { error } = await sb.from('bookings').update({ status, updated_by: me.id }).eq('id', id)
   if (error) return back(id, 'error', error.message)
-  if (reason) await sb.from('notes').insert({ booking_id: id, category: 'general', body: `Status set to ${status}. ${reason}`, author_id: me.id })
+  if (reason) await sb.from('notes').insert({ booking_id: id, category: 'general', body: `Status set to ${STATUS_LABEL[status]}. ${reason}`, author_id: me.id })
   revalidatePath('/bookings')
-  return back(id, 'saved', `Status: ${status}`)
+  return back(id, 'saved', `Status: ${STATUS_LABEL[status]}`)
 }
 
 export async function deleteBooking(id: string, fd: FormData) {

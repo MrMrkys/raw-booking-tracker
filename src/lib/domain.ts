@@ -42,7 +42,13 @@ export const DATE_LABEL: Record<string, string> = Object.fromEntries(
   [...MILESTONES, ...OTHER_DATES, { key: 'trip_start_date', label: 'Trip start' }].map((d) => [d.key, d.label]),
 )
 
-export const STATUS_LABEL = { active: 'Active', completed: 'Completed', cancelled: 'Cancelled' } as const
+// FR-014: statuses follow the Insightly Current State. WON is used only once the deposit is paid.
+export const STATUS_LABEL = { open: 'Open', won: 'WON', lost: 'LOST', abandoned: 'Abandoned', suspended: 'Suspended' } as const
+export type BookingStatus = keyof typeof STATUS_LABEL
+/** Open and WON bookings are current; LOST, Abandoned and Suspended drop out of the default lists and counts. */
+export const isCurrent = (status: string) => status === 'open' || status === 'won'
+/** Moving to these needs a reason, kept as a note. */
+export const STATUS_NEEDS_REASON: readonly BookingStatus[] = ['lost', 'abandoned', 'suspended']
 export const NOTE_CATEGORY = {
   general: 'General', sales: 'Sales', ops: 'Ops', cs: 'CS', finance: 'Finance', on_trail: 'On trail',
 } as const
@@ -57,6 +63,6 @@ export const VIEWS = [
   { key: 'attention', label: 'Needs attention' },
   { key: 'next30', label: 'Departing in 30 days' },
   { key: 'awaiting', label: 'Awaiting payment' },
-  { key: 'all', label: 'All active' },
+  { key: 'all', label: 'All open and WON' },
 ] as const
 export type ViewKey = (typeof VIEWS)[number]['key']
