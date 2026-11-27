@@ -16,31 +16,31 @@
   --gold: #f1b51c;
 
   /* colour: semantic tokens */
-  --bg: light-dark(#f1f4fa, #0a1024);
-  --surface: light-dark(#ffffff, #131c38);
+  --bg: light-dark(#f1f4fa, #0e1a48);
+  --surface: light-dark(#ffffff, #15245a);
   --ink: light-dark(#191919, #f5f5f5);
-  --muted: light-dark(#575d6c, #aab3c9);
-  --line: light-dark(#dde2ec, #232e52);
-  --line-strong: light-dark(#c6cddb, #34406a);
-  --line-input: light-dark(#868c9c, #7883a3);
+  --muted: light-dark(#575d6c, #b3bdd6);
+  --line: light-dark(#dde2ec, #263774);
+  --line-strong: light-dark(#c6cddb, #37498a);
+  --line-input: light-dark(#868c9c, #7d8cbc);
   --accent: light-dark(#25408f, #99ccff);
   --accent-ink: light-dark(#ffffff, #112369);
-  --accent-soft: light-dark(#e6edfc, #1b2a57);
+  --accent-soft: light-dark(#e6edfc, #22357a);
   --ok: light-dark(#2f6b1f, #9fd68a);
-  --ok-soft: light-dark(#e8f4e2, #17301a);
+  --ok-soft: light-dark(#e8f4e2, #183a2c);
   --bad: light-dark(#b42318, #ff9b8f);
-  --bad-soft: light-dark(#fdeceb, #3b1a1d);
+  --bad-soft: light-dark(#fdeceb, #43203a);
   --warn: light-dark(#a3410b, #ffb27a);
-  --warn-soft: light-dark(#fff0e4, #3a2416);
+  --warn-soft: light-dark(#fff0e4, #43302f);
 
   /* colour: glass and ambient background */
-  --glow-1: light-dark(rgba(241, 181, 28, 0.16), rgba(241, 181, 28, 0.10));
-  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.42));
-  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(21, 31, 62, 0.60));
-  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(19, 28, 56, 0.88));
+  --glow-1: light-dark(rgba(241, 181, 28, 0.10), rgba(241, 181, 28, 0));
+  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.55));
+  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(22, 38, 96, 0.58));
+  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(20, 34, 88, 0.90));
   --glass-border: light-dark(rgba(17, 35, 105, 0.10), rgba(153, 204, 255, 0.12));
   --glass-highlight: light-dark(rgba(255, 255, 255, 0.80), rgba(153, 204, 255, 0.07));
-  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(10, 16, 36, 0.88));
+  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(11, 21, 60, 0.88));
   --field-disabled: light-dark(rgba(17, 35, 105, 0.04), rgba(153, 204, 255, 0.05));
   --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(153, 204, 255, 0.08));
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
@@ -98,11 +98,13 @@ html { accent-color: var(--accent); caret-color: var(--accent); scrollbar-color:
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  --default-transition-duration: var(--dur);
+  --default-transition-timing-function: var(--ease);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(60rem 38rem at 8% -8%, var(--glow-1), transparent 62%), radial-gradient(52rem 36rem at 104% 0%, var(--glow-2), transparent 58%);
+  background-image: radial-gradient(56rem 36rem at 0% 108%, var(--glow-1), transparent 62%), radial-gradient(52rem 36rem at 104% 0%, var(--glow-2), transparent 58%);
   background-attachment: fixed;
   color: var(--ink); font-size: 15px; line-height: var(--leading-body); -webkit-font-smoothing: antialiased;
 }
@@ -132,13 +134,15 @@ h1 { font-weight: 700; }
     transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
   .input:hover:not(:disabled) { border-color: var(--muted); }
   .input:focus { border-color: var(--focus); }
+  .input:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+  .input[type='search'] { border-radius: var(--radius-pill); }
   .input:disabled { background: var(--field-disabled); color: var(--muted); }
   .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-weight: 500; cursor: pointer;
-    transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease); }
+    transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease), filter var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
   .btn:active { filter: brightness(0.96); }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .btn-primary:hover { border-color: var(--accent); color: var(--accent-ink); filter: brightness(1.12); box-shadow: 0 4px 14px var(--shadow-ink-md); }
+  .btn-primary:hover { border-color: var(--accent); color: var(--accent-ink); filter: saturate(1.15) brightness(1.08); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); transform: translateY(-1px); }
   .btn-danger { color: var(--bad); }
   .btn-danger:hover { color: var(--bad); border-color: var(--bad); }
   /* Saving feedback: the pressed button (PendingForms) or an ActionForm's main button shows a small spinner. */
@@ -176,7 +180,7 @@ h1 { font-weight: 700; }
   .icon-btn:hover, .icon-btn:focus-visible { background: var(--hover); color: var(--ink); border-color: var(--line-strong); }
   .icon-btn-ok:hover, .icon-btn-ok:focus-visible { color: var(--ok); }
   .icon-btn-bad:hover, .icon-btn-bad:focus-visible { color: var(--bad); }
-  .icon-btn::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 1.3; white-space: nowrap; background: var(--ink); color: var(--bg); opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .icon-btn::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 1.3; white-space: nowrap; background: var(--ink); color: var(--bg); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
   .icon-btn:hover::after, .icon-btn:focus-visible::after { opacity: 1; }
 }
 
@@ -204,14 +208,14 @@ h1 { font-weight: 700; }
 
 @layer components {
   .toaster { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 8px; width: min(30rem, calc(100% - 2rem)); pointer-events: none; }
-  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow-md);
-    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-left-width: 4px; animation: toast-in 180ms ease-out; }
-  .toast-ok { border-left-color: var(--ok, #1a7f4b); }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: var(--radius-lg); font-size: 14px; box-shadow: var(--shadow-md);
+    background: var(--glass-strong); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); color: var(--ink); border: 1px solid var(--line); animation: toast-in var(--dur) var(--ease); }
+  .toast-ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok-soft) 70%, var(--glass-strong)); }
   .toast-ok > svg { color: var(--ok, #1a7f4b); }
-  .toast-bad { border-left-color: var(--bad, #b42318); }
+  .toast-bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 70%, var(--glass-strong)); }
   .toast-bad > svg { color: var(--bad, #b42318); }
   .toast-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .toast-x { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; color: var(--muted); cursor: pointer; }
+  .toast-x { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--radius-pill); color: var(--muted); cursor: pointer; }
   .toast-x:hover { color: var(--ink); background: var(--hover); }
   @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
   @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

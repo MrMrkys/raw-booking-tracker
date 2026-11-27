@@ -37,7 +37,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <section aria-label="Booking counts" className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {cards.map((c) => (
-          <Link key={c.key} href={`/bookings?view=${c.key}`} className="card card-strong p-4 transition-[transform] duration-150 hover:-translate-y-0.5 focus-visible:-translate-y-0.5">
+          <Link key={c.key} href={`/bookings?view=${c.key}`} className="card card-strong p-4 transition-[transform] hover:-translate-y-0.5 focus-visible:-translate-y-0.5">
             <span className="block text-3xl font-semibold tabular-nums">{c.n}</span>
             <span className="mt-1 block text-sm text-muted">{c.label}</span>
           </Link>

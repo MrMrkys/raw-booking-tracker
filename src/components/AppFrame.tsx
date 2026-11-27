@@ -1,4 +1,5 @@
 'use client'
+import { BrandLogo } from '@/components/LegalPage'
 import { ArrowRightLeft, DatabaseBackup, Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -25,7 +26,7 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
   const current = (href: string) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'))
   const main = items.filter((i) => !i.admin), admin = items.filter((i) => i.admin)
 
-  const lbl = `transition-opacity duration-150 ${compact ? 'md:opacity-0' : ''}`
+  const lbl = `transition-opacity ${compact ? 'md:opacity-0' : ''}`
   const link = (i: NavItem) => {
     const Icon = ICONS[i.icon]
     const cls = 'nav-link group relative'
@@ -36,13 +37,13 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
   }
 
   return (
-    <div className={`min-h-screen md:grid transition-[grid-template-columns] duration-200 ${collapsed ? 'md:grid-cols-[68px_1fr]' : 'md:grid-cols-[232px_1fr]'}`}>
+    <div className={`min-h-screen md:grid transition-[grid-template-columns] ${collapsed ? 'md:grid-cols-[68px_1fr]' : 'md:grid-cols-[232px_1fr]'}`}>
       <div className="md:relative md:z-30" onMouseEnter={() => collapsed && setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => collapsed && setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false) }}>
-      <aside className={`glass-bar border-b md:border-b-0 md:border-r p-3 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] md:duration-150 ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
+      <aside className={`glass-bar border-b md:border-b-0 md:border-r p-3 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
         <Link href="/dashboard" className="group relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-1.5 py-2 font-semibold tracking-tight whitespace-nowrap">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-md" />
-          <span className={lbl}>RAW Travel <span className="text-muted font-normal">Bookings</span></span>
+          <img src="/icon.png" alt="" width={28} height={28} className={`size-7 shrink-0 rounded-md ${compact ? '' : 'md:hidden'}`} />
+          <span className={`${lbl} flex items-baseline gap-2`}><span className={compact ? 'md:hidden' : 'hidden md:inline-flex'}><BrandLogo className="!h-6" /></span><span className={compact ? '' : 'md:hidden'}>RAW Travel</span> <span className="text-muted font-normal">Bookings</span></span>
           
         </Link>
         <nav aria-label="Main" className="mt-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible md:flex-1">
