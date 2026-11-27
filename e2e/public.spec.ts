@@ -9,6 +9,19 @@ test.describe('public pages and locked doors', () => {
     await expect(page.getByLabel('Password')).toHaveCount(0)
   })
 
+  test('the home, privacy and terms pages are public and link to each other', async ({ page }) => {
+    for (const [path, heading] of [['/', 'RAW Booking Tracker'], ['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
+      await page.goto(path)
+      await expect(page, `${path} should stay public`).toHaveURL(new RegExp(`${path === '/' ? '/$' : path}`))
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Terms of Service' })).toBeVisible()
+      await expect(page.locator('body')).not.toContainText('@rawtravel.com')
+    }
+    await page.goto('/login')
+    await expect(page.getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
+  })
+
   test('app pages send a signed-out visitor to sign in', async ({ page }) => {
     for (const path of ['/dashboard', '/bookings', '/admin/users', '/admin/reassign', '/admin/backups']) {
       await page.goto(path)

@@ -33,6 +33,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           {alt === '1' && <input type="hidden" name="other" value="1" />}
           <button className="google-btn"><GoogleLogo />Continue with Google</button>
         </form>
+        <p className="mt-6 text-xs text-muted">By signing in you agree to the <a href="/terms" className="underline">Terms of Service</a> and <a href="/privacy" className="underline">Privacy Policy</a>.</p>
       </div>
     </main>
   )

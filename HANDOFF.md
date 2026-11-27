@@ -53,7 +53,7 @@ Done 27 Nov: migrations 0014 to 0017 live, admin lead times and add-on list, PAX
 5. Benchmark the list at 5,000 synthetic bookings locally (never against live data). VT reference hint.
 
 ## Other backlog
-Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed). Google consent-screen app name still shows the Supabase domain (custom domain or brand verification undecided). Supabase "Leaked password protection". Off-site copy of backups (they live in the same Supabase project). Companion documents. Privacy/terms pages (recoverable at commit 87628d1).
+Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed). Google consent-screen app name still shows the Supabase domain (custom domain or brand verification undecided). Supabase "Leaked password protection". Off-site copy of backups (they live in the same Supabase project). Companion documents. Public home, privacy and terms pages exist for Google branding verification.
 
 ## Gotchas
 - Insightly's webhook form sends no custom headers or body, so the secret travels in the URL. Keep it out of chat and files.
