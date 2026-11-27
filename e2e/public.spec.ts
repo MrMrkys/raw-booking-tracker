@@ -15,8 +15,7 @@ test.describe('public pages and locked doors', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'RAW Booking Tracker' })).toBeVisible()
       await expect(page.getByRole('img', { name: 'RAW Travel' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-      await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
-      await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Terms of Service' })).toBeVisible()
+      await expect(page.getByRole('link', { name: /Privacy|Terms/ })).toHaveCount(0)
     }
     await expect(page).toHaveTitle('Sign in · RAW Booking Tracker')
     for (const [path, heading] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
