@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const GENERIC = 'Sign-in did not work. Please try again or contact your administrator.'
+const GENERIC = 'Sign-in did not work. Check that you chose your RAW Travel Google account, then try again. If it still does not work, ask your manager or an administrator.'
 
 test.describe('public pages and locked doors', () => {
   test('the sign-in page offers Google sign-in', async ({ page }) => {
@@ -9,17 +9,24 @@ test.describe('public pages and locked doors', () => {
     await expect(page.getByLabel('Password')).toHaveCount(0)
   })
 
-  test('the home, privacy and terms pages are public and link to each other', async ({ page }) => {
-    for (const [path, heading] of [['/', 'RAW Booking Tracker'], ['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
+  test('the home page is the sign-in screen, and the privacy and terms pages are public', async ({ page }) => {
+    for (const path of ['/', '/login']) {
       await page.goto(path)
-      await expect(page, `${path} should stay public`).toHaveURL(new RegExp(`${path === '/' ? '/$' : path}`))
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'RAW Booking Tracker' })).toBeVisible()
+      await expect(page.getByRole('img', { name: 'RAW Travel' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Terms of Service' })).toBeVisible()
+    }
+    await expect(page).toHaveTitle('Sign in · RAW Booking Tracker')
+    for (const [path, heading] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
+      await page.goto(path)
+      await expect(page, `${path} should stay public`).toHaveURL(new RegExp(path))
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: heading })).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/')
       await expect(page.locator('body')).not.toContainText('@rawtravel.com')
     }
-    await page.goto('/login')
-    await expect(page.getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
   })
 
   test('app pages send a signed-out visitor to sign in', async ({ page }) => {

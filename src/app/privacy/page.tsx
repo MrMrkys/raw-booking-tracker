@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Privacy Policy · RAW Booking Tracke
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy Policy">
+    <LegalPage title="Privacy Policy" current="/privacy">
       <p>The RAW Booking Tracker (&ldquo;the Tracker&rdquo;) is an internal tool used by RAW Travel staff to manage travel bookings. This policy explains what personal information the Tracker holds, why, who can see it and how it is protected.</p>
 
       <Section h="1. Who this covers">
