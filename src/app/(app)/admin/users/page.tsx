@@ -97,7 +97,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
             {(audit as { id: number; event_type: string; actor_id: string | null; detail: Record<string, unknown>; at: string }[]).map((e) => (
               <li key={e.id}><span className="text-muted">{fmtDateTime(e.at)} · {users.find((u) => u.id === e.actor_id)?.display_name ?? 'System'} · </span>{e.event_type.replace(/_/g, ' ')}
                 {e.event_type === 'sign_in_refused' && <span className="text-muted"> {String(e.detail.email ?? 'unknown account')} ({String(e.detail.reason ?? '').replace(/_/g, ' ')})</span>}
-                {e.event_type === 'bulk_reassign' && <span className="text-muted"> {String(e.detail.count)} bookings to {users.find((u) => u.id === e.detail.to)?.display_name ?? 'someone'}</span>}
+                {e.event_type === 'bulk_reassign' && <span className="text-muted"> {e.detail.count != null ? `${String(e.detail.count)} bookings` : 'bookings'} to {users.find((u) => u.id === e.detail.to)?.display_name ?? 'someone'}</span>}
                 {e.event_type === 'user_change' && <span className="text-muted"> {String(e.detail.user)}: {String(e.detail.role_from ?? 'none')} → {String(e.detail.role_to ?? 'none')}</span>}</li>
             ))}
           </ul>

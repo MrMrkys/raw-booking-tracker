@@ -119,7 +119,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </ol>
         {open.length > 0 && (
           <p className="mt-4 text-sm"><span className="text-muted">Outstanding: </span>
-            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? (isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink !border-[var(--line-input)]') : ''}`}>{o.label}</span>)}</p>
+            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? (isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink !border-[var(--line-input)]') : ''}`}>{o.due && <strong className="font-semibold mr-1">Due:</strong>}{o.label}</span>)}</p>
         )}
       </section>
 

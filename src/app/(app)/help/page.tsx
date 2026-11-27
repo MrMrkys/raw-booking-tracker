@@ -23,7 +23,7 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
   { id: 'booking', title: 'A booking', body: ['The header shows the status, the people looking after it and the next step.', 'Booking details and Special requests save together with the Save button at the bottom. Travellers save one at a time.', 'Checklist rows save on their own: pick a status, or type a note and click away. Each row shows when it was last saved.', 'If a save fails, nothing you typed is lost: the message says what to fix and the cursor goes to that field.'] },
   { id: 'issues', title: 'Client issues', body: ['Log a complaint or concern against a booking. An open issue turns orange after 7 days.', 'Mark it resolved with the tick, or reopen it if it comes back.'] },
   { id: 'bulletin', title: 'Bulletin', body: ['Dates to book early, avoid or that are blacked out on each route, so sales and operations see the same calendar.'] },
-  { id: 'tasks', title: 'Tasks', body: ['Jobs one person gives another, with a priority and a due date. My tasks shows what is assigned to you; overdue tasks show in red.'] },
+  { id: 'tasks', title: 'Tasks', body: ['Jobs one person gives another, with a priority and a due date. My tasks shows what is assigned to you; overdue tasks show in orange, like anything else that needs action now.'] },
   { id: 'admin', title: 'Admin', body: ['Users and roles: add a person before they first sign in with their rawtravel.com Google account.', 'Reassign moves many bookings from one person to another. Settings holds lead times and the add-on list. Backups run every night.'] },
 ]
 

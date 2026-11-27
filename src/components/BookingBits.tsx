@@ -25,11 +25,11 @@ export function ChecklistRow({ action, label, status, note, options, disabled, s
   const submit = (el: HTMLElement) => el.closest('form')?.requestSubmit()
   return (
     <form action={action} data-autosave className="grid md:grid-cols-[170px_minmax(220px,260px)_1fr] gap-2 items-center">
-      <span className="font-medium">{label}{saved && <span className="block text-xs font-normal text-muted" title={saved.title}>Saved {saved.text}</span>}</span>
+      <span className="font-medium">{label}{saved && <span role="status" className="block text-xs font-normal text-muted" title={saved.title}>Saved {saved.text}</span>}</span>
       <select name="status" defaultValue={status} aria-label={`${label} status`} className="input" disabled={disabled} onChange={(e) => submit(e.currentTarget)}>
         {options.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
-      <input name="note" defaultValue={note} aria-label={`${label} note`} placeholder="Note (saves when you leave the box)" className="input" disabled={disabled}
+      <input name="note" defaultValue={note} aria-label={`${label} note`} placeholder="Note" className="input" disabled={disabled}
         onBlur={(e) => { if (e.currentTarget.value !== note) submit(e.currentTarget) }} />
       <button className="sr-only">Save {label}</button>
     </form>
