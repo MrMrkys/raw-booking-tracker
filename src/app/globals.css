@@ -47,6 +47,9 @@
   --field: light-dark(rgba(255, 255, 255, 0.94), rgba(5, 6, 8, 0.92));
   --field-disabled: light-dark(rgba(17, 35, 105, 0.04), rgba(255, 255, 255, 0.04));
   --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(255, 255, 255, 0.06));
+  --pressed: light-dark(rgba(37, 64, 143, 0.13), rgba(153, 204, 255, 0.14)); /* button held down */
+  --glass-rim: light-dark(rgba(17, 35, 105, 0.05), rgba(0, 0, 0, 0.35)); /* inner bottom edge so glass reads as a sheet */
+  --scrim: light-dark(rgba(11, 16, 34, 0.28), rgba(0, 0, 0, 0.55)); /* behind pop-ups */
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
 
   /* chart series (non-text marks, 3:1 against the surface) */
@@ -60,15 +63,18 @@
   /* depth: navy-tinted shadows */
   --shadow-ink-sm: light-dark(rgba(17, 35, 105, 0.06), rgba(0, 0, 0, 0.35));
   --shadow-ink-md: light-dark(rgba(17, 35, 105, 0.10), rgba(0, 0, 0, 0.50));
-  --shadow-sm: 0 1px 2px var(--shadow-ink-sm);
-  --shadow-md: 0 12px 36px var(--shadow-ink-md);
+  --shadow-sm: 0 1px 2px var(--shadow-ink-sm), 0 4px 12px var(--shadow-ink-sm);
+  --shadow-md: 0 2px 6px var(--shadow-ink-sm), 0 18px 48px var(--shadow-ink-md);
   --focus: var(--accent);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
 
   /* blur, shape, motion, type */
   --blur: 16px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
+  --radius-xl: 24px; /* cards and pop-ups */
+  --saturate: 170%;
   --radius-pill: 999px;
   --dur: 250ms;
   --ease: cubic-bezier(0.45, 0, 0.25, 1);
@@ -125,29 +131,31 @@ p, li, dd { text-wrap: pretty; }
 @layer components {
   .glass, .card, .glass-bar {
     background: var(--glass);
-    -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-    backdrop-filter: blur(var(--blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
+    backdrop-filter: blur(var(--blur)) saturate(var(--saturate));
     border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-rim);
   }
-  .card { border-radius: var(--radius-lg); }
+  .card { border-radius: var(--radius-xl); }
   .glass-bar { border-radius: 0; box-shadow: none; border-top: 0; border-left: 0; background: var(--bar); border-color: var(--bar-border); --accent-soft: var(--bar-active); }
   .card-strong { background: var(--glass-strong); }
-  .raised { box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight); }
+  .raised { box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-rim); }
   .label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .input { width: 100%; background: var(--field); border: 1px solid var(--line-input); border-radius: var(--radius-md); padding: 6px 10px; min-height: 36px; color: var(--ink);
     transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
   .input:hover:not(:disabled) { border-color: var(--muted); }
   .input:focus { border-color: var(--focus); }
-  .input:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+  .input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .input[type='search'] { border-radius: var(--radius-pill); }
   .input:disabled { background: var(--field-disabled); color: var(--muted); }
   .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-weight: 500; cursor: pointer;
     transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease), filter var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
-  .btn:active { filter: brightness(0.96); }
+  .btn:active { transform: scale(0.97); background: var(--pressed); }
+  .btn:focus-visible, .nav-link:focus-visible, .icon-btn:focus-visible { box-shadow: var(--focus-ring); }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .btn-primary:hover { border-color: var(--accent); color: var(--accent-ink); filter: saturate(1.15) brightness(1.08); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); transform: translateY(-1px); }
+  .btn-primary:active { background: var(--accent); filter: brightness(0.94); transform: scale(0.97); box-shadow: none; }
   .btn-danger { color: var(--bad); }
   .btn-danger:hover { color: var(--bad); border-color: var(--bad); }
   /* Saving feedback: the pressed button (PendingForms) or an ActionForm's main button shows a small spinner. */
@@ -191,8 +199,9 @@ p, li, dd { text-wrap: pretty; }
 
 @layer components {
   .modal { margin: auto; width: min(44rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 0; color: var(--ink);
-    background: var(--glass-strong, var(--bg)); border: 1px solid var(--glass-border, var(--line)); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
-  .modal::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(3px); }
+    background: var(--glass-strong, var(--bg)); border: 1px solid var(--glass-border, var(--line)); border-radius: var(--radius-xl); box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate)); backdrop-filter: blur(var(--blur)) saturate(var(--saturate)); }
+  .modal::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .modal[open] { animation: modal-in var(--dur) var(--ease); }
   @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
   @media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }
@@ -213,8 +222,8 @@ p, li, dd { text-wrap: pretty; }
 
 @layer components {
   .toaster { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 8px; width: min(30rem, calc(100% - 2rem)); pointer-events: none; }
-  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: var(--radius-lg); font-size: 14px; box-shadow: var(--shadow-md);
-    background: var(--glass-strong); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); color: var(--ink); border: 1px solid var(--line); animation: toast-in var(--dur) var(--ease); }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: var(--radius-lg); font-size: 14px; box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight);
+    background: var(--glass-strong); -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate)); backdrop-filter: blur(var(--blur)) saturate(var(--saturate)); color: var(--ink); border: 1px solid var(--line); animation: toast-in var(--dur) var(--ease); }
   .toast-ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok-soft) 70%, var(--glass-strong)); }
   .toast-ok > svg { color: var(--ok, #1a7f4b); }
   .toast-bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 70%, var(--glass-strong)); }
