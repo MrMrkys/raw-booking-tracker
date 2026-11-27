@@ -6,9 +6,9 @@ export const LEGAL_UPDATED = '27 November 2026'
 export const APP_NAME = 'RAW Booking Tracker'
 export const GOVERNING_LAW = 'Australia'
 
-/** The RAW Travel logo. The file is white, so light mode shows it dark (see .brand-logo in globals.css). */
-export function BrandLogo() {
-  return <img src={logo.src} width={177} height={32} alt="RAW Travel" className="brand-logo h-8 w-auto" />
+/** The RAW Travel logo, drawn as a mask so it takes the brand colour (navy in light mode, white in dark; see .brand-logo). */
+export function BrandLogo({ className = '' }: { className?: string }) {
+  return <span role="img" aria-label="RAW Travel" className={`brand-logo ${className}`} style={{ '--logo': `url(${logo.src})` } as React.CSSProperties} />
 }
 
 /** Shared shell for the privacy policy and terms of service. No sign-in needed to read them. */

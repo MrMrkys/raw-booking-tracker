@@ -32,10 +32,10 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   }
 
   return (
-    <div role="group" aria-label="Colour theme" className={`${labelled ? 'grid grid-cols-3 w-full' : 'inline-flex'} rounded-[var(--radius-md)] border p-0.5 gap-0.5 bg-[var(--field)]`} style={{ borderColor: 'var(--line-strong)' }}>
+    <div role="group" aria-label="Colour theme" className={`${labelled ? 'grid grid-cols-3 w-full' : 'inline-flex'} rounded-[var(--radius-pill)] border p-0.5 gap-0.5 bg-[var(--field)]`} style={{ borderColor: 'var(--line-strong)' }}>
       {OPTIONS.map(({ value, label, short, Icon }) => (
         <button key={value} type="button" onClick={() => choose(value)} aria-pressed={pref === value} aria-label={label} title={label}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-sm)] cursor-pointer transition-colors text-sm ${labelled ? 'min-h-9 px-2' : 'size-8'} ${pref === value ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
+          className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-pill)] cursor-pointer transition-colors text-sm ${labelled ? 'min-h-9 px-2' : 'size-8'} ${pref === value ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
           <Icon size={15} aria-hidden />{labelled && short}
         </button>
       ))}

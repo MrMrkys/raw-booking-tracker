@@ -7,7 +7,9 @@ import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/d
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
-import { outstandingItems, paymentState } from '@/lib/outstanding'
+import { BulkBar } from '@/components/BulkBar'
+import { reassignSelected } from '@/app/(app)/admin/reassign/actions'
+import { isUrgent, outstandingItems, paymentState } from '@/lib/outstanding'
 import { requireUser } from '@/lib/session'
 
 const PAGE = 50
@@ -47,6 +49,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const shown = rows.slice((page - 1) * PAGE, page * PAGE)
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
   const userName = new Map(users.map((u) => [u.id, u.display_name]))
+  const canBulk = perms.has('admin.reassign')
+  const people = users.filter((u) => u.active && u.role).map((u) => ({ id: u.id, name: u.display_name }))
   const link = (p: number) => {
     const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== 'page') as [string, string][])
     qs.set('page', String(p))
@@ -62,7 +66,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     const key = `${year}-${String(i + 1).padStart(2, '0')}`
     return { key, label: MONTHS[i], n: all.filter((b) => isCurrent(b.status) && b.trip_start_date.startsWith(key)).length }
   })
-  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--radius-md)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
+  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3.5 rounded-[var(--radius-pill)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
   const count = (on: boolean) => `rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`
   const bar = 'flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]'
 
@@ -117,8 +121,10 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="card card-strong mt-4 overflow-x-auto">
+        {canBulk && <BulkBar action={reassignSelected} people={people} ret={here} />}
         <table className="stack-table w-full">
           <thead><tr>
+            {canBulk && <th className="th w-10"><span className="sr-only">Select</span></th>}
             <th className="th">Client</th><th className="th">VT ref</th><th className="th">Route</th><th className="th">Trip start</th>
             <th className="th">Sales / Ops</th><th className="th">Payment</th><th className="th">Outstanding</th>
           </tr></thead>
@@ -128,25 +134,26 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               const due = open.filter((o) => o.due)
               return (
                 <tr key={b.id} className="row-hover">
-                  <td className="td stack-full">
+                  {canBulk && <td className="td max-md:order-first"><input type="checkbox" form="bulk" name="booking" value={b.id} aria-label={`Select ${leadName(b)}`} className="size-4 mt-0.5 cursor-pointer" /></td>}
+                  <td className="td stack-full max-md:!basis-auto max-md:!flex-1">
                     <Link href={`/bookings/${b.id}?ret=${encodeURIComponent(here)}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
                     {b.status !== 'won' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
                     {b.trip_start_date < today && <span className="chip ml-2">Departed</span>}
                   </td>
-                  <td className="td font-mono text-xs">{b.vt_ref ?? <span className="chip chip-warn">Awaiting</span>}</td>
+                  <td className="td font-mono text-xs">{b.vt_ref ?? <span className={`chip font-sans ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : ''}`}>Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>
                   <td className="td whitespace-nowrap max-md:font-medium">{fmtDate(b.trip_start_date)}</td>
                   <td className="td text-muted max-md:order-last max-md:basis-full">{userName.get(b.sales_agent_id) ?? ''}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
                   <td className="td"><span className={`chip ${paymentState(b) === 'paid_in_full' ? 'chip-ok' : ''}`}>{PAYMENT[paymentState(b)]}</span></td>
                   <td className="td">
-                    {due.length ? <span className="chip chip-warn" title={due.map((d) => d.label).join(', ')}>{due.length} due</span> : <span className="text-muted">{open.length ? `${open.length} not yet due` : 'None'}</span>}
+                    {due.length ? <span className={`chip !whitespace-normal ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink'}`} title={due.map((d) => d.label).join(', ')}>{due[0].label}{due.length > 1 ? ` +${due.length - 1}` : ''}<span className="sr-only"> due: {due.map((d) => d.label).join(', ')}</span></span> : <span className="text-muted">{open.length ? `${open.length} not yet due` : 'None'}</span>}
                   </td>
                 </tr>
               )
             })}
-            {!shown.length && <tr><td className="td text-muted" colSpan={7}>No bookings match. {all.length === 0 && 'Add one with New booking, or ask an admin to import a sheet.'}</td></tr>}
+            {!shown.length && <tr><td className="td text-muted" colSpan={canBulk ? 8 : 7}>No bookings match. {all.length === 0 && 'Add one with New booking, or ask an admin to import a sheet.'}</td></tr>}
           </tbody>
         </table>
       </div>

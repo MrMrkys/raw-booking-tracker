@@ -1,15 +1,16 @@
+import { HelpLink } from '@/components/HelpLink'
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChecklistRow, TabJump } from '@/components/BookingBits'
+import { ChecklistRow, ConfirmButton, TabJump } from '@/components/BookingBits'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { BookingForm } from '@/components/BookingForm'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
 import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
-import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
-import { outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
+import { fmtBothZones, fmtDate, fmtDateTime, fmtShortTime, leadName, todayISO } from '@/lib/format'
+import { isUrgent, outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
 import { CHANNEL_LABEL } from '@/lib/issues'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
@@ -82,7 +83,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <header>
         <Link href={backHref} className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`}</h1>
+          <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`} <HelpLink topic="booking" label="A booking" /></h1>
           <span className="chip">{STATUS_LABEL[b.status]}</span>
           {b.trip_start_date < today && <span className="chip">Departed</span>}
           {warnings.map((w) => <span key={w} className="chip chip-warn !whitespace-normal">{w}</span>)}
@@ -118,7 +119,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </ol>
         {open.length > 0 && (
           <p className="mt-4 text-sm"><span className="text-muted">Outstanding: </span>
-            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? 'chip-warn' : ''}`}>{o.label}</span>)}</p>
+            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? (isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink !border-[var(--line-input)]') : ''}`}>{o.due && <strong className="font-semibold mr-1">Due:</strong>}{o.label}</span>)}</p>
         )}
       </section>
 
@@ -126,7 +127,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <TabPanel id="travellers">
           <div className="grid gap-4">
             {b.travellers.map((t) => (
-              <form key={t.id} action={A.updateTraveller.bind(null, id, t.id)} className="border border-line rounded-md p-3 grid gap-3">
+              <form key={t.id} action={A.updateTraveller.bind(null, id, t.id)} className="grid gap-3 pt-4 first:pt-0 border-t border-line first:border-t-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{t.first_name} {t.surname}</span>
                   {t.is_lead ? <span className="chip chip-ok">Lead passenger</span> : canWrite && <button formAction={A.setLead.bind(null, id, t.id)} formNoValidate className="btn !min-h-8">Make lead passenger</button>}
@@ -142,7 +143,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 {canWrite && (
                   <div className="flex gap-2">
                     <button className="btn">Save traveller</button>
-                    {b.travellers.length > 1 && <button formAction={A.removeTraveller.bind(null, id, t.id)} formNoValidate className="btn btn-danger">Remove</button>}
+                    {b.travellers.length > 1 && <ConfirmButton formAction={A.removeTraveller.bind(null, id, t.id)} confirm={`Remove ${t.first_name ?? 'this traveller'} from this booking?`} className="btn btn-danger">Remove</ConfirmButton>}
                   </div>
                 )}
               </form>
@@ -151,7 +152,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {canWrite && (
             <details className="mt-4">
               <summary className="btn inline-flex">+ Add traveller</summary>
-              <form action={A.addTraveller.bind(null, id)} className="mt-3 border border-line rounded-md p-3 grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
+              <form action={A.addTraveller.bind(null, id)} className="mt-3 rounded-[var(--radius-md)] bg-[var(--hover)] p-3 grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
                 <div><label className="label">First name</label><input name="first_name" required className="input" /></div>
                 <div><label className="label">Surname</label><input name="surname" required className="input" /></div>
                 <div><label className="label">Room</label><select name="room_type" className="input"><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
@@ -176,7 +177,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <div className="grid gap-3">
             {CHECKLIST.map((c) => {
               const row = b.checklist_items.find((i) => i.item === c.key)
-              return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
+              return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} saved={row?.updated_at ? { text: fmtShortTime(row.updated_at), title: fmtBothZones(row.updated_at) } : undefined} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
                 options={Object.entries(statusesFor(c.kind))} disabled={!canWrite} />
             })}
           </div>
@@ -264,7 +265,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </div>
           <ul className="mt-3 grid gap-2">
             {issueRows.map((i) => (
-              <li key={i.id} className="border border-line rounded-md p-3">
+              <li key={i.id} className="py-3 first:pt-0 border-t border-line first:border-t-0">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium">{i.client_name}</span><span className="text-muted">{fmtDate(i.contact_date)} · {CHANNEL_LABEL[i.channel]} · handled by {i.handled_by ?? 'not recorded'}</span>
                   {i.resolved_date ? <span className="chip chip-ok">Resolved {fmtDate(i.resolved_date)}</span> : <span className="chip chip-warn">Open</span>}

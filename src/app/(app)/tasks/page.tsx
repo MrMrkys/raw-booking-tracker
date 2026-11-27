@@ -11,7 +11,7 @@ import { IconLink, IconSubmit } from '@/components/IconActions'
 import { createTask, deleteTask, setTaskStatus, updateTask } from './actions'
 
 type Task = { id: string; priority: number; assigned_by: string; assigned_to: string; task: string; due_date: string; status: TaskStatus; notes: string | null }
-const chipFor = (s: string) => (s === 'done' ? 'chip-ok' : s === 'od' ? 'chip-bad' : '')
+const chipFor = (s: string) => (s === 'done' ? 'chip-ok' : s === 'od' ? 'chip-warn' : '')
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string; q?: string; edit?: string }> }) {
   const { error, saved, who = 'mine', show = 'active', new: isNew, q = '', edit } = await searchParams
@@ -49,15 +49,14 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         </FilterGrid>
       </ListToolbar>
       <DestinationBar path="/tasks" dest={dest} />
-      <nav aria-label="Task view" className="grid grid-cols-2 gap-3">
+      <nav aria-label="Task view" className="flex gap-1 rounded-[var(--radius-pill)] glass p-1 w-fit max-w-full overflow-x-auto">
         {([['mine', 'Assigned to me', openMine], ['all', 'All tasks', openAll]] as const).map(([k, label, n]) => {
           const on = who === k
           const qs = new URLSearchParams({ who: k, ...(show !== 'active' ? { show } : {}), ...(q ? { q } : {}) }).toString()
           return (
             <Link key={k} href={`/tasks?${qs}`} aria-current={on ? 'page' : undefined}
-              className={`card p-4 flex items-center justify-between gap-3 transition ${on ? '!border-[var(--accent)] ring-2 ring-[var(--accent)] card-strong' : 'hover:border-[var(--accent)]'}`}>
-              <span className="font-medium">{label}</span>
-              <span className="text-2xl font-semibold tabular-nums">{n}<span className="ml-1 text-xs font-normal text-muted">open</span></span>
+              className={`shrink-0 inline-flex items-center gap-2 min-h-10 px-3.5 rounded-[var(--radius-pill)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
+              {label}<span className="chip !py-0 tabular-nums">{n} open</span>
             </Link>
           )
         })}

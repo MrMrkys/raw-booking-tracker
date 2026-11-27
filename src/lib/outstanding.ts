@@ -25,6 +25,13 @@ export function outstandingItems(b: Input, today: string, leads: Leads = {}): Ou
   return out
 }
 
+/**
+ * One urgency rule for the whole app: orange means "due, and the trip starts within 14 days". Earlier due items are
+ * neutral (due, not late). Trips already under way are not urgent here, matching Needs attention, which skips them.
+ */
+export const URGENT_DAYS = 14
+export const isUrgent = (tripStart: string, today: string) => { const d = daysBetween(today, tripStart); return d >= 0 && d <= URGENT_DAYS }
+
 /** A trip that has not started yet, Open or WON, with at least one due item. */
 export const needsAttention = (b: Input, today: string, leads: Leads = {}) =>
   isCurrent(b.status) && b.trip_start_date >= today && outstandingItems(b, today, leads).some((o) => o.due)
