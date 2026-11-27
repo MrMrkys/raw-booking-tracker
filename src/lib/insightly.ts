@@ -54,17 +54,24 @@ export type Mapped =
   | { skip: string }
   | { booking: Record<string, unknown>; traveller: Record<string, unknown>; note: string }
 
-/** Opportunities created longer ago than this are never turned into bookings (owner decision 27 Nov 2026). */
+/** Open opportunities created longer ago than this are skipped (owner decision 27 Nov 2026), unless the walk is in
+ *  ALWAYS_ACCEPT_FROM_YEAR or later. WON opportunities always come in: they are paid bookings, whatever their age. */
 export const MAX_OPPORTUNITY_AGE_DAYS = 30
+/** Owner rule 27 Nov 2026: "as long as the walk is 2027 we need to add it", whatever the opportunity's age. */
+export const ALWAYS_ACCEPT_FROM_YEAR = 2027
 
 /** Pure mapping from an Insightly Opportunity to our booking. Anything uncertain goes into `checks`, shown in the note. */
 export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[], now = new Date()): Mapped {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)
   if (!id) return { skip: 'No opportunity number' }
-  // The workflow fires on every edit, so an edit to an old opportunity would otherwise create a booking for it.
+  // FR-I11: the booking status is the Insightly Current State. A new booking is never made for a closed opportunity.
+  const state = String(f.OPPORTUNITY_STATE ?? 'OPEN').trim().toLowerCase()
+  if (state !== 'open' && state !== 'won') return { skip: `Opportunity is ${state.toUpperCase()}` }
+  // The workflow fires on every edit, so an edit to an old enquiry would otherwise create a booking for it.
   const created = Date.parse(String(f.DATE_CREATED_UTC ?? ''))
-  if (Number.isFinite(created) && now.getTime() - created > MAX_OPPORTUNITY_AGE_DAYS * 86_400_000) {
-    return { skip: `Opportunity was created more than ${MAX_OPPORTUNITY_AGE_DAYS} days ago` }
+  const walkYear = Number((day(f.OPPORTUNITY_FIELD_3) ?? '0').slice(0, 4))
+  if (state === 'open' && walkYear < ALWAYS_ACCEPT_FROM_YEAR && Number.isFinite(created) && now.getTime() - created > MAX_OPPORTUNITY_AGE_DAYS * 86_400_000) {
+    return { skip: `Open opportunity was created more than ${MAX_OPPORTUNITY_AGE_DAYS} days ago and the walk is before ${ALWAYS_ACCEPT_FROM_YEAR}` }
   }
   // The trip-code field is filled by the website; hand-made opportunities only carry it as the first part of the name ("ESC1FL / 2027.03.30 / ...").
   const prefix = text(f.OPPORTUNITY_FIELD_23) ?? text(String(f.OPPORTUNITY_NAME ?? '').split(' / ')[0])
@@ -72,9 +79,6 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
   if (!route) return { skip: `No route is set up for trip code "${prefix ?? 'blank'}"` }
   const start = day(f.OPPORTUNITY_FIELD_3)
   if (!start) return { skip: 'No trip start date on the opportunity' }
-  // FR-I11: the booking status is the Insightly Current State. A new booking is never made for a closed opportunity.
-  const state = String(f.OPPORTUNITY_STATE ?? 'OPEN').trim().toLowerCase()
-  if (state !== 'open' && state !== 'won') return { skip: `Opportunity is ${state.toUpperCase()}` }
 
   const checks: string[] = []
   if (state === 'won') checks.push('Insightly says WON; enter the deposit date')
