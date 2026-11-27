@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* Visual language: RAW Travel brand on a simple glass interface. Brand blue #25408f leads (actions, focus, current page);
-   light blue #99ccff takes that role in dark mode on a neutral charcoal base (blue is kept for actions only, so the page does not read as blue). Gold #f1b51c is a brand moment only
+   light blue #99ccff takes that role in dark mode on a near-black base with a soft navy sidebar (blue is kept for actions, so the page does not read as blue). Gold #f1b51c is a brand moment only
    (ambient light, selection, chart marks), never text, because it cannot reach 4.5:1 on white. Warnings use their own
    orange so "overdue" never looks like branding. Pill-shaped buttons and chips, smooth ease-in-out motion (brand guide).
    Navigation and card surfaces stay frosted glass; fields and dense data use near-opaque tokens so text keeps 4.5:1. */
@@ -16,16 +16,16 @@
   --gold: #f1b51c;
 
   /* colour: semantic tokens */
-  --bg: light-dark(#f1f4fa, #0f1116);
-  --surface: light-dark(#ffffff, #181b22);
+  --bg: light-dark(#f1f4fa, #08090b);
+  --surface: light-dark(#ffffff, #101215);
   --ink: light-dark(#191919, #f5f5f5);
-  --muted: light-dark(#575d6c, #a8adb8);
-  --line: light-dark(#dde2ec, #262a33);
-  --line-strong: light-dark(#c6cddb, #353a46);
-  --line-input: light-dark(#868c9c, #6f7584);
+  --muted: light-dark(#575d6c, #a3a8b2);
+  --line: light-dark(#dde2ec, #1d2026);
+  --line-strong: light-dark(#c6cddb, #2b2f37);
+  --line-input: light-dark(#868c9c, #626877);
   --accent: light-dark(#25408f, #99ccff);
   --accent-ink: light-dark(#ffffff, #112369);
-  --accent-soft: light-dark(#e6edfc, #1d2b45);
+  --accent-soft: light-dark(#e6edfc, #17233a);
   --ok: light-dark(#2f6b1f, #9fd68a);
   --ok-soft: light-dark(#e8f4e2, #16281d);
   --bad: light-dark(#b42318, #ff9b8f);
@@ -35,12 +35,16 @@
 
   /* colour: glass and ambient background */
   --glow-1: light-dark(rgba(241, 181, 28, 0.10), rgba(241, 181, 28, 0));
-  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.22));
-  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(28, 31, 39, 0.62));
-  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(26, 29, 37, 0.92));
+  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.12));
+  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(18, 20, 24, 0.70));
+  /* The sidebar (and the phone top bar) is soft brand navy in dark mode, so the brand stays visible on a near-black page. */
+  --bar: light-dark(rgba(255, 255, 255, 0.64), rgba(21, 26, 39, 0.96));
+  --bar-border: light-dark(rgba(17, 35, 105, 0.10), #232a3b);
+  --bar-active: light-dark(#e6edfc, #1e2b4a);
+  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(16, 18, 22, 0.94));
   --glass-border: light-dark(rgba(17, 35, 105, 0.10), rgba(255, 255, 255, 0.08));
   --glass-highlight: light-dark(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.05));
-  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(12, 14, 18, 0.88));
+  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(5, 6, 8, 0.92));
   --field-disabled: light-dark(rgba(17, 35, 105, 0.04), rgba(255, 255, 255, 0.04));
   --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(255, 255, 255, 0.06));
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
@@ -84,7 +88,7 @@ html { accent-color: var(--accent); caret-color: var(--accent); scrollbar-color:
   :root { --glass: var(--surface); --glass-strong: var(--surface); --field: var(--surface); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root { --glass: var(--surface); --glass-strong: var(--surface); --field: var(--surface); --blur: 0px; --glass-border: var(--line-strong); --glow-1: transparent; --glow-2: transparent; }
+  :root { --glass: var(--surface); --glass-strong: var(--surface); --field: var(--surface); --blur: 0px; --glass-border: var(--line-strong); --bar: var(--surface); --glow-1: transparent; --glow-2: transparent; }
 }
 
 @theme inline {
@@ -127,7 +131,7 @@ p, li, dd { text-wrap: pretty; }
     box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
   }
   .card { border-radius: var(--radius-lg); }
-  .glass-bar { border-radius: 0; box-shadow: none; border-top: 0; border-left: 0; }
+  .glass-bar { border-radius: 0; box-shadow: none; border-top: 0; border-left: 0; background: var(--bar); border-color: var(--bar-border); --accent-soft: var(--bar-active); }
   .card-strong { background: var(--glass-strong); }
   .raised { box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight); }
   .label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
