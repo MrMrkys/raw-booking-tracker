@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* Visual language: RAW Travel brand on a simple glass interface. Brand blue #25408f leads (actions, focus, current page);
-   light blue #99ccff takes that role in dark mode on a deep-navy (#112369) base. Gold #f1b51c is a brand moment only
+   light blue #99ccff takes that role in dark mode on a neutral charcoal base (blue is kept for actions only, so the page does not read as blue). Gold #f1b51c is a brand moment only
    (ambient light, selection, chart marks), never text, because it cannot reach 4.5:1 on white. Warnings use their own
    orange so "overdue" never looks like branding. Pill-shaped buttons and chips, smooth ease-in-out motion (brand guide).
    Navigation and card surfaces stay frosted glass; fields and dense data use near-opaque tokens so text keeps 4.5:1. */
@@ -16,33 +16,33 @@
   --gold: #f1b51c;
 
   /* colour: semantic tokens */
-  --bg: light-dark(#f1f4fa, #0e1a48);
-  --surface: light-dark(#ffffff, #15245a);
+  --bg: light-dark(#f1f4fa, #0f1116);
+  --surface: light-dark(#ffffff, #181b22);
   --ink: light-dark(#191919, #f5f5f5);
-  --muted: light-dark(#575d6c, #b3bdd6);
-  --line: light-dark(#dde2ec, #263774);
-  --line-strong: light-dark(#c6cddb, #37498a);
-  --line-input: light-dark(#868c9c, #7d8cbc);
+  --muted: light-dark(#575d6c, #a8adb8);
+  --line: light-dark(#dde2ec, #262a33);
+  --line-strong: light-dark(#c6cddb, #353a46);
+  --line-input: light-dark(#868c9c, #6f7584);
   --accent: light-dark(#25408f, #99ccff);
   --accent-ink: light-dark(#ffffff, #112369);
-  --accent-soft: light-dark(#e6edfc, #22357a);
+  --accent-soft: light-dark(#e6edfc, #1d2b45);
   --ok: light-dark(#2f6b1f, #9fd68a);
-  --ok-soft: light-dark(#e8f4e2, #183a2c);
+  --ok-soft: light-dark(#e8f4e2, #16281d);
   --bad: light-dark(#b42318, #ff9b8f);
-  --bad-soft: light-dark(#fdeceb, #43203a);
+  --bad-soft: light-dark(#fdeceb, #361b1b);
   --warn: light-dark(#a3410b, #ffb27a);
-  --warn-soft: light-dark(#fff0e4, #43302f);
+  --warn-soft: light-dark(#fff0e4, #35251b);
 
   /* colour: glass and ambient background */
   --glow-1: light-dark(rgba(241, 181, 28, 0.10), rgba(241, 181, 28, 0));
-  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.55));
-  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(22, 38, 96, 0.58));
-  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(20, 34, 88, 0.90));
-  --glass-border: light-dark(rgba(17, 35, 105, 0.10), rgba(153, 204, 255, 0.12));
-  --glass-highlight: light-dark(rgba(255, 255, 255, 0.80), rgba(153, 204, 255, 0.07));
-  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(11, 21, 60, 0.88));
-  --field-disabled: light-dark(rgba(17, 35, 105, 0.04), rgba(153, 204, 255, 0.05));
-  --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(153, 204, 255, 0.08));
+  --glow-2: light-dark(rgba(153, 204, 255, 0.42), rgba(37, 64, 143, 0.22));
+  --glass: light-dark(rgba(255, 255, 255, 0.64), rgba(28, 31, 39, 0.62));
+  --glass-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(26, 29, 37, 0.92));
+  --glass-border: light-dark(rgba(17, 35, 105, 0.10), rgba(255, 255, 255, 0.08));
+  --glass-highlight: light-dark(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.05));
+  --field: light-dark(rgba(255, 255, 255, 0.94), rgba(12, 14, 18, 0.88));
+  --field-disabled: light-dark(rgba(17, 35, 105, 0.04), rgba(255, 255, 255, 0.04));
+  --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(255, 255, 255, 0.06));
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
 
   /* chart series (non-text marks, 3:1 against the surface) */
