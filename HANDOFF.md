@@ -8,7 +8,7 @@ Internal booking tracker for RAW Travel (Camino routes) replacing per-agent Goog
 ## Where it lives
 - Live: https://raw-booking-tracker.vercel.app (Vercel team slug `mr-mrkys`, project `raw-booking-tracker`)
 - Repo: `MrMrkys/raw-booking-tracker`. Push to `main` auto-deploys (about 90 s).
-- Database: Supabase, Sydney, project id `xkibzgvuwaidhlydilae`. Migrations 0001 to 0013 applied live; 0014 to 0016 are in the repo and must be applied (Supabase tools, not CI) before deploying the code that needs them.
+- Database: Supabase, Sydney, project id `xkibzgvuwaidhlydilae`. Migrations 0001 to 0016 applied live; any newer one in the repo must be applied (Supabase tools, not CI) before deploying the code that needs them.
 - Live data: 236 bookings, all imported or manual (0 from Insightly yet).
 
 ## Stack and commands

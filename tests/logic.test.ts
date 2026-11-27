@@ -6,7 +6,7 @@ import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
 import { matchRoute } from '@/lib/routes'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
-import { needsAttention, outstandingItems, paymentState } from '@/lib/outstanding'
+import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import type { Booking } from '@/lib/types'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
@@ -70,7 +70,7 @@ describe('numbers', () => {
 
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
-  trip_start_date: '2027-04-17', status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
+  trip_start_date: '2027-04-17', pax_count: null, status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', destination: 'camino', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
@@ -92,6 +92,26 @@ describe('outstanding items (FR-023, FR-024)', () => {
     expect(near.find((o) => o.key === 'docs_ready')?.due).toBe(true)
     expect(near.find((o) => o.key === 'transfers_booked')?.due).toBe(false)
     expect(near.find((o) => o.key === 'paid_in_full')?.due).toBe(true)
+  })
+  it('uses admin lead times over the defaults (FR-024)', () => {
+    const near = outstandingItems(base(), '2027-02-20', { docs_ready: 30, transfers_booked: 90 }) // 56 days out
+    expect(near.find((o) => o.key === 'docs_ready')?.due).toBe(false)
+    expect(near.find((o) => o.key === 'transfers_booked')?.due).toBe(true)
+    expect(near.find((o) => o.key === 'paid_in_full')?.due).toBe(true) // no override: default 90
+    expect(outstandingItems(base(), '2026-11-22', { docs_ready: 0 }).find((o) => o.key === 'docs_ready')?.due).toBe(true)
+    expect(needsAttention(base(), '2027-02-20', Object.fromEntries(['docs_ready', 'app_created', 'paid_in_full', 'pack_mailed', 'app_pdf_sent', 'hotel_reservation', 'transfers_booked', 'bags_booked'].map((k) => [k, 1])))).toBe(false)
+  })
+  it('warns when the PAX count and the traveller list differ (FR-I15)', () => {
+    const t = base().travellers
+    expect(paxWarning(base({ pax_count: null }))).toBeNull()
+    expect(paxWarning(base({ pax_count: t.length }))).toBeNull()
+    expect(paxWarning(base({ pax_count: t.length + 1 }))).toBe(`PAX count is ${t.length + 1} but ${t.length} traveller${t.length === 1 ? ' is' : 's are'} listed`)
+  })
+  it('warns when the date in the trip code differs from the trip start (FR-019)', () => {
+    expect(tripCodeDateWarning(base())).toBeNull()
+    expect(tripCodeDateWarning(base({ trip_code: 'ESC1FL' }))).toBeNull()
+    expect(tripCodeDateWarning(base({ trip_code: null }))).toBeNull()
+    expect(tripCodeDateWarning(base({ trip_code: 'ESC1FL_2027.04.18' }))).toMatch(/18\.04\.2027/)
   })
   it('missing VT reference, requested add-ons and CS follow-up are always due', () => {
     const o = outstandingItems(base({ vt_ref: null, cs_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
@@ -192,7 +212,7 @@ describe('Insightly intake mapping', () => {
   it('maps a Camino opportunity to a booking with one lead traveller', () => {
     const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking).toMatchObject({ status: 'open', route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
+    expect(m.booking).toMatchObject({ status: 'open', pax_count: 2, route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
     expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
     expect(m.note).toMatch(/confirm it/)

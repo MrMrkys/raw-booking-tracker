@@ -4,7 +4,7 @@ import { DestinationBar, DestinationComingSoon } from '@/components/DestinationB
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
-import { fetchBookings, fetchRefs } from '@/lib/data'
+import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
 import { outstandingItems, paymentState } from '@/lib/outstanding'
@@ -30,9 +30,9 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   }
   const today = todayISO()
   const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
-  const [everything, { routes, users }] = await Promise.all([fetchBookings(sb), fetchRefs(sb)])
+  const [everything, { routes, users }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
   const all = everything.filter((b) => b.destination === dest)
-  const ctx = { today, userId: me.id }
+  const ctx = { today, userId: me.id, leads }
 
   // Month quick filter: ?month=YYYY-MM shows every booking starting in that month, whatever the view tab.
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month ?? '') ? sp.month : undefined
@@ -124,7 +124,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           </tr></thead>
           <tbody>
             {shown.map((b) => {
-              const open = outstandingItems(b, today)
+              const open = outstandingItems(b, today, leads)
               const due = open.filter((o) => o.due)
               return (
                 <tr key={b.id} className="row-hover">

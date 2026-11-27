@@ -48,6 +48,13 @@ export const OTHER_DATES = [
   { key: 'date_leaving_aus', label: 'Leaving Australia (if early)' },
 ] as const
 
+/** FR-024: every item with a lead time. Admins can change the days in Admin > Settings; these are the defaults (A6). */
+export const LEAD_ITEMS: { key: string; label: string; lead: number }[] = [
+  ...CHECKLIST.map((c) => ({ key: c.key, label: c.label, lead: c.lead })),
+  ...MILESTONES.filter((m) => 'lead' in m).map((m) => ({ key: m.key, label: m.label, lead: (m as { lead: number }).lead })),
+]
+export type Leads = Partial<Record<string, number>>
+
 export const DATE_FIELDS = [...MILESTONES, ...OTHER_DATES].map((d) => d.key)
 export const DATE_LABEL: Record<string, string> = Object.fromEntries(
   [...MILESTONES, ...OTHER_DATES, { key: 'trip_start_date', label: 'Trip start' }].map((d) => [d.key, d.label]),

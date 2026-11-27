@@ -5,9 +5,9 @@ import { BookingSection, RequestsSection } from '@/components/BookingFields'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
-import { BOOKING_SELECT, fetchRefs } from '@/lib/data'
+import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
-import { outstandingItems } from '@/lib/outstanding'
+import { outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
 import { CHANNEL_LABEL } from '@/lib/issues'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
@@ -22,19 +22,23 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const { error, saved, tab, ret, delete: askDelete } = await searchParams
   const backHref = ret && /^\/bookings(\?[^\s#]*)?$/.test(ret) ? ret : '/bookings'
   const { sb, me, perms } = await requireUser()
-  const [{ data }, { routes, users }, notes, logs, hist, issues] = await Promise.all([
+  const [{ data }, { routes, users }, notes, logs, hist, issues, leads, addonOptions] = await Promise.all([
     sb.from('bookings').select(BOOKING_SELECT).eq('id', id).maybeSingle<Booking>(),
     fetchRefs(sb),
     sb.from('notes').select('*').eq('booking_id', id).order('created_at', { ascending: false }),
     sb.from('log_entries').select('*').eq('booking_id', id).order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('change_history').select('*').eq('booking_id', id).order('changed_at', { ascending: false }).limit(100),
     sb.from('complaints').select('id,client_name,contact_date,channel,summary,resolved_date,handled_by').eq('booking_id', id).order('contact_date', { ascending: false }),
+    fetchLeads(sb),
+    fetchAddonOptions(sb),
   ])
   if (!data) notFound()
   const b = { ...data, travellers: [...data.travellers].sort((a, z) => a.position - z.position) }
   const today = todayISO()
   const who = (uid: string | null) => users.find((u) => u.id === uid)?.display_name ?? 'Unknown'
-  const open = outstandingItems(b, today)
+  const open = outstandingItems(b, today, leads)
+  const warnings = [paxWarning(b), tripCodeDateWarning(b)].filter((w): w is string => !!w)
+  const addonChoices = addonOptions.filter((o) => o.active)
   const canWrite = perms.has('bookings.write')
   const route = routes.find((r) => r.id === b.route_id)?.name
   const noteRows = (notes.data ?? []) as Note[]
@@ -79,6 +83,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <span className="chip">{STATUS_LABEL[b.status]}</span>
           {b.trip_start_date < today && <span className="chip">Departed</span>}
           {b.may_contact === 'no' && <span className="chip chip-bad">Do not contact</span>}
+          {warnings.map((w) => <span key={w} className="chip chip-warn !whitespace-normal">{w}</span>)}
         </div>
         <p className="text-muted mt-1 break-words">
           <span className="font-mono">{b.vt_ref ?? 'Awaiting VT reference'}</span>
@@ -216,7 +221,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </ul>
               {canWrite && (
                 <form action={A.addAddon.bind(null, id)} className="mt-3 flex gap-2">
-                  <input name="name" required aria-label="Add-on name" placeholder="Add-on requested" className="input" />
+                  {addonChoices.length ? (
+                    <select name="name" required defaultValue="" aria-label="Add-on" className="input">
+                      <option value="" disabled>Choose an add-on</option>
+                      {addonChoices.map((o) => <option key={o.id} value={o.name}>{o.name}</option>)}
+                    </select>
+                  ) : <input name="name" required aria-label="Add-on name" placeholder="Add-on requested" className="input" />}
                   <button className="btn">Add</button>
                 </form>
               )}

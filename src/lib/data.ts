@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Leads } from './domain'
 import type { Booking, StaffUser } from './types'
 
 export const BOOKING_SELECT = '*, travellers(*), checklist_items(item,status,note,updated_at,updated_by), addons(*)'
@@ -22,4 +23,16 @@ export async function fetchRefs(sb: SupabaseClient) {
     sb.from('app_users').select('id,email,display_name,initials,role,active').order('display_name'),
   ])
   return { routes: (routes.data ?? []) as { id: string; name: string; code_prefix: string | null; active: boolean }[], users: (users.data ?? []) as StaffUser[] }
+}
+
+/** FR-024: admin overrides of the lead times. Items with no row use the defaults in code. */
+export async function fetchLeads(sb: SupabaseClient): Promise<Leads> {
+  const { data } = await sb.from('lead_times').select('item,days')
+  return Object.fromEntries((data ?? []).map((r: { item: string; days: number }) => [r.item, r.days]))
+}
+
+export type AddonOption = { id: string; name: string; active: boolean }
+export async function fetchAddonOptions(sb: SupabaseClient): Promise<AddonOption[]> {
+  const { data } = await sb.from('addon_options').select('id,name,active').order('name')
+  return (data ?? []) as AddonOption[]
 }

@@ -3,7 +3,7 @@
 Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 
 ## Done
-- [x] Schema, RLS, permissions, history and audit (`supabase/migrations` 0001 to 0016)
+- [x] Schema, RLS, permissions, history and audit (`supabase/migrations` 0001 to 0017)
 - [x] Rules: dates, numbers, outstanding items, list filters; 75 tests passing (import tests removed with Import)
 - [x] Sign-in (Google, domain check in callback, trigger and permissions function), no-access page, session proxy
 - [x] Bookings list: saved views, filters, search, paging, month pills, outstanding count, do-not-contact marker
@@ -40,7 +40,7 @@ Last reviewed 27 Nov 2026. Details and reasons are in `specs/NOTES.md`.
 - [x] Statuses to Open/WON/LOST/Abandoned/Suspended, with a migration and mapping of the 236 existing bookings.
 - [x] Hotel reservation item and supplier states; outstanding-items rule.
 - [ ] Insightly webhook updates to existing bookings (conflict rule decided; waits for the owner's field mapping); workflow criteria add LOST/Abandoned/Suspended (owner, in Insightly).
-- [ ] VT reference hint until WON; PAX versus traveller list warning.
+- [x] PAX versus traveller list warning; trip-code date warning (FR-019). [ ] VT reference hint until WON.
 - [x] Remove Import code. [ ] Hide group trips.
-- [ ] Admin-editable "Needs attention" lead times (FR-024) and admin-managed add-on list (FR-064).
+- [x] Admin-editable "Needs attention" lead times (FR-024) and admin-managed add-on list (FR-064), Admin > Settings (0017).
 - [ ] Benchmark list at 5,000 synthetic bookings.

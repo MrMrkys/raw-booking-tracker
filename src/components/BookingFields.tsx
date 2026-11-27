@@ -30,6 +30,7 @@ export function BookingSection({ b = {}, routes, users, meId, canOverride }: Pro
       <Field label="Insightly link (paste the booking's address from Insightly)" name="insightly_url" wide>
         {txt('insightly_url', b.insightly_url, { type: 'url', placeholder: 'https://crm.na1.insightly.com/details/Email/…', inputMode: 'url' })}
       </Field>
+      <Field label="PAX count (from Insightly)" name="pax_count">{txt('pax_count', b.pax_count, { type: 'number', min: 1, max: 99, step: 1, inputMode: 'numeric' })}</Field>
       <Field label="Trip start date" name="trip_start_date">{txt('trip_start_date', b.trip_start_date, { type: 'date', required: true })}</Field>
       <Field label="Trip description" name="trip_description" wide>{txt('trip_description', b.trip_description)}</Field>
 

@@ -30,7 +30,7 @@
 - FR-I12 `[Planned]` The VT reference is not needed at creation; it is filled once the opportunity becomes WON.
 - FR-I13 `[Partly]` Conflict rule decided 27 Nov: Insightly wins on the fields it owns, the app wins on checklist, notes, Ops and travellers, and every overwrite shows in the change history. Which fields Insightly owns is still open: the owner is mapping the Insightly fields first.
 - FR-I14 `[Planned]` Workflow criteria must also include LOST, Abandoned and Suspended, otherwise those states never reach the app.
-- FR-I15 `[Planned]` Warn when PAX count and traveller list differ.
+- FR-I15 `[Done]` The intake stores Insightly's PAX count; the booking page warns when it differs from the traveller list. Staff can edit the PAX count on the Booking tab.
 - Each non-Camino route later gets its own tables; Camino tables stay as they are.
 
 ## Setup (names only, never values)

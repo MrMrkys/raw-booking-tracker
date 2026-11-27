@@ -6,7 +6,7 @@ Stack: Next.js 16 (App Router, Server Actions), Supabase (Postgres, RLS, Google 
 
 ## Set up
 
-1. **Supabase**: create a project in the Sydney region. In the SQL editor run `supabase/migrations/0001_schema.sql`, then every later file in order (`0002` to `0016`).
+1. **Supabase**: create a project in the Sydney region. In the SQL editor run `supabase/migrations/0001_schema.sql`, then every later file in order (`0002` to `0017`).
 2. **Google sign-in**: Google Cloud > OAuth client (web). Redirect URI: the Supabase callback URL shown under Authentication > Providers > Google. Enable the provider in Supabase with the client ID and secret. Add `https://YOUR-SITE/auth/callback` (and `http://localhost:3000/auth/callback`) to Authentication > URL Configuration > Redirect URLs.
 3. **Env**: copy `.env.example` to `.env.local` and fill in the values. Set the same in Vercel.
 4. **First admin**: sign in once with your rawtravel.com account, then in the SQL editor:
@@ -18,7 +18,7 @@ Stack: Next.js 16 (App Router, Server Actions), Supabase (Postgres, RLS, Google 
 
 - `supabase/migrations`: schema, permissions as data, RLS, append-only history and audit.
 - `src/lib`: pure rules (dates, outstanding items, filters, Insightly mapping). Covered by `tests/`.
-- `src/app/(app)`: bookings, admin (users, routes, export).
+- `src/app/(app)`: bookings, admin (users, routes, settings, export).
 - Domain restriction is enforced twice: a trigger on `auth.users` and the auth callback.
 
 ## Known limits
