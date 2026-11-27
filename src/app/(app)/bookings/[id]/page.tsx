@@ -1,7 +1,9 @@
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ChecklistRow, TabJump } from '@/components/BookingBits'
 import { BookingSection, RequestsSection } from '@/components/BookingFields'
+import { BookingForm } from '@/components/BookingForm'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
@@ -37,6 +39,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const today = todayISO()
   const who = (uid: string | null) => users.find((u) => u.id === uid)?.display_name ?? 'Unknown'
   const open = outstandingItems(b, today, leads)
+  const next = open.find((o) => o.due) ?? open[0]
   const warnings = [paxWarning(b), tripCodeDateWarning(b)].filter((w): w is string => !!w)
   const addonChoices = addonOptions.filter((o) => o.active)
   const canWrite = perms.has('bookings.write')
@@ -49,7 +52,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null }[]
   const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
 
-  const save = canWrite && <div className="mt-4 pt-4 border-t border-line"><button className="btn btn-primary">Save changes</button></div>
+  const save = canWrite && <div className="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-3"><button className="btn btn-primary">Save changes</button><span className="text-xs text-muted">Saves the Booking details and Special requests tabs together.</span></div>
   const tabs = [
     { id: 'travellers', label: 'Travellers', badge: b.travellers.length },
     { id: 'booking', label: 'Booking details' },
@@ -83,6 +86,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <span className="chip">{STATUS_LABEL[b.status]}</span>
           {b.trip_start_date < today && <span className="chip">Departed</span>}
           {warnings.map((w) => <span key={w} className="chip chip-warn !whitespace-normal">{w}</span>)}
+          {canWrite && <TabJump tab="history" className="btn !min-h-8 !px-2 text-sm">Change status</TabJump>}
         </div>
         <p className="text-muted mt-1 break-words">
           <span className="font-mono">{b.vt_ref ?? 'Awaiting VT reference'}</span>
@@ -90,6 +94,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {b.trip_code && <> · {b.insightly_url
             ? <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="underline text-accent" title="Open this booking in Insightly">{b.trip_code} ↗</a>
             : b.trip_code}</>}
+        </p>
+        <p className="text-sm mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <span><span className="text-muted">Sales: </span>{who(b.sales_agent_id)}</span>
+          <span><span className="text-muted">Ops: </span>{b.ops_owner_id ? who(b.ops_owner_id) : 'not assigned'}</span>
+          {next && <span><span className="text-muted">Next step: </span><span className="font-medium">{next.label}</span>{next.due && <span className="text-muted"> (due)</span>}</span>}
         </p>
         {b.needs_review && (
           <form action={A.markReviewed.bind(null, id)} className="mt-3 flex flex-wrap items-center gap-3 card p-3">
@@ -154,28 +163,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           )}
         </TabPanel>
 
-        <form action={A.updateBooking.bind(null, id)}>
+        <BookingForm action={A.updateBooking.bind(null, id)} canOverride={perms.has('admin.override_dates')}>
           <input type="hidden" name="expected" value={b.updated_at} />
           <fieldset disabled={!canWrite} className="contents">
             <TabPanel id="booking"><BookingSection b={b} routes={routes} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} />{save}</TabPanel>
             <TabPanel id="requests"><RequestsSection b={b} />{save}</TabPanel>
           </fieldset>
-        </form>
+        </BookingForm>
 
         <TabPanel id="checklist">
+          {canWrite && <p className="text-xs text-muted mb-3">Changes save on their own: pick a status, or type a note and click away.</p>}
           <div className="grid gap-3">
             {CHECKLIST.map((c) => {
               const row = b.checklist_items.find((i) => i.item === c.key)
-              return (
-                <form key={c.key} action={A.setChecklist.bind(null, id, c.key)} className="grid md:grid-cols-[160px_160px_1fr_auto] gap-2 items-center">
-                  <span className="font-medium">{c.label}</span>
-                  <select name="status" defaultValue={row?.status ?? defaultStatus(c.kind)} aria-label={`${c.label} status`} className="input" disabled={!canWrite}>
-                    {Object.entries(statusesFor(c.kind)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                  <input name="note" defaultValue={row?.note ?? ''} aria-label={`${c.label} note`} placeholder="Note" className="input" disabled={!canWrite} />
-                  {canWrite && <button className="btn">Save</button>}
-                </form>
-              )
+              return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
+                options={Object.entries(statusesFor(c.kind))} disabled={!canWrite} />
             })}
           </div>
         </TabPanel>

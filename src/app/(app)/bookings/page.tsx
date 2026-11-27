@@ -108,7 +108,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             const on = m.key === month
             return (
               <Link key={m.key} href={`/bookings?month=${m.key}`} aria-current={on ? 'page' : undefined} title={`${m.n} departing in ${m.label} ${year}`}
-                className={`${pill(on)} ${!on && !m.n ? 'opacity-60' : ''}`}>
+                className={pill(on)}>
                 {m.label.toUpperCase()}{m.n > 0 && <span className={count(on)}>{m.n}</span>}
               </Link>
             )
@@ -117,7 +117,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="card card-strong mt-4 overflow-x-auto">
-        <table className="w-full">
+        <table className="stack-table w-full">
           <thead><tr>
             <th className="th">Client</th><th className="th">VT ref</th><th className="th">Route</th><th className="th">Trip start</th>
             <th className="th">Sales / Ops</th><th className="th">Payment</th><th className="th">Outstanding</th>
@@ -128,7 +128,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               const due = open.filter((o) => o.due)
               return (
                 <tr key={b.id} className="row-hover">
-                  <td className="td">
+                  <td className="td stack-full">
                     <Link href={`/bookings/${b.id}?ret=${encodeURIComponent(here)}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}</Link>
                     {b.travellers.length > 1 && <span className="text-muted"> +{b.travellers.length - 1}</span>}
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
@@ -137,8 +137,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                   </td>
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className="chip chip-warn">Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>
-                  <td className="td whitespace-nowrap">{fmtDate(b.trip_start_date)}</td>
-                  <td className="td text-muted">{userName.get(b.sales_agent_id) ?? ''}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
+                  <td className="td whitespace-nowrap max-md:font-medium">{fmtDate(b.trip_start_date)}</td>
+                  <td className="td text-muted max-md:order-last max-md:basis-full">{userName.get(b.sales_agent_id) ?? ''}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
                   <td className="td"><span className={`chip ${paymentState(b) === 'paid_in_full' ? 'chip-ok' : ''}`}>{PAYMENT[paymentState(b)]}</span></td>
                   <td className="td">
                     {due.length ? <span className="chip chip-warn" title={due.map((d) => d.label).join(', ')}>{due.length} due</span> : <span className="text-muted">{open.length ? `${open.length} not yet due` : 'None'}</span>}

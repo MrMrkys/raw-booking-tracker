@@ -6,6 +6,7 @@ import { validateDates } from '@/lib/dates'
 import { CHECKLIST, statusesFor, STATUS_LABEL, STATUS_NEEDS_REASON, type BookingStatus } from '@/lib/domain'
 import { bookingKeys, bookingSchema, noteSchema, readForm, travellerSchema } from '@/lib/schemas'
 import { requirePerm } from '@/lib/session'
+import type { FormResult } from '@/components/ActionForm'
 
 /** Returns to the booking, staying on the tab the person was using (the tab is in the page address). */
 async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<never> {
@@ -14,11 +15,16 @@ async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<n
   redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${/^\/bookings(\?[^\s#]*)?$/.test(ret) ? `ret=${encodeURIComponent(ret)}&` : ''}${kind}=${encodeURIComponent(msg)}`)
 }
 const firstIssue = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Check the form'
+const firstField = (e: { issues: { path: PropertyKey[] }[] }) => { const k = e.issues[0]?.path[0]; return typeof k === 'string' ? k : undefined }
 
 function parseBooking(fd: FormData) {
   const r = bookingSchema.safeParse(readForm(fd, bookingKeys))
-  return r.success ? { data: r.data as Record<string, unknown> } : { error: firstIssue(r.error) }
+  return r.success ? { data: r.data as Record<string, unknown> } : { error: firstIssue(r.error), field: firstField(r.error) }
 }
+const DUPLICATE_VT = 'That VT reference is already on another booking.'
+/** Database errors in plain words. Anything unexpected gets a general message rather than the raw database text. */
+const saveFailed = (e: { code?: string; message: string }): FormResult =>
+  e.code === '23505' ? { error: DUPLICATE_VT, field: 'vt_ref' } : { error: 'The booking could not be saved. Try again, and if it keeps happening tell an administrator.' }
 
 /** FR-022: impossible date combinations are refused, unless an admin gives a reason (kept as a note). */
 async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set<string>) {
@@ -29,12 +35,12 @@ async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set
   return { ok: false as const, message: errors.join('. ') + (perms.has('admin.override_dates') ? '. As an admin you can enter a reason to override.' : '.') }
 }
 
-export async function createBooking(fd: FormData) {
+/** Saves a new booking. On a problem it returns the message (and the field) so the form keeps everything typed. */
+export async function createBooking(fd: FormData): Promise<FormResult> {
   const { sb, me, perms } = await requirePerm('bookings.write')
   const p = parseBooking(fd)
-  if ('error' in p) redirect(`/bookings/new/camino?error=${encodeURIComponent(p.error!)}`)
+  if ('error' in p) return { error: p.error!, field: p.field }
   const data = p.data!
-  const fail = (m: string): never => redirect(`/bookings/new/camino?error=${encodeURIComponent(m)}`)
   const people: (typeof travellerSchema._output)[] = []
   const leadKey = String(fd.get('lead') ?? '')
   let leadAt = 0
@@ -44,19 +50,16 @@ export async function createBooking(fd: FormData) {
       first_name: fd.get(`t_${n}_first_name`), surname: fd.get(`t_${n}_surname`), room_type: fd.get(`t_${n}_room_type`),
       dietary_medical: fd.get(`t_${n}_dietary_medical`), bike_height: fd.get(`t_${n}_bike_height`),
     })
-    if (!t.success) return fail(`Traveller ${people.length + 1}: ${firstIssue(t.error)}`)
+    if (!t.success) return { error: `Traveller ${people.length + 1}: ${firstIssue(t.error)}`, field: `t_${n}_${firstField(t.error) ?? 'first_name'}` }
     if (String(n) === leadKey) leadAt = people.length
     people.push(t.data)
   }
-  if (!people.length) return fail('Add at least one traveller')
+  if (!people.length) return { error: 'Add at least one traveller', tab: 'travellers' }
   const rule = await dateRules(data, fd, perms)
-  if (!rule.ok) redirect(`/bookings/new/camino?error=${encodeURIComponent(rule.message)}`)
+  if (!rule.ok) return { error: rule.message, tab: 'booking' }
 
   const { data: row, error } = await sb.from('bookings').insert({ ...data, created_by: me.id, updated_by: me.id }).select('id').single()
-  if (error) {
-    const dupe = error.code === '23505' ? 'That VT reference is already on another booking.' : error.message
-    redirect(`/bookings/new/camino?error=${encodeURIComponent(dupe)}`)
-  }
+  if (error) return saveFailed(error)
   await sb.from('travellers').insert(people.map((t, i) => ({ ...t, booking_id: row.id, is_lead: i === leadAt, position: i })))
   const opening = String(fd.get('first_note') ?? '').trim()
   if (opening) await sb.from('notes').insert({ booking_id: row.id, category: 'general', body: opening.slice(0, 5000), author_id: me.id })
@@ -65,16 +68,17 @@ export async function createBooking(fd: FormData) {
   redirect(`/bookings/${row.id}?saved=Booking created`)
 }
 
-export async function updateBooking(id: string, fd: FormData) {
+/** Saves the Booking details and Special requests tabs. Problems come back to the form, which keeps the edits. */
+export async function updateBooking(id: string, fd: FormData): Promise<FormResult> {
   const { sb, me, perms } = await requirePerm('bookings.write')
   const p = parseBooking(fd)
-  if ('error' in p) return back(id, 'error', p.error!)
+  if ('error' in p) return { error: p.error!, field: p.field }
   const rule = await dateRules(p.data!, fd, perms)
-  if (!rule.ok) return back(id, 'error', rule.message)
+  if (!rule.ok) return { error: rule.message, tab: 'booking' }
   const { data: rows, error } = await sb.from('bookings').update({ ...p.data!, updated_by: me.id })
     .eq('id', id).eq('updated_at', String(fd.get('expected'))).select('id')
-  if (error) return back(id, 'error', error.code === '23505' ? 'That VT reference is already on another booking.' : error.message)
-  if (!rows?.length) return back(id, 'error', 'Someone else changed this booking while you were editing. Your changes were not saved. Review the current values and try again.')
+  if (error) return saveFailed(error)
+  if (!rows?.length) return { error: 'Someone else changed this booking while you were editing, so your changes were not saved. Copy anything you need, reload the page to see their changes, then try again.' }
   if (rule.note) await sb.from('notes').insert({ booking_id: id, category: 'general', body: rule.note, author_id: me.id })
   revalidatePath('/bookings')
   return back(id, 'saved', 'Saved')

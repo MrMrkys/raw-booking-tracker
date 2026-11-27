@@ -42,17 +42,17 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         </Modal>
       )}
       <div className="card overflow-x-auto">
-        <table className="w-full">
+        <table className="stack-table w-full">
           <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Active</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
             {users.map((u) => {
               const f = `save-${u.id}`
               return (
                 <tr key={u.id}>
-                  <td className="td"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
+                  <td className="td stack-full font-medium"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
                     {held.get(u.id) ? <><br /><a href={`/admin/reassign?field=sales_agent_id&from=${u.id}&scope=current`} className="text-xs underline text-accent">Switched off with {held.get(u.id)} open booking{held.get(u.id) === 1 ? '' : 's'}: reassign</a></> : null}</td>
-                  <td className="td text-muted break-all">{u.email}</td>
-                  <td className="td">
+                  <td className="td stack-full text-muted break-all">{u.email}</td>
+                  <td className="td max-md:min-w-44">
                     <select form={f} name="role" defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
                       <option value="">No role</option>
                       {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
@@ -80,10 +80,10 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       {invites.length > 0 && (
         <section className="card overflow-x-auto" aria-label="Waiting for first sign-in">
           <h2 className="font-semibold px-4 pt-4">Waiting for first sign-in</h2>
-          <table className="w-full mt-2">
+          <table className="stack-table w-full mt-2">
             <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th text-right">Actions</th></tr></thead>
             <tbody>{invites.map((i) => (
-              <tr key={i.email}><td className="td">{i.display_name}</td><td className="td text-muted break-all">{i.email}</td><td className="td">{ROLE_LABEL[i.role]}</td><td className="td">{i.initials}</td>
+              <tr key={i.email}><td className="td stack-full font-medium">{i.display_name}</td><td className="td stack-full text-muted break-all">{i.email}</td><td className="td">{ROLE_LABEL[i.role]}</td><td className="td">{i.initials}</td>
                 <td className="td text-right"><form action={removeInvite.bind(null, i.email)}><IconSubmit label="Remove invitation" icon="delete" tone="bad" confirm={`Remove ${i.display_name}? They will not get a role when they sign in.`} /></form></td></tr>
             ))}</tbody>
           </table>

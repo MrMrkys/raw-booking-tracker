@@ -4,17 +4,18 @@ import type { Booking, StaffUser } from '@/lib/types'
 type Props = { b?: Partial<Booking>; routes: { id: string; name: string; active?: boolean }[]; users: StaffUser[]; meId: string; canOverride: boolean }
 
 export function Field({ label, name, children, wide }: { label: React.ReactNode; name: string; children: React.ReactNode; wide?: boolean }) {
-  return <div className={wide ? 'col-span-2 md:col-span-3' : ''}><label className="label" htmlFor={name}>{label}</label>{children}</div>
+  return <div className={wide ? 'sm:col-span-2 md:col-span-3 xl:col-span-2' : ''}><label className="label" htmlFor={name}>{label}</label>{children}</div>
 }
 const txt = (name: string, v: unknown, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
   <input id={name} name={name} defaultValue={(v as string) ?? ''} className="input" {...extra} />
-const H = ({ children }: { children: React.ReactNode }) => <h3 className="col-span-2 md:col-span-3 font-semibold mt-2 first:mt-0">{children}</h3>
+// Section headings run the full width so each section starts on its own row.
+const H = ({ children }: { children: React.ReactNode }) => <h3 className="col-span-full font-semibold mt-4 first:mt-0 pt-4 first:pt-0 border-t border-line first:border-t-0">{children}</h3>
 
 /** Booking details tab: route, references, trip, people, dates, price. */
 export function BookingSection({ b = {}, routes, users, meId, canOverride }: Props) {
   const staff = users.filter((u) => u.active && u.role)
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-3">
       <H>Trip</H>
       <Field label="Route" name="route_id">
         <select id="route_id" name="route_id" required defaultValue={b.route_id ?? ''} className="input">
@@ -73,7 +74,7 @@ export function BookingSection({ b = {}, routes, users, meId, canOverride }: Pro
 /** Other details / special requests tab. */
 export function RequestsSection({ b = {} }: { b?: Partial<Booking> }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-3">
       <Field label="Special requests" name="special_requests" wide><textarea id="special_requests" name="special_requests" defaultValue={b.special_requests ?? ''} rows={4} className="input" /></Field>
       <Field label="Client expectations" name="client_expectations" wide><textarea id="client_expectations" name="client_expectations" defaultValue={b.client_expectations ?? ''} rows={4} className="input" /></Field>
       <Field label="Same hotels as (VT reference or booking)" name="same_hotels_as">{txt('same_hotels_as', b.same_hotels_as)}</Field>
