@@ -9,7 +9,7 @@ import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
 import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
-import { fmtBothZones, fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
+import { fmtBothZones, fmtDate, fmtDateTime, fmtShortTime, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
 import { CHANNEL_LABEL } from '@/lib/issues'
 import { requireUser } from '@/lib/session'
@@ -177,7 +177,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <div className="grid gap-3">
             {CHECKLIST.map((c) => {
               const row = b.checklist_items.find((i) => i.item === c.key)
-              return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} saved={row?.updated_at ? { text: fmtDateTime(row.updated_at), title: fmtBothZones(row.updated_at) } : undefined} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
+              return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} saved={row?.updated_at ? { text: fmtShortTime(row.updated_at), title: fmtBothZones(row.updated_at) } : undefined} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
                 options={Object.entries(statusesFor(c.kind))} disabled={!canWrite} />
             })}
           </div>

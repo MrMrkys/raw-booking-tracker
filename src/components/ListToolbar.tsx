@@ -24,7 +24,8 @@ export function ListToolbar({ title, action, q, searchLabel, placeholder, active
         <div className="ml-auto flex w-full max-w-full items-center gap-2 sm:w-[26rem] lg:w-[34rem]">
           <div className="relative grow">
             <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" type="search" defaultValue={q} placeholder={placeholder} aria-label={searchLabel} aria-keyshortcuts="/" title="Press / to search" className="input !min-h-10 !pl-9" />
+            <input name="q" type="search" defaultValue={q} placeholder={placeholder} aria-label={searchLabel} aria-keyshortcuts="/" title="Press / to search" className="input !min-h-10 !pl-9 md:!pr-10" />
+            <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline chip !py-0 font-mono">/</kbd>
           </div>
           {children && (
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} aria-label={activeFilters ? `Filters, ${activeFilters} active` : 'Filters'} title="Filters"

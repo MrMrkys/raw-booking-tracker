@@ -110,6 +110,7 @@ body {
 }
 h1, h2, h3 { letter-spacing: var(--tracking-title); text-wrap: balance; }
 h1 { font-weight: 700; }
+p, li, dd { text-wrap: pretty; }
 .tabular-nums, td, .th { font-variant-numeric: tabular-nums; }
 /* Grid items may shrink below their content, so wide forms and tables scroll inside their card instead of widening the page on phones. */
 .grid > * { min-width: 0; }

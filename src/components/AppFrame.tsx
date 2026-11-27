@@ -44,6 +44,8 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
   }
 
   return (
+    <>
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] btn btn-primary">Skip to content</a>
     <div className={`min-h-screen md:grid transition-[grid-template-columns] ${collapsed ? 'md:grid-cols-[68px_1fr]' : 'md:grid-cols-[232px_1fr]'}`}>
       <div className="md:relative md:z-30" onMouseEnter={() => collapsed && setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => collapsed && setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false) }}>
       <aside className={`glass-bar border-b md:border-b-0 md:border-r p-3 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
@@ -88,7 +90,8 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
         )}
       </aside>
       </div>
-      <main className="p-4 md:p-8 pb-24 md:pb-24 min-w-0">{children}</main>
+      <main id="main" tabIndex={-1} className="p-4 md:p-8 pb-24 md:pb-24 min-w-0 outline-none">{children}</main>
     </div>
+    </>
   )
 }

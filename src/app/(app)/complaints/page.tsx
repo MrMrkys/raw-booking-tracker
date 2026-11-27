@@ -85,7 +85,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
 
       <div className="card overflow-x-auto">
         <table className="stack-table w-full text-sm">
-          <thead><tr><th className="th">Itinerary</th><th className="th">Client</th><th className="th">Contact</th><th className="th">Issue</th><th className="th">Handled by</th><th className="th">Resolved</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
+          <thead><tr><th className="th">Itinerary</th><th className="th">Client</th><th className="th">Contact</th><th className="th">Issue</th><th className="th">Handled by</th><th className="th">Status</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="row-hover">
