@@ -31,13 +31,8 @@ export function SignInCard({ error, alt }: { error?: string; alt?: string }) {
             : <>Added with a different Google account? <Link href="/login?alt=1" className="underline">Use that account</Link></>}
         </p>
       </div>
-      <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-muted">
-        <nav aria-label="Legal" className="flex gap-x-5">
-          <Link href="/privacy" className="underline inline-flex min-h-6 items-center">Privacy Policy</Link>
-          <Link href="/terms" className="underline inline-flex min-h-6 items-center">Terms of Service</Link>
-        </nav>
-        <ThemeToggle />
-      </footer>
+      {/* Privacy and Terms links are hidden for now (MJ, 27 Nov). /privacy and /terms stay public for Google's branding check. */}
+      <ThemeToggle />
     </main>
   )
 }
