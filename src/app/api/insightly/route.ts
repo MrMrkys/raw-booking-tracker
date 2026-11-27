@@ -11,7 +11,9 @@ const same = (a: string, b: string) => timingSafeEqual(createHash('sha256').upda
 /** Insightly calls this when an Opportunity is created. The call carries only the record number; the details are read from the Insightly API. */
 export async function POST(req: NextRequest) {
   const secret = process.env.INSIGHTLY_WEBHOOK_SECRET
-  if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: 'Intake is not configured' }, { status: 503 })
+  // APP_SERVICE_ROLE_KEY wins: the integration-managed SUPABASE_SERVICE_ROLE_KEY in Vercel points at an old project.
+  const serviceKey = process.env.APP_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!secret || !serviceKey) return NextResponse.json({ error: 'Intake is not configured' }, { status: 503 })
   const given = req.headers.get('x-webhook-secret') ?? req.nextUrl.searchParams.get('key') ?? ''
   if (!given || !same(given, secret)) return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
 
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Send the opportunity number as "id"' }, { status: 400 })
   const dry = req.nextUrl.searchParams.get('dry') === '1'
 
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { persistSession: false } })
   const audit = (result: string, extra: Record<string, unknown> = {}) =>
     sb.from('audit_events').insert({ event_type: 'insightly_intake', detail: { opportunity: id, result, dry, ...extra } })
 
