@@ -10,7 +10,7 @@ The new file was written from the **22 Nov first draft**, not from the clarified
 - Session rules table (30 minutes idle, 2-minute warning, 10 hours maximum, 5-minute warning) matches the app exactly.
 - Generic sign-in error for refused accounts. "Manila / PI" is now "CS Team" in the app too.
 - Any signed-in user with a role can create a booking manually (all roles have write access).
-- Duplicate protection on Insightly retries: built (the Insightly opportunity number is unique on bookings, tested).
+- Duplicate protection on Insightly retries: built (the Insightly opportunity number is unique on bookings and repeat calls are ignored; no automated test covers it yet).
 - Still open in **both**: "Needs attention" lead times (A6), backup recovery targets, privacy regimes, companion documents.
 
 ## B. Decisions needed
