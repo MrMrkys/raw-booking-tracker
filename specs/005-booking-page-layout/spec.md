@@ -102,7 +102,7 @@ Each traveller is one row; Save and Delete are icons at the far right. `[Owner]`
 - **SC-003**: Automated check finds 0 unlabelled inputs and 0 phone touch targets under 44px on the booking page.
 
 ## Assumptions
-- Visual style stays as merged in the 27 Nov re-theme (brand blue, glass bento); this spec changes layout and behaviour only.
+- Visual style stays as on `main` at 231c9e6: the 27 Nov re-theme plus the owner's 28 Nov "Liquid Glass + Bento" update (booking profile header tiles, People tile, milestone trail, glass tab bar, month picker; commit ac57d6e). The critique screenshots were taken on that version. New boxes in this spec (Ops, CS, Status, save bar) reuse the same bento tile, chip and glass tokens; no new colours or fonts. The draft theme refinements in PR #14 are not assumed.
 - Group-trip handling ("Date entered in group trip", pending verification) is out of scope; the field stays, collapsed.
 - Critique runs used local fake data only.
 
