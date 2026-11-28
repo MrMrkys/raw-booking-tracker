@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (spec only, nothing built)
+**Status**: Approved by owner 28 Nov 2026 (spec only, nothing built)
 
 **Input**: Owner's layout remarks, sheet "RAW BOOKING Tabs" of `Insightly_Mapping.xlsx`: "Remain as is" for most fields, plus the changes below; "Critique using impeccable and ui ux pro max skill to revise the view" for Ops and CS, Notes, and History and status.
 
@@ -70,7 +70,7 @@ Each traveller is one row; Save and Delete are icons at the far right. `[Owner]`
 4. History reads as plain sentences grouped by time ("Alex Chen changed Status from Open to Won"), filterable by field, 100 rows then "Load more". With spec 004, changes from Insightly read "Insightly changed …".
 
 ### Edge Cases
-- Old bookings with "Same hotels as" filled: value shown read-only on Special requests until cleared; new bookings never show the field.
+- Old bookings with "Same hotels as" or "Other VT references" filled: value shown read-only on Special requests until cleared; new bookings never show the field.
 - An admin saves dates that break the date rules: see Q2.
 - Phone: the 8-tab bar scrolls; the active tab scrolls into view.
 
@@ -84,6 +84,7 @@ Each traveller is one row; Save and Delete are icons at the far right. `[Owner]`
 - **FR-006** `[Owner]` "PAX count (from Insightly)" renamed "Passenger count".
 - **FR-007** `[Owner]` "Same hotels as" removed from the form (data kept; shown read-only if filled).
 - **FR-008** `[Owner]` Admin date-rule reason field removed from the form (see Q2 for how the override still works).
+- **FR-017** `[Owner]` "Other VT references" removed from the form. Existing values (from the sheet import) stay in the database and show read-only on Booking details until cleared; search keeps matching them.
 - **FR-009** `[Critique]` One sticky save bar for record fields across Booking details, Special requests and Ops and CS, with Discard and a leave-page warning.
 - **FR-010** `[Critique]` Booking details grouped into Trip, People, Dates, Price; rare dates and margins collapsed.
 - **FR-011** `[Critique]` Checklist: open items first, overdue chip, one saved-status line.
@@ -106,6 +107,6 @@ Each traveller is one row; Save and Delete are icons at the far right. `[Owner]`
 - Critique runs used local fake data only.
 
 ## Open questions
-- **Q1** `[NEEDS CLARIFICATION]` Checklist "universal save button": the items already save the moment they change, so a Save button would suggest changes are pending when they are not. Proposed: no button, one "All changes saved" status line instead (FR-011). OK?
-- **Q2** `[NEEDS CLARIFICATION]` Removing the admin date-rule reason field also removes the only way to save dates that break the rules. Proposed: hide the field, and only when an admin's save breaks a rule, show a dialog asking for the reason. OK?
-- **Q3** `[NEEDS CLARIFICATION]` "Other VT references": you wanted to confirm whether some clients have several VT references. If yes, it becomes a list of chips with "+ Add reference" instead of comma-separated text; if no, the field is removed.
+- **Q1** `[Decided]` (owner, 28 Nov): no checklist Save button; one "All changes saved" status line instead (FR-011).
+- **Q2** `[Decided]` (owner, 28 Nov): field hidden; when an admin's save breaks a date rule, a dialog asks for the reason (FR-008).
+- **Q3** `[Decided]` (owner, 28 Nov): remove "Other VT references" (FR-017).

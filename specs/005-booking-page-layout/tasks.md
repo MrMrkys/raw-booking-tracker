@@ -7,7 +7,7 @@ description: "Task list for Booking Page Layout"
 **Input**: `/specs/005-booking-page-layout/` (spec.md, plan.md)
 
 ## Phase 1: Setup
-- [ ] T001 Owner answers Q1 to Q3 in spec.md
+- [x] T001 Owner answered Q1 to Q3 (28 Nov 2026)
 - [ ] T002 [P] Playwright check on the local mock: labels linked, phone targets ≥ 44px (fails today) in `e2e/booking-layout.spec.ts`
 
 ## Phase 2: Foundational
@@ -29,7 +29,7 @@ description: "Task list for Booking Page Layout"
 - [ ] T010 [US4] Route and VT change warning + confirm (FR-004)
 - [ ] T011 [P] [US4] Trip code + Open in Insightly + Edit link (FR-005); Passenger count (FR-006)
 - [ ] T012 [US4] Remove Same hotels as (read-only if filled) (FR-007); override reason → dialog per Q2 (FR-008)
-- [ ] T013 [US4] Group sections, collapse More dates and Margins (FR-010); Other VT references per Q3
+- [ ] T013 [US4] Group sections, collapse More dates and Margins (FR-010); remove Other VT references, read-only if filled (FR-017)
 
 ## Phase 7: US5 Checklist (P2)
 - [ ] T014 [US5] Open first, overdue chip, top saved-status line (FR-011)
