@@ -1,5 +1,10 @@
+import { BookOpen, Clock, FileText, Keyboard, LayoutDashboard, ListChecks, ListTodo, Megaphone, MessageSquareWarning, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import { URGENT_DAYS } from '@/lib/outstanding'
+
+// Same icons as the sidebar, so each help tile points back at the page it explains.
+const ICON: Record<string, LucideIcon> = { dashboard: LayoutDashboard, bookings: ListChecks, booking: FileText, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, admin: ShieldCheck }
+const SHORTCUTS: [string[], string][] = [[['?'], 'Show every shortcut, on any page'], [['/'], 'Search the list'], [['N'], 'Start a new booking or issue'], [['G', 'B'], 'Go to Bookings']]
 
 export const metadata: Metadata = { title: 'Help · RAW Booking Tracker' }
 
@@ -30,29 +35,47 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
 /** Help: what each page is for, the words the app uses, keyboard shortcuts and how times are shown. */
 export default function Help() {
   return (
-    <div className="grid gap-5 max-w-3xl">
-      <h1 className="text-xl font-semibold">Help</h1>
-      <nav aria-label="On this page" className="flex flex-wrap gap-1">
-        {[...SECTIONS.map((s) => [s.id, s.title]), ['glossary', 'Words we use'], ['shortcuts', 'Keyboard shortcuts'], ['times', 'Times and time zones']].map(([id, t]) => <a key={id} href={`#${id}`} className="chip hover:text-ink">{t}</a>)}
+    <div className="grid gap-[var(--gap-bento)] w-full">
+      <h1 className="text-2xl font-bold">Help</h1>
+      {/* Sticky glass jump bar (like the booking tabs), so any topic is one click away while reading. */}
+      <nav aria-label="On this page" className="seg glass overflow-x-auto md:flex-wrap md:sticky md:top-3 md:z-20 [scrollbar-width:thin]">
+        {[...SECTIONS.map((s) => [s.id, s.title]), ['glossary', 'Words we use'], ['shortcuts', 'Keyboard shortcuts'], ['times', 'Times and time zones']].map(([id, t]) => <a key={id} href={`#${id}`} className="seg-item">{t}</a>)}
       </nav>
-      {SECTIONS.map((s) => (
-        <section key={s.id} id={s.id} className="card p-5 scroll-mt-6">
-          <h2 className="font-semibold">{s.title}</h2>
-          <ul className="mt-2 grid gap-1.5 list-disc pl-5 max-w-[68ch]">{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
+
+      <div className="bento">
+        {SECTIONS.map((s) => {
+          const Icon = ICON[s.id]
+          const last = s.id === 'admin' // 7 topics: the odd one out spans the row instead of leaving a hole
+          return (
+            <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className={`tile scroll-mt-6 md:scroll-mt-24 ${last ? '' : 'md:col-span-6 xl:col-span-4'}`}>
+              <h2 id={`h-${s.id}`} className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Icon size={17} aria-hidden /></span>{s.title}</h2>
+              <ul className={`mt-3 grid gap-x-8 gap-y-2 list-disc pl-5 marker:text-muted ${last ? 'md:grid-cols-2' : ''}`}>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
+            </section>
+          )
+        })}
+
+        <section id="glossary" aria-labelledby="h-glossary" className="tile scroll-mt-6 md:scroll-mt-24">
+          <h2 id="h-glossary" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><BookOpen size={17} aria-hidden /></span>Words we use</h2>
+          <dl className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{GLOSSARY.map(([k, v]) => <div key={k} className="tile-inset"><dt className="font-semibold">{k}</dt><dd className="mt-0.5 text-muted">{v}</dd></div>)}</dl>
         </section>
-      ))}
-      <section id="glossary" className="card p-5 scroll-mt-6">
-        <h2 className="font-semibold">Words we use</h2>
-        <dl className="mt-3 grid gap-3 max-w-[68ch]">{GLOSSARY.map(([k, v]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-muted">{v}</dd></div>)}</dl>
-      </section>
-      <section id="shortcuts" className="card p-5 scroll-mt-6">
-        <h2 className="font-semibold">Keyboard shortcuts</h2>
-        <p className="mt-2 text-muted">Press <kbd className="chip !text-ink font-mono">?</kbd> on any page to see them. <kbd className="chip !text-ink font-mono">/</kbd> searches the list, <kbd className="chip !text-ink font-mono">N</kbd> starts a new booking or issue, and <kbd className="chip !text-ink font-mono">G</kbd> then <kbd className="chip !text-ink font-mono">B</kbd> goes to Bookings.</p>
-      </section>
-      <section id="times" className="card p-5 scroll-mt-6">
-        <h2 className="font-semibold">Times and time zones</h2>
-        <p className="mt-2 text-muted max-w-[68ch]">Trip dates are calendar dates and mean the same everywhere. Times (when something was saved or arrived) are shown in Sydney time and labelled “Sydney”; point at one to see the Manila time too. New client issues default to today’s date in Manila.</p>
-      </section>
+
+        <section id="shortcuts" aria-labelledby="h-shortcuts" className="tile lg:col-span-5 scroll-mt-6 md:scroll-mt-24">
+          <h2 id="h-shortcuts" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Keyboard size={17} aria-hidden /></span>Keyboard shortcuts</h2>
+          <dl className="mt-3 grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2.5">
+            {SHORTCUTS.map(([keys, what]) => (
+              <div key={what} className="contents">
+                <dt className="flex items-center gap-1.5">{keys.map((k, i) => <span key={k} className="contents">{i > 0 && <span className="text-xs text-muted">then</span>}<kbd className="chip !text-ink font-mono !px-2.5">{k}</kbd></span>)}</dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="times" aria-labelledby="h-times" className="tile lg:col-span-7 scroll-mt-6 md:scroll-mt-24">
+          <h2 id="h-times" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Clock size={17} aria-hidden /></span>Times and time zones</h2>
+          <p className="mt-3 text-muted max-w-[68ch]">Trip dates are calendar dates and mean the same everywhere. Times (when something was saved or arrived) are shown in Sydney time and labelled “Sydney”; point at one to see the Manila time too. New client issues default to today’s date in Manila.</p>
+        </section>
+      </div>
     </div>
   )
 }
