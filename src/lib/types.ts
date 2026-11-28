@@ -47,7 +47,7 @@ export type Booking = {
   trip_start_date: string
   pax_count: number | null
   status: 'open' | 'won' | 'lost' | 'abandoned' | 'suspended'
-  sales_agent_id: string
+  sales_agent_id: string | null
   ops_owner_id: string | null
   travel_agent_name: string | null
   special_requests: string | null

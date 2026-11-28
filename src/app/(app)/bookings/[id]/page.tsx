@@ -158,7 +158,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <section className="tile lg:col-span-5 grid content-start gap-3" aria-label="People">
           <p className="tile-title"><UsersRound size={16} aria-hidden className="text-accent" />People</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <div><dt className="tile-label">Sales</dt><dd className="font-medium">{who(b.sales_agent_id)}</dd></div>
+            <div><dt className="tile-label">Sales</dt><dd className={b.sales_agent_id ? 'font-medium' : 'text-muted'}>{b.sales_agent_id ? who(b.sales_agent_id) : 'Not assigned'}</dd></div>
             <div><dt className="tile-label">Ops</dt><dd className={b.ops_owner_id ? 'font-medium' : 'text-muted'}>{b.ops_owner_id ? who(b.ops_owner_id) : 'Not assigned'}</dd></div>
             <div><dt className="tile-label">Client contact</dt><dd className={b.may_contact === 'no' ? 'font-medium text-bad' : ''}>{CONTACT_LABEL[b.may_contact]}</dd></div>
             {b.cs_followup && <div><dt className="tile-label">CS follow-up</dt><dd className="break-words">{b.cs_followup}</dd></div>}

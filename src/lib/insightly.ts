@@ -72,8 +72,9 @@ export async function fetchOpportunity(id: number): Promise<Fetched> {
     if (cid) contact = await fetchContact(cid as number)
   } catch { /* the lead name falls back to the opportunity title */ }
   let ownerEmail: string | null = null
-  // Sales agent = User Responsible (owner's sheet, 28 Nov); the record owner is the fallback.
-  const owner = flat.RESPONSIBLE_USER_ID ?? flat.OWNER_USER_ID
+  // Sales agent = User Responsible only (owner, 28 Nov). No User Responsible means no sales agent: the record owner is
+  // not used, because it is usually the account that created the record, not the person selling.
+  const owner = flat.RESPONSIBLE_USER_ID
   if (owner) {
     try { ownerEmail = String(((await insightlyGet(`/Users/${owner}`)) as Record<string, unknown>).EMAIL_ADDRESS ?? '').toLowerCase() || null } catch { /* flagged in the note */ }
   }
@@ -225,13 +226,10 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
   if (!first) first = 'Unknown'
   if (!last) last = 'Unknown'
 
-  let salesAgent = o.booking.sales_agent_id as string | undefined
-  if (!salesAgent) {
-    const admin = users.find((u) => u.active && u.role === 'admin')
-    if (!admin) return { skip: 'No active user to own the booking' }
-    salesAgent = admin.id
-    checks.push(`Insightly user ${ownerEmail ?? '(unknown)'} is not an app user; assigned to ${admin.email}`)
-  }
+  const salesAgent = (o.booking.sales_agent_id as string | undefined) ?? null
+  if (!salesAgent) checks.push(f.RESPONSIBLE_USER_ID
+    ? `the User Responsible in Insightly (${ownerEmail ?? 'unknown'}) is not an app user, so the sales agent is blank`
+    : 'no User Responsible in Insightly, so the sales agent is blank')
   const group = text(f.OPPORTUNITY_FIELD_14)
 
   const booking = {

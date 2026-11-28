@@ -145,7 +145,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className={`chip font-sans ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : ''}`}>Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>
                   <td className="td whitespace-nowrap max-md:font-medium">{fmtDate(b.trip_start_date)}</td>
-                  <td className="td text-muted max-md:order-last max-md:basis-full">{userName.get(b.sales_agent_id) ?? ''}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
+                  <td className="td text-muted max-md:order-last max-md:basis-full">{(b.sales_agent_id && userName.get(b.sales_agent_id)) || 'No sales agent'}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
                   <td className="td"><span className={`chip ${paymentState(b) === 'paid_in_full' ? 'chip-ok' : ''}`}>{PAYMENT[paymentState(b)]}</span></td>
                   <td className="td">
                     {due.length ? <span className={`chip !whitespace-normal ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink'}`} title={due.map((d) => d.label).join(', ')}>{due[0].label}{due.length > 1 ? ` +${due.length - 1}` : ''}<span className="sr-only"> due: {due.map((d) => d.label).join(', ')}</span></span> : <span className="text-muted">{open.length ? `${open.length} not yet due` : 'None'}</span>}
