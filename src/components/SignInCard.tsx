@@ -25,11 +25,8 @@ export function SignInCard({ error, alt }: { error?: string; alt?: string }) {
           {other && <input type="hidden" name="other" value="1" />}
           <GoogleButton />
         </form>
-        <p className="mt-4 text-sm text-muted">
-          {other
-            ? <Link href="/login" className="underline">Use your RAW Travel account instead</Link>
-            : <>Added with a different Google account? <Link href="/login?alt=1" className="underline">Use that account</Link></>}
-        </p>
+        {/* The outside-account sign-in is no longer offered here; /login?alt=1 still works as a link to send people invited with another Google account. */}
+        {other && <p className="mt-4 text-sm text-muted"><Link href="/login" className="underline">Use your RAW Travel account instead</Link></p>}
       </div>
       {/* Privacy and Terms links are hidden for now (MJ, 27 Nov). /privacy and /terms stay public for Google's branding check. */}
       <ThemeToggle />
