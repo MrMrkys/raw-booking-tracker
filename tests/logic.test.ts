@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
+import { flattenOpportunity, formatHealth, mapOpportunity, ownedFields, pricePerPerson, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -214,7 +214,7 @@ describe('Insightly intake mapping', () => {
   it('maps a Camino opportunity to a booking with one lead traveller', () => {
     const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking).toMatchObject({ status: 'open', pax_count: 2, route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
+    expect(m.booking).toMatchObject({ status: 'open', pax_count: 2, route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Lee Family', opportunity_name: opp.OPPORTUNITY_NAME })
     expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
     expect(m.note).toMatch(/confirm it/)
@@ -256,6 +256,11 @@ describe('Insightly intake mapping', () => {
     expect(won.booking.status).toBe('won')
     expect(won.note).toMatch(/deposit date/)
     for (const s of ['LOST', 'ABANDONED', 'SUSPENDED']) expect(mapOpportunity({ ...opp, OPPORTUNITY_STATE: s }, null, null, routes, users, NOW)).toEqual({ skip: `Opportunity is ${s}` })
+  })
+  it('uses the route part of the name as description when Insightly Description is blank', () => {
+    const m = mapOpportunity({ ...opp, OPPORTUNITY_DETAILS: '' }, null, null, routes, users, NOW)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.trip_description).toBe('Camino Frances - Sarria to Santiago (8 days)')
   })
   it('reads custom fields from the REST list shape', () => {
     expect(flattenOpportunity({ OPPORTUNITY_ID: 5, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: 'POC1' }] }).OPPORTUNITY_FIELD_23).toBe('POC1')
@@ -348,5 +353,57 @@ describe('refused sign-in log (FR-101)', () => {
     expect(refusalDetail('not_company_or_added', { method: 'google', email: ' Sam@RawTravel.com ', ip: '1.2.3.4, 10.0.0.1', message: 'x'.repeat(300) }))
       .toEqual({ reason: 'not_company_or_added', method: 'google', email: 'sam@rawtravel.com', ip: '1.2.3.4', message: 'x'.repeat(200) })
     expect(refusalDetail('provider_error', { method: 'google' })).toEqual({ reason: 'provider_error', method: 'google' })
+  })
+})
+
+describe('Insightly sync: owned fields (spec 004)', () => {
+  const users = [{ id: 'u-sales', email: 'sam@rawtravel.com', role: 'sales_agent', active: true }]
+  const f = {
+    OPPORTUNITY_ID: 7, OPPORTUNITY_STATE: 'WON', OPPORTUNITY_NAME: 'ESC1SL / 2027.09.02 / Ann Lee / Sarria (8 days) / ESC1SL_2027.09.02',
+    OPPORTUNITY_FIELD_23: 'ESC1SL', OPPORTUNITY_FIELD_3: '2027-09-02', PAX_Count__c: 2,
+    OPPORTUNITY_FIELD_34: '$1,000.00', OPPORTUNITY_FIELD_35: '3,000', DiscountAmount__c: 150, ACTUAL_CLOSE_DATE: '2026-11-20',
+    OPPORTUNITY_FIELD_25: '2026-11-18', DATE_CREATED_UTC: '2026-11-10T01:00:00Z', OPPORTUNITY_FIELD_11: '2027-08-28',
+    OPPORTUNITY_FIELD_15: 'Jo Agent', Special_Requests__c: 'Quiet rooms', Customer_Expectations__c: '', VT_reference__c: 'VT9',
+    Room_Type__c: 'Single', OPPORTUNITY_FIELD_33: '170 cm',
+  }
+  const x = { flat: f, contact: { first_name: 'Ann', last_name: 'Lee', dietary_medical: 'Dietary: Vegan' }, ownerEmail: 'sam@rawtravel.com', agency: null }
+  it('maps the mapping table and leaves blanks out', () => {
+    const o = ownedFields(x, users)
+    expect(o.booking).toEqual({
+      status: 'won', trip_start_date: '2027-09-02', trip_code: 'ESC1SL_2027.09.02', vt_ref: 'VT9', opportunity_name: f.OPPORTUNITY_NAME,
+      date_booked: '2026-11-18', deposit_paid: '2026-11-20', price_pp: 2000, discount_pp: 150, pax_count: 2, date_leaving_aus: '2027-08-28',
+      travel_agent_name: 'Jo Agent', special_requests: 'Quiet rooms', sales_agent_id: 'u-sales',
+    })
+    expect(o.lead).toEqual({ first_name: 'Ann', surname: 'Lee', dietary_medical: 'Dietary: Vegan', room_type: 'single', bike_height: '170 cm' })
+    expect(o.checks).toEqual([])
+  })
+  it('prefers the Travel Agency name, falls back to Opportunity Created, and skips an unknown sales agent', () => {
+    const o = ownedFields({ ...x, agency: 'Flight Centre', ownerEmail: 'x@example.com', flat: { ...f, OPPORTUNITY_FIELD_25: null } }, users)
+    expect(o.booking).toMatchObject({ travel_agent_name: 'Flight Centre', date_booked: '2026-11-10' })
+    expect(o.booking).not.toHaveProperty('sales_agent_id')
+  })
+  it('does not divide the discount, and flags unreadable amounts and a name date that differs', () => {
+    expect(pricePerPerson({ ...f, OPPORTUNITY_FIELD_35: 'TBC' })).toMatchObject({ value: null, check: expect.stringMatching(/not a number/) })
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_3: '2027-09-05' } }, users)
+    expect(o.booking.discount_pp).toBe(150)
+    expect(o.checks.join()).toMatch(/2027-09-02.*differs.*2027-09-05/)
+  })
+  it('only sets the deposit date for WON', () => {
+    expect(ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN' } }, users).booking).not.toHaveProperty('deposit_paid')
+  })
+  it('formats dietary and medical details from the contact, one line each', () => {
+    expect(formatHealth({ CONTACT_FIELD_12: 'Vegetarian', CONTACT_FIELD_43: 'no mushrooms', CONTACT_FIELD_31: 'Yes', CONTACT_FIELD_40: 'penicillin', CONTACT_FIELD_32: 'Yes', CONTACT_FIELD_33: 'No' }))
+      .toBe('Dietary: Vegetarian, no mushrooms\nAllergies: penicillin\nRegular medication: Yes (no details given)')
+    expect(formatHealth({ CONTACT_FIELD_12: 'No', CONTACT_FIELD_31: '' })).toBeNull()
+  })
+  it('flags route changes, VT clashes and WON back to Open, and keeps an existing deposit date', () => {
+    const routes = [{ id: 'r-fr', name: 'Camino Francés', code_prefix: 'ESC' }, { id: 'r-pt', name: 'Camino Portugués', code_prefix: 'POC' }]
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN', OPPORTUNITY_FIELD_23: 'POC1' } }, users)
+    const u = updateChecks({ ...f, OPPORTUNITY_FIELD_23: 'POC1' }, o, { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT1' }, routes, true)
+    expect(u.booking).not.toHaveProperty('vt_ref')
+    expect(u.booking).not.toHaveProperty('route_id')
+    expect(u.checks.join(' | ')).toMatch(/belongs to Camino Portugués.*already on another booking.*WON back to Open/)
+    const w = updateChecks(f, ownedFields(x, users), { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT9' }, routes, false)
+    expect(w.booking).not.toHaveProperty('deposit_paid')
   })
 })

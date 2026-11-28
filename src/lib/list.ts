@@ -36,7 +36,7 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
       }
       if (p.view === 'awaiting' && paymentState(b) === 'paid_in_full') return false
       if (!terms.length) return true
-      const hay = [b.vt_ref, ...b.extra_vt_refs, b.trip_code, ...b.travellers.flatMap((t) => [t.first_name, t.surname])]
+      const hay = [b.vt_ref, ...b.extra_vt_refs, b.trip_code, b.opportunity_name, ...b.travellers.flatMap((t) => [t.first_name, t.surname])]
         .filter(Boolean).join(' ').toLowerCase()
       return terms.every((t) => hay.includes(t))
     })

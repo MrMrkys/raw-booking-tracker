@@ -323,3 +323,55 @@ describe('backups and restore (FR-102)', () => {
     expect(expiredBackups(['2026-11-30.json.gz', '2026-12-01.json.gz', '2026-12-31.json.gz', 'notes.txt'], now)).toEqual(['2026-11-30.json.gz'])
   })
 })
+
+describe('Insightly sync (spec 004)', () => {
+  const apply = (id: string, patch: object, lead: object = {}) =>
+    db.query<{ c: string[] }>(`select apply_insightly_update($1, $2::jsonb, $3::jsonb) as c`, [id, JSON.stringify(patch), JSON.stringify(lead)]).then((r) => r.rows[0].c)
+  const hist = (id: string, field: string) =>
+    db.query<{ source: string; new_value: string }>(`select source, new_value from change_history where booking_id = $1 and field = $2 order by id`, [id, field]).then((r) => r.rows)
+  const val = (id: string, col: string) => db.query<Record<string, unknown>>(`select ${col}::text as v from bookings where id = $1`, [id]).then((r) => r.rows[0].v)
+
+  it('writes Insightly fields, logs them with source insightly, and staff edits with source app', async () => {
+    const { id } = (await newBooking('S100')).rows[0]
+    await db.query(`insert into travellers (booking_id, first_name, surname, is_lead) values ($1, 'Ann', 'Lee', true)`, [id])
+    expect((await apply(id, { special_requests: 'Quiet rooms', trip_start_date: '2027-05-01' }, { dietary_medical: 'Dietary: Vegan' })).sort()).toEqual(['lead.dietary_medical', 'special_requests', 'trip_start_date'])
+    expect(await hist(id, 'special_requests')).toEqual([{ source: 'insightly', new_value: 'Quiet rooms' }])
+    expect((await db.query(`select dietary_medical from travellers where booking_id = $1`, [id])).rows[0]).toEqual({ dietary_medical: 'Dietary: Vegan' })
+    await as('sales', () => db.query(`update bookings set travel_agent_name = 'Flight Centre' where id = $1`, [id]))
+    expect(await hist(id, 'travel_agent_name')).toEqual([{ source: 'app', new_value: 'Flight Centre' }])
+    expect(await hist(id, 'insightly_values')).toEqual([])
+  })
+
+  it('changes nothing when the same values arrive again', async () => {
+    const { id } = (await newBooking('S101')).rows[0]
+    await apply(id, { special_requests: 'A', price_pp: 1200 })
+    const before = (await db.query(`select count(*)::int n from change_history where booking_id = $1`, [id])).rows[0]
+    expect(await apply(id, { special_requests: 'A', price_pp: 1200 })).toEqual([])
+    expect((await db.query(`select count(*)::int n from change_history where booking_id = $1`, [id])).rows[0]).toEqual(before)
+  })
+
+  it('keeps an admin edit until Insightly itself changes that field (FR-009a)', async () => {
+    const { id } = (await newBooking('S102')).rows[0]
+    await apply(id, { special_requests: 'From Insightly' })
+    await as('admin', () => db.query(`update bookings set special_requests = 'Fixed by admin' where id = $1`, [id]))
+    expect(await apply(id, { special_requests: 'From Insightly' })).toEqual([])
+    expect(await val(id, 'special_requests')).toBe('Fixed by admin')
+    expect(await apply(id, { special_requests: 'Changed in Insightly' })).toEqual(['special_requests'])
+    expect(await val(id, 'special_requests')).toBe('Changed in Insightly')
+  })
+
+  it('fills the deposit date only when blank, and refuses fields Insightly does not own', async () => {
+    const { id } = (await newBooking('S103')).rows[0]
+    await apply(id, { deposit_paid: '2026-11-01' })
+    expect(await val(id, 'deposit_paid')).toBe('2026-11-01')
+    await apply(id, { deposit_paid: '2026-11-20' })
+    expect(await val(id, 'deposit_paid')).toBe('2026-11-01')
+    await expect(apply(id, { margin_after_dis: 10 })).rejects.toThrow(/not owned by Insightly/)
+    await expect(apply(id, {}, { is_lead: false })).rejects.toThrow(/not owned by Insightly/)
+  })
+
+  it('cannot be called by signed-in users', async () => {
+    const { id } = (await newBooking('S104')).rows[0]
+    await expect(as('admin', () => apply(id, { special_requests: 'x' }))).rejects.toThrow(/permission denied/)
+  })
+})

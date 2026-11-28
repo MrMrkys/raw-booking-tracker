@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
-import { fetchOpportunity, mapOpportunity } from '@/lib/insightly'
+import { auditDetail, syncOpportunity } from '@/lib/insightly-sync'
 import { findOpportunityId, shapeOf } from '@/lib/webhook-id'
 
 export const dynamic = 'force-dynamic'
@@ -9,7 +9,8 @@ export const maxDuration = 30
 
 const same = (a: string, b: string) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
-/** Insightly calls this when an Opportunity is created. The call carries only the record number; the details are read from the Insightly API. */
+/** Insightly calls this when an Opportunity is saved. The call carries only the record number; the details are read from the
+ *  Insightly API. A new opportunity creates a booking; an existing one updates the fields Insightly owns (spec 004). */
 export async function POST(req: NextRequest) {
   const secret = process.env.INSIGHTLY_WEBHOOK_SECRET
   // APP_SERVICE_ROLE_KEY wins: the integration-managed SUPABASE_SERVICE_ROLE_KEY in Vercel points at an old project.
@@ -37,29 +38,12 @@ export async function POST(req: NextRequest) {
     sb.from('audit_events').insert({ event_type: 'insightly_intake', detail: { opportunity: id, result, dry, ...extra } })
 
   try {
-    const { data: dupe } = await sb.from('bookings').select('id').eq('insightly_id', id).maybeSingle()
-    if (dupe) { await audit('duplicate', { booking: dupe.id }); return NextResponse.json({ status: 'duplicate', booking: dupe.id }) }
-
-    const [{ data: routes }, { data: users }, opp] = await Promise.all([
-      sb.from('routes').select('id,name,code_prefix,active'),
-      sb.from('app_users').select('id,email,role,active'),
-      fetchOpportunity(id),
-    ])
-    const m = mapOpportunity(opp.flat, opp.contact, opp.ownerEmail, routes ?? [], users ?? [])
-    if ('skip' in m) { await audit('skipped', { reason: m.skip }); return NextResponse.json({ status: 'skipped', reason: m.skip }) }
-    if (dry) { await audit('dry_run'); return NextResponse.json({ status: 'dry-run', booking: m.booking, traveller: m.traveller, note: m.note }) }
-
-    const { data: row, error } = await sb.from('bookings').insert(m.booking).select('id').single()
-    if (error) {
-      if (error.code === '23505') { await audit('duplicate'); return NextResponse.json({ status: 'duplicate' }) }
-      throw new Error(error.message)
-    }
-    await sb.from('travellers').insert({ ...m.traveller, booking_id: row.id })
-    await sb.from('notes').insert({ booking_id: row.id, category: 'general', body: m.note })
-    await audit('created', { booking: row.id })
-    return NextResponse.json({ status: 'created', booking: row.id })
+    const r = await syncOpportunity(sb, id, { dry })
+    const { result, ...detail } = auditDetail(r)
+    await audit(result, detail)
+    return NextResponse.json(r)
   } catch (e) {
     await audit('failed', { error: e instanceof Error ? e.message : 'unknown' })
-    return NextResponse.json({ error: 'Could not create the booking' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not sync the booking' }, { status: 500 })
   }
 }
