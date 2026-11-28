@@ -73,7 +73,8 @@ export function BookingSection({ b = {}, routes, users, meId, owned = NONE, with
       <Field label="Travel agent" name="travel_agent_name" owned={f('travel_agent_name')}>{txt(o, 'travel_agent_name', b.travel_agent_name)}</Field>
       <Field label="Sales agent" name="sales_agent_id" owned={f('sales_agent_id')}>
         {salesLocked && <input type="hidden" name="sales_agent_id" value={b.sales_agent_id ?? ''} />}
-        <select id="sales_agent_id" name={salesLocked ? undefined : 'sales_agent_id'} required defaultValue={b.sales_agent_id ?? meId} disabled={salesLocked} className="input">
+        <select id="sales_agent_id" name={salesLocked ? undefined : 'sales_agent_id'} defaultValue={b.id ? b.sales_agent_id ?? '' : meId} disabled={salesLocked} className="input">
+          <option value="">Not assigned</option>
           {staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
         </select>
       </Field>

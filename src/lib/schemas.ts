@@ -31,7 +31,7 @@ export const bookingSchema = z.object({
   insightly_url: insightly,
   trip_description: str,
   trip_start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Trip start date is required'),
-  sales_agent_id: z.string().uuid('Choose a sales agent'),
+  sales_agent_id: uuid,
   ops_owner_id: uuid,
   travel_agent_name: str,
   special_requests: str,

@@ -220,13 +220,19 @@ describe('Insightly intake mapping', () => {
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
     expect(m.note).toMatch(/confirm it/)
   })
-  it('falls back to the first admin and to the title for the lead name, and says so', () => {
-    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users, NOW)
+  it('leaves the sales agent blank when the User Responsible is not an app user, takes the lead name from the title, and says so', () => {
+    const m = mapOpportunity({ ...opp, RESPONSIBLE_USER_ID: 99 }, null, 'stranger@example.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking.sales_agent_id).toBe('u-admin')
+    expect(m.booking.sales_agent_id).toBeNull()
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee' })
-    expect(m.note).toMatch(/not an app user/)
+    expect(m.note).toMatch(/not an app user, so the sales agent is blank/)
     expect(m.note).toMatch(/opportunity title/)
+  })
+  it('leaves the sales agent blank when Insightly has no User Responsible (the record owner is not used)', () => {
+    const m = mapOpportunity({ ...opp, RESPONSIBLE_USER_ID: null, OWNER_USER_ID: 5 }, null, null, routes, users, NOW)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.sales_agent_id).toBeNull()
+    expect(m.note).toMatch(/no User Responsible in Insightly/)
   })
   it('skips trips outside the configured routes and opportunities with no start date', () => {
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
