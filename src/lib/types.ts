@@ -11,6 +11,7 @@ export type Traveller = {
   bike_height: string | null
   position: number
   insightly_values?: Record<string, unknown>
+  insightly_id?: number | null
 }
 
 export type ChecklistRow = {

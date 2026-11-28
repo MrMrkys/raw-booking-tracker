@@ -113,6 +113,20 @@ export function nameDate(f: Flat): string | null {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null
 }
 
+/**
+ * The website makes one opportunity per passenger. Passengers who booked together share the trip code, start date and
+ * the group name in square brackets in the title ("POCP08 / 2027.09.04 / Andrew Moore [Andrew and Tracy] / ...").
+ * Returns "<trip code>_<yyyy.mm.dd>|<group name>" in lower case, or null when there is no group name.
+ */
+export function groupKey(f: Flat): string | null {
+  const name = String(f.OPPORTUNITY_NAME ?? '')
+  const g = /\[([^\]]*)\]/.exec(name)?.[1]?.replace(/\s+/g, ' ').trim()
+  const prefix = tripPrefix(f)
+  const start = day(f.OPPORTUNITY_FIELD_3) ?? nameDate(f)
+  if (!g || !prefix || !start) return null
+  return `${prefix}_${start.replace(/-/g, '.')}|${g}`.toLowerCase()
+}
+
 /** Sale price per person: (Deposit Amount + Booking Balance Amount) is the price of the whole booking, divided by the
  *  passenger count (owner, 28 Nov). Both are text fields in Insightly. Falls back to Bid Amount when both are blank. */
 export function pricePerPerson(f: Flat): { value: number | null; check?: string } {

@@ -375,3 +375,27 @@ describe('Insightly sync (spec 004)', () => {
     await expect(as('admin', () => apply(id, { special_requests: 'x' }))).rejects.toThrow(/permission denied/)
   })
 })
+
+describe('One booking per group of passengers (0020)', () => {
+  const applyT = (id: string, patch: object) =>
+    db.query<{ c: string[] }>(`select apply_insightly_traveller($1, $2::jsonb) as c`, [id, JSON.stringify(patch)]).then((r) => r.rows[0].c)
+
+  it("applies a passenger's own fields to their traveller, remembers their opportunity state, and refuses other fields", async () => {
+    const { id } = (await newBooking('S200')).rows[0]
+    const t = (await db.query<{ id: string }>(`insert into travellers (booking_id, first_name, surname, is_lead, insightly_id) values ($1, 'Tracy', 'Green', false, 45755730) returning id`, [id])).rows[0].id
+    expect((await applyT(t, { dietary_medical: 'Dietary: Vegan', status: 'open' })).sort()).toEqual(['dietary_medical', 'status'])
+    expect(await applyT(t, { dietary_medical: 'Dietary: Vegan', status: 'open' })).toEqual([])
+    expect(await applyT(t, { status: 'lost' })).toEqual(['status'])
+    const row = (await db.query<{ d: string; v: Record<string, unknown> }>(`select dietary_medical d, insightly_values v from travellers where id = $1`, [t])).rows[0]
+    expect(row).toEqual({ d: 'Dietary: Vegan', v: { dietary_medical: 'Dietary: Vegan', status: 'lost' } })
+    await expect(applyT(t, { is_lead: true })).rejects.toThrow(/not owned/)
+  })
+
+  it('keeps each opportunity number on one traveller only, and signed-in users cannot call the function', async () => {
+    const { id } = (await newBooking('S201')).rows[0]
+    await db.query(`insert into travellers (booking_id, first_name, surname, is_lead, insightly_id) values ($1, 'A', 'B', true, 1001)`, [id])
+    await expect(db.query(`insert into travellers (booking_id, first_name, surname, is_lead, insightly_id) values ($1, 'C', 'D', false, 1001)`, [id])).rejects.toThrow()
+    const t = (await db.query<{ id: string }>(`select id from travellers where insightly_id = 1001`)).rows[0].id
+    await expect(as('admin', () => applyT(t, { surname: 'X' }))).rejects.toThrow(/permission denied/)
+  })
+})
