@@ -1,4 +1,5 @@
 import { historyText, type HistRow } from '@/lib/history-text'
+import { groupKey } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
@@ -427,5 +428,19 @@ describe('History in plain sentences (spec 005 FR-014)', () => {
     expect(historyText(row({ table_name: 'travellers', action: 'INSERT', new_value: '{"first_name":"Ana","surname":"Lee"}' }), names)).toBe('Added traveller Ana Lee')
     expect(historyText(row({ table_name: 'checklist_items', row_id: 'b1/bags_booked', field: 'status', old_value: 'pending_confirmation', new_value: 'complete' }), names)).toBe('Bags: Pending confirmation to Complete')
     expect(historyText(row({ table_name: 'notes', action: 'insert' }), names)).toBe('Added a note')
+  })
+})
+
+describe('Passengers who booked together (groupKey)', () => {
+  const o = (name: string, start = '2027-09-04T00:00:00Z') => ({ OPPORTUNITY_NAME: name, OPPORTUNITY_FIELD_23: 'POCP08', OPPORTUNITY_FIELD_3: start })
+  it('matches opportunities of the same trip, date and group name', () => {
+    const a = groupKey(o('POCP08 / 2027.09.04 / Andrew Moore [Andrew and Tracy] / Porto to Baiona / POCP08_2027.09.04'))
+    expect(a).toBe('pocp08_2027.09.04|andrew and tracy')
+    expect(groupKey(o('POCP08 / 2027.09.04 / Tracy Green [Andrew  and Tracy] / Porto to Baiona'))).toBe(a)
+    expect(groupKey(o('POCP08 / 2027.09.11 / Andrew Moore [Andrew and Tracy] / x', '2027-09-11T00:00:00Z'))).not.toBe(a)
+  })
+  it('has no group without a group name', () => {
+    expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson [] / The Full Camino'))).toBeNull()
+    expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson / The Full Camino'))).toBeNull()
   })
 })

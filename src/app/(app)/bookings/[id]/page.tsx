@@ -8,6 +8,7 @@ import { BookingForm } from '@/components/BookingForm'
 import { HistoryList, NotesList, StatusBox, type HistItem } from '@/components/BookingLists'
 import { TravellerRow } from '@/components/TravellerRow'
 import { historyText, type HistRow } from '@/lib/history-text'
+import { crmUrl } from '@/lib/insightly'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL, STATUS_NEEDS_REASON } from '@/lib/domain'
@@ -62,6 +63,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   // FR-009: what Insightly sent is marked, and read-only for staff who are not admins.
   const ownedKeys = new Set(Object.keys(b.insightly_values ?? {}))
   const locked = me.role !== 'admin'
+  const crm = crmUrl()
   const owned = { keys: ownedKeys, locked }
   const staff = users.filter((u) => u.active && u.role)
   const itemOpen = (c: (typeof CHECKLIST)[number]) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))
@@ -185,9 +187,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
       <Tabs tabs={tabs} initial={tab}>
         <TabPanel id="travellers">
+          {b.travellers.filter((t) => t.insightly_id).length > 1 && (
+            <p className="mb-4 text-sm flex flex-wrap items-center gap-x-2 gap-y-1"><InsightlyBadge />Each of these travellers booked through their own Insightly opportunity. Check that the right one is the lead passenger.</p>
+          )}
           <div className="grid gap-4">
             {b.travellers.map((t) => (
-              <TravellerRow key={t.id} t={t} canWrite={canWrite} canRemove={b.travellers.length > 1} locked={locked}
+              <TravellerRow key={t.id} t={t} crm={crm} canWrite={canWrite} canRemove={b.travellers.length > 1} locked={locked}
                 save={A.updateTraveller.bind(null, id, t.id)} makeLead={A.setLead.bind(null, id, t.id)} remove={A.removeTraveller.bind(null, id, t.id)} />
             ))}
           </div>

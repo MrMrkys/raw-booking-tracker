@@ -1,5 +1,5 @@
 'use client'
-import { Save, Star, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Save, Star, Trash2 } from 'lucide-react'
 import { useRef, useTransition } from 'react'
 import { useAsk } from '@/components/AskDialog'
 import { InsightlyBadge } from '@/components/BookingFields'
@@ -11,8 +11,10 @@ import type { Traveller } from '@/lib/types'
  * they are, and Delete asks in a pop-up first (spec 005 FR-003). Dietary and medical saves as soon as you leave it
  * (spec 004 FR-016). On the lead traveller, fields Insightly sent carry a badge and are read-only for non-admins.
  */
-export function TravellerRow({ t, canWrite, canRemove, locked, save, makeLead, remove }: {
+export function TravellerRow({ t, canWrite, canRemove, locked, save, makeLead, remove, crm }: {
   t: Traveller
+  /** Insightly's address, for the link to this traveller's own opportunity. */
+  crm?: string
   canWrite: boolean
   canRemove: boolean
   /** True for staff who are not admins: Insightly's fields cannot be changed here. */
@@ -25,7 +27,8 @@ export function TravellerRow({ t, canWrite, canRemove, locked, save, makeLead, r
   const [pending, start] = useTransition()
   const { ask, dialog } = useAsk()
   const name = `${t.first_name} ${t.surname}`.trim() || 'this traveller'
-  const owned = new Set(t.is_lead ? Object.keys(t.insightly_values ?? {}) : [])
+  // Fields Insightly sent for this traveller (their own opportunity's contact). "status" is bookkeeping, not a field.
+  const owned = new Set(Object.keys(t.insightly_values ?? {}).filter((k) => k !== 'status'))
   const ro = (k: string) => !canWrite || (locked && owned.has(k))
   const id = (k: string) => `t-${t.id}-${k}`
   const L = ({ k, children }: { k: string; children: React.ReactNode }) => <label className="label" htmlFor={id(k)}>{children}{owned.has(k) && <InsightlyBadge />}</label>
@@ -41,6 +44,10 @@ export function TravellerRow({ t, canWrite, canRemove, locked, save, makeLead, r
       {dialog}
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{name}</span>
+        {t.insightly_id && crm && (
+          <a href={`${crm}/details/Opportunity/${t.insightly_id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-xs font-medium text-accent underline underline-offset-2">
+            Opportunity {t.insightly_id}<ArrowUpRight size={12} aria-hidden /><span className="sr-only"> (opens Insightly in a new tab)</span></a>
+        )}
         {t.is_lead ? <span className="chip chip-ok">Lead passenger</span>
           : canWrite && <button type="button" onClick={() => start(() => makeLead())} className="btn !min-h-8 !px-3 text-sm"><Star size={14} aria-hidden />Make lead</button>}
         {canWrite && (

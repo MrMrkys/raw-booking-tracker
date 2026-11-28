@@ -41,12 +41,14 @@ export async function GET(req: NextRequest) {
   const tally = (k: string) => { counts[k] = (counts[k] ?? 0) + 1 }
 
   try {
-    const [opps, contacts, { data: routes }, { data: known }] = await Promise.all([
+    const [opps, contacts, { data: routes }, { data: known }, { data: knownPeople }] = await Promise.all([
       changedSince('Opportunities', since), changedSince('Contacts', since),
       sb.from('routes').select('id,name,code_prefix,active'),
       sb.from('bookings').select('insightly_id').not('insightly_id', 'is', null),
+      // Each passenger has their own opportunity (one booking can hold several).
+      sb.from('travellers').select('insightly_id').not('insightly_id', 'is', null),
     ])
-    const linked = new Set((known ?? []).map((b) => Number(b.insightly_id)))
+    const linked = new Set([...(known ?? []), ...(knownPeople ?? [])].map((b) => Number(b.insightly_id)))
 
     // Opportunities with a booking, or that would create one. Others (non-Camino, old enquiries) are not read further.
     const todo: { id: number; updated: string }[] = []
