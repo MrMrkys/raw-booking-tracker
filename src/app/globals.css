@@ -273,3 +273,21 @@ p, li, dd { text-wrap: pretty; }
     transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease); }
   .google-btn:hover { border-color: var(--accent); background: var(--hover); box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / .08)); }
 }
+
+/* Spec 005: one save bar for the booking record, Insightly badges, segmented radios, phone-sized targets. */
+@layer components {
+  .save-bar { position: fixed; z-index: 40; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(44rem, calc(100% - 32px));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 10px 18px; border-radius: var(--radius-xl); }
+  .badge-insightly { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; line-height: 18px;
+    color: var(--accent); background: var(--accent-soft); vertical-align: 1px; }
+  .seg-item:has(input:checked) { color: var(--accent); font-weight: 600; background: var(--accent-soft);
+    box-shadow: var(--shadow-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .seg-item:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .seg-item input { position: absolute; opacity: 0; pointer-events: none; }
+  .input[readonly] { background: var(--field-disabled); color: var(--muted); }
+  .danger-zone { border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: var(--radius-lg); padding: 14px 16px; }
+  @media (pointer: coarse), (max-width: 767px) {
+    .btn, .input, .seg-item { min-height: 44px; }
+    .icon-btn { width: 44px; height: 44px; }
+  }
+}

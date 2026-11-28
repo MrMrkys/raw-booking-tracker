@@ -1,3 +1,4 @@
+import { historyText, type HistRow } from '@/lib/history-text'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
@@ -107,7 +108,7 @@ describe('outstanding items (FR-023, FR-024)', () => {
     const t = base().travellers
     expect(paxWarning(base({ pax_count: null }))).toBeNull()
     expect(paxWarning(base({ pax_count: t.length }))).toBeNull()
-    expect(paxWarning(base({ pax_count: t.length + 1 }))).toBe(`PAX count is ${t.length + 1} but ${t.length} traveller${t.length === 1 ? ' is' : 's are'} listed`)
+    expect(paxWarning(base({ pax_count: t.length + 1 }))).toBe(`Passenger count is ${t.length + 1} but ${t.length} traveller${t.length === 1 ? ' is' : 's are'} listed`)
   })
   it('warns when the date in the trip code differs from the trip start (FR-019)', () => {
     expect(tripCodeDateWarning(base())).toBeNull()
@@ -405,5 +406,20 @@ describe('Insightly sync: owned fields (spec 004)', () => {
     expect(u.checks.join(' | ')).toMatch(/belongs to Camino Portugués.*already on another booking.*WON back to Open/)
     const w = updateChecks(f, ownedFields(x, users), { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT9' }, routes, false)
     expect(w.booking).not.toHaveProperty('deposit_paid')
+  })
+})
+
+describe('History in plain sentences (spec 005 FR-014)', () => {
+  const row = (x: Partial<HistRow>): HistRow => ({ id: 1, table_name: 'bookings', action: 'update', field: null, old_value: null, new_value: null, changed_by: null, changed_at: '2026-11-28T00:00:00Z', ...x })
+  const names = (id: string) => (id === '11111111-1111-1111-1111-111111111111' ? 'Sam' : undefined)
+  it('describes a booking field change with labels, dates and names', () => {
+    expect(historyText(row({ field: 'trip_start_date', old_value: '2027-03-03', new_value: '2027-03-05' }), names)).toBe('Changed Trip start date from 3 Mar 2027 to 5 Mar 2027')
+    expect(historyText(row({ field: 'status', old_value: 'open', new_value: 'won' }), names)).toBe('Changed Status from Open to WON')
+    expect(historyText(row({ field: 'ops_owner_id', old_value: null, new_value: '11111111-1111-1111-1111-111111111111' }), names)).toBe('Changed Ops owner from blank to Sam')
+  })
+  it('describes travellers, checklist and notes', () => {
+    expect(historyText(row({ table_name: 'travellers', action: 'INSERT', new_value: '{"first_name":"Ana","surname":"Lee"}' }), names)).toBe('Added traveller Ana Lee')
+    expect(historyText(row({ table_name: 'checklist_items', row_id: 'b1/bags_booked', field: 'status', old_value: 'pending_confirmation', new_value: 'complete' }), names)).toBe('Bags: Pending confirmation to Complete')
+    expect(historyText(row({ table_name: 'notes', action: 'insert' }), names)).toBe('Added a note')
   })
 })

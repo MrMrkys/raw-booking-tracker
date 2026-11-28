@@ -10,6 +10,7 @@ export type Traveller = {
   dietary_medical: string | null
   bike_height: string | null
   position: number
+  insightly_values?: Record<string, unknown>
 }
 
 export type ChecklistRow = {

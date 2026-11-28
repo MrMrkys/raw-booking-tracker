@@ -1,14 +1,27 @@
 import { fetchAddonOptions, fetchLeads } from '@/lib/data'
 import { LEAD_ITEMS } from '@/lib/domain'
+import { fmtDateTime } from '@/lib/format'
 import { requirePerm } from '@/lib/session'
 import { addAddonOption, saveAddonOption, saveLeadTimes } from './actions'
 
 export default async function Settings() {
   const { sb } = await requirePerm('admin.settings')
-  const [leads, options] = await Promise.all([fetchLeads(sb), fetchAddonOptions(sb)])
+  const [leads, options, sync] = await Promise.all([fetchLeads(sb), fetchAddonOptions(sb), sb.from('insightly_sync_state').select('last_swept_at,last_result').maybeSingle()])
+  const sweep = sync.data as { last_swept_at: string | null; last_result: Record<string, unknown> } | null
+  const r = sweep?.last_result ?? {}
+  const num = (k: string) => Number(r[k] ?? 0)
   return (
     <div className="max-w-3xl grid gap-6">
       <h1 className="text-xl font-semibold">Settings</h1>
+
+      <section className="card p-4 grid gap-2" aria-labelledby="sync-h">
+        <h2 id="sync-h" className="font-semibold">Insightly catch-up</h2>
+        <p className="text-muted text-sm">Once a day the app checks Insightly for changes the webhook missed, such as contact edits. It only reads from Insightly.</p>
+        {!sweep ? <p className="text-sm">Not set up yet.</p>
+          : !r.at ? <p className="text-sm">Has not run yet.</p>
+          : r.failed ? <p className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm !whitespace-normal">Last run {fmtDateTime(String(r.at))} failed: {String(r.failed)}</p>
+          : <p className="text-sm">Last run {fmtDateTime(String(r.at))}: {num('checked')} opportunities and {num('contacts')} contacts changed, {num('created')} bookings created, {num('updated')} updated{num('would_update') ? `, ${num('would_update')} would update (updates are in dry-run)` : ''}{num('failed') ? `, ${num('failed')} failed` : ''}{num('left') ? `. ${num('left')} left for the next run` : ''}.</p>}
+      </section>
 
       <section className="card p-4 grid gap-3" aria-labelledby="lead-h">
         <div>

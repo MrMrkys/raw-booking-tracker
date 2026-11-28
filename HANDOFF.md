@@ -59,3 +59,10 @@ Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed).
 - Insightly's webhook form sends no custom headers or body, so the secret travels in the URL. Keep it out of chat and files.
 - Hobby plan runtime logs last about 1 hour.
 - Mock testing: a local mock Supabase server plus `next dev -p 3111` was used; not in the repo.
+
+## 28 Nov 2026: Insightly sync and booking page layout (PR 15, specs 004 and 005)
+- Migration 0018 (`/mnt/project-files/migrations/pr15-apply-0018.sql`) must be run before merging.
+- `INSIGHTLY_SYNC_UPDATES`: unset or `dry` logs what an update would change (audit log `would_update`); `on` applies it. Start with dry.
+- Daily catch-up sweep `/api/insightly/sweep` (Vercel cron 16:30 UTC, CRON_SECRET). Last run shows in Admin > Settings.
+- Insightly fields carry a badge; read-only for non-admins (enforced in `bookings/actions.ts`), editable by admins with no write-back.
+- Booking page: one save bar for the record (Booking details, Special requests, Ops owner, contact permission, CS follow-up), pop-ups for route/VT change, date-rule override, status, traveller removal. History in plain sentences (`src/lib/history-text.ts`).

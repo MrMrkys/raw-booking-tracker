@@ -120,7 +120,7 @@ export function pricePerPerson(f: Flat): { value: number | null; check?: string 
   const dep = parseMoney(f.OPPORTUNITY_FIELD_34)
   const bal = parseMoney(f.OPPORTUNITY_FIELD_35)
   if (dep.text || bal.text) return { value: null, check: `deposit or balance amount in Insightly is not a number ("${dep.text ?? bal.text}"); price not changed` }
-  if (dep.value != null || bal.value != null) return { value: round2(((dep.value ?? 0) + (bal.value ?? 0)) / by), check: pax ? undefined : 'PAX count is blank in Insightly, so the price is for one traveller; confirm it' }
+  if (dep.value != null || bal.value != null) return { value: round2(((dep.value ?? 0) + (bal.value ?? 0)) / by), check: pax ? undefined : 'Passenger count is blank in Insightly, so the price is for one traveller; confirm it' }
   const bid = num(f.BID_AMOUNT)
   if (bid == null) return { value: null }
   return { value: round2(bid / by), check: `deposit and balance are blank in Insightly; price per person is the bid amount ${bid} divided by ${pax ?? 1}; confirm it` }

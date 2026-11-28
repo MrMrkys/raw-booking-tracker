@@ -14,6 +14,11 @@ async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<n
   try { const q = new URL((await headers()).get('referer') ?? '').searchParams; tab = q.get('tab') ?? ''; ret = q.get('ret') ?? '' } catch {}
   redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${/^\/bookings(\?[^\s#]*)?$/.test(ret) ? `ret=${encodeURIComponent(ret)}&` : ''}${kind}=${encodeURIComponent(msg)}`)
 }
+/** FR-009: fields Insightly sent are read-only for everyone but admins. Their values are dropped from a non-admin save. */
+async function dropInsightlyFields(sb: Awaited<ReturnType<typeof requirePerm>>['sb'], table: 'bookings' | 'travellers', id: string, data: Record<string, unknown>) {
+  const { data: row } = await sb.from(table).select('insightly_values').eq('id', id).maybeSingle()
+  for (const k of Object.keys((row?.insightly_values as Record<string, unknown> | undefined) ?? {})) delete data[k]
+}
 const firstIssue = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Check the form'
 const firstField = (e: { issues: { path: PropertyKey[] }[] }) => { const k = e.issues[0]?.path[0]; return typeof k === 'string' ? k : undefined }
 
@@ -32,7 +37,7 @@ async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set
   if (!errors.length) return { ok: true as const, note: null }
   const reason = String(fd.get('override_reason') ?? '').trim()
   if (perms.has('admin.override_dates') && reason) return { ok: true as const, note: `Date rule overridden (${errors.join('; ')}). Reason: ${reason}` }
-  return { ok: false as const, message: errors.join('. ') + (perms.has('admin.override_dates') ? '. As an admin you can enter a reason to override.' : '.') }
+  return { ok: false as const, message: errors.join('. ') + (perms.has('admin.override_dates') ? '. As an admin, save again and give a reason when asked.' : '.') }
 }
 
 /** Saves a new booking. On a problem it returns the message (and the field) so the form keeps everything typed. */
@@ -75,6 +80,7 @@ export async function updateBooking(id: string, fd: FormData): Promise<FormResul
   if ('error' in p) return { error: p.error!, field: p.field }
   const rule = await dateRules(p.data!, fd, perms)
   if (!rule.ok) return { error: rule.message, tab: 'booking' }
+  if (me.role !== 'admin') await dropInsightlyFields(sb, 'bookings', id, p.data!)
   const { data: rows, error } = await sb.from('bookings').update({ ...p.data!, updated_by: me.id })
     .eq('id', id).eq('updated_at', String(fd.get('expected'))).select('id')
   if (error) return saveFailed(error)
@@ -89,6 +95,10 @@ export async function setStatus(id: string, fd: FormData) {
   const { sb, me } = await requirePerm('bookings.write')
   const status = String(fd.get('status')) as BookingStatus
   if (!(status in STATUS_LABEL)) return back(id, 'error', 'Unknown status')
+  if (me.role !== 'admin') {
+    const { data: cur } = await sb.from('bookings').select('insightly_values').eq('id', id).maybeSingle()
+    if (cur?.insightly_values && 'status' in cur.insightly_values) return back(id, 'error', 'The status follows Insightly. Change it in Insightly, or ask an admin')
+  }
   const reason = String(fd.get('reason') ?? '').trim()
   if (STATUS_NEEDS_REASON.includes(status) && !reason) return back(id, 'error', `Say why the booking is ${STATUS_LABEL[status]}`)
   if (status === 'won') {
@@ -135,10 +145,13 @@ export async function addTraveller(id: string, fd: FormData) {
 }
 
 export async function updateTraveller(id: string, tid: string, fd: FormData) {
-  const { sb } = await requirePerm('bookings.write')
+  const { sb, me } = await requirePerm('bookings.write')
   const t = travellerSchema.safeParse(Object.fromEntries(fd))
   if (!t.success) return back(id, 'error', firstIssue(t.error))
-  const { error } = await sb.from('travellers').update(t.data).eq('id', tid).eq('booking_id', id)
+  const data: Record<string, unknown> = { ...t.data }
+  if (me.role !== 'admin') await dropInsightlyFields(sb, 'travellers', tid, data)
+  if (!Object.keys(data).length) return back(id, 'saved', 'Nothing to save')
+  const { error } = await sb.from('travellers').update(data).eq('id', tid).eq('booking_id', id)
   return error ? back(id, 'error', error.message) : back(id, 'saved', 'Traveller saved')
 }
 

@@ -27,7 +27,6 @@ const insightly = z.preprocess(blank, z.string().trim().max(500).nullable().refi
 export const bookingSchema = z.object({
   route_id: z.string().uuid('Choose a route'),
   vt_ref: str,
-  extra_vt_refs: z.preprocess(blank, z.string().nullable()).transform((v) => (v ? v.split(/[,\s]+/).filter(Boolean) : [])),
   trip_code: str,
   insightly_url: insightly,
   trip_description: str,
@@ -39,8 +38,7 @@ export const bookingSchema = z.object({
   client_expectations: str,
   may_contact: z.enum(['yes', 'no', 'unrecorded']).default('unrecorded'),
   cs_followup: str,
-  same_hotels_as: str,
-  pax_count: z.preprocess(blank, z.coerce.number().int('PAX count must be a whole number').min(1, 'PAX count must be 1 or more').max(99).nullable()),
+  pax_count: z.preprocess(blank, z.coerce.number().int('Passenger count must be a whole number').min(1, 'Passenger count must be 1 or more').max(99).nullable()),
   date_entered_in_group: date,
   price_pp: money, discount_pp: money,
   margin_before_dis: margin, margin_after_dis: margin, margin_at_confirmation: margin, margin_at_booked: margin,
