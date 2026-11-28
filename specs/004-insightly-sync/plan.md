@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/004-insightly-sync/spec.md`
 
-> Draft. Written against the `[Proposed]` picks in the spec; revisit once the owner answers Q2 and Q3.
+> Owner confirmed all picks on 28 Nov 2026.
 
 ## Summary
 

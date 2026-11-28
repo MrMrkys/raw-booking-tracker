@@ -4,13 +4,13 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (spec only, nothing built)
+**Status**: Approved by owner 28 Nov 2026 (spec only, nothing built)
 
 **Input**: User description: "Automate the information being added on the booking tracker, talking to Insightly by webhook or API calls, to reduce manual tracking by staff. Use the attached field mapping (`Insightly_Mapping.xlsx`) for where each booking-tracker field comes from in Insightly."
 
 > Builds on `specs/002-insightly-intake` (bookings are created from Insightly today) and unblocks FR-I10, FR-I13 and FR-I14 there. Field names below were checked against the live Insightly schema (read only) on 28 Nov 2026.
 >
-> Tags: `[Decided]` owner decision already recorded, `[Proposed]` Claude's pick from the brainstorm, waiting for the owner to confirm, `[NEEDS CLARIFICATION]` only the owner can answer.
+> Tags: `[Decided]` owner decision already recorded, `[Proposed]` Claude's pick from the brainstorm (all confirmed by the owner on 28 Nov 2026), `[NEEDS CLARIFICATION]` only the owner can answer.
 
 ## Why
 
@@ -204,5 +204,5 @@ App-owned (never touched by the sync): checklist (Docs, App, Transfers, Bags, Ho
 ## Open questions
 
 - **Q1** `[Decided]` (owner, 28 Nov): "auto update when changing the status" means the value saves the moment it is changed, with no Save button. See FR-016.
-- **Q2** `[NEEDS CLARIFICATION]` Is Deposit + Balance the price of the whole booking (divide by passengers) or already per person?
-- **Q3** `[NEEDS CLARIFICATION]` Confirm the `[Proposed]` items: approach B, read-only Insightly fields (FR-009), blank never clears (FR-007), deposit date from WON date (FR-012), linking legacy bookings by VT reference.
+- **Q2** `[Decided]` (owner, 28 Nov): Deposit + Balance is the price of the whole booking; divide by the passenger count.
+- **Q3** `[Decided]` (owner, 28 Nov): all `[Proposed]` items confirmed: approach B, read-only Insightly fields (FR-009), blank never clears (FR-007), deposit date from WON date (FR-012), linking legacy bookings by VT reference.

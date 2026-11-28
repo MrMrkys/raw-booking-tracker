@@ -15,7 +15,7 @@ description: "Task list for Insightly Booking Sync"
 
 ## Phase 1: Setup
 
-- [ ] T001 Owner answers Q2 and Q3 (Q1 answered 28 Nov) in spec.md; update `[Proposed]` items to `[Decided]`
+- [x] T001 Owner answered Q1 to Q3 (28 Nov 2026)
 - [ ] T002 Confirm Vercel plan (sets sweep frequency in plan.md)
 
 ## Phase 2: Foundational (blocks all stories)
