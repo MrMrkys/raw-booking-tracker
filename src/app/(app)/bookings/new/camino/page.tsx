@@ -18,7 +18,7 @@ export default async function NewBooking() {
       <BookingForm action={createBooking} canOverride={perms.has('admin.override_dates')} className="mt-4">
         <Tabs tabs={[{ id: 'travellers', label: 'Travellers' }, { id: 'booking', label: 'Booking details' }, { id: 'requests', label: 'Special requests' }, { id: 'notes', label: 'Notes' }]}>
           <TabPanel id="travellers"><TravellersEditor /></TabPanel>
-          <TabPanel id="booking"><BookingSection routes={routes} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} /></TabPanel>
+          <TabPanel id="booking"><BookingSection routes={routes} users={users} meId={me.id} /></TabPanel>
           <TabPanel id="requests"><RequestsSection /></TabPanel>
           <TabPanel id="notes">
             <Field label="Opening note (optional). Once the booking is saved, a note cannot be edited or removed." name="first_note" wide>

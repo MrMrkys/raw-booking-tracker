@@ -10,6 +10,7 @@ export type Traveller = {
   dietary_medical: string | null
   bike_height: string | null
   position: number
+  insightly_values?: Record<string, unknown>
 }
 
 export type ChecklistRow = {
@@ -36,6 +37,8 @@ export type Booking = {
   route_id: string
   trip_code: string | null
   insightly_url: string | null
+  opportunity_name?: string | null
+  insightly_values?: Record<string, unknown>
   insightly_id: number | null
   destination: string
   source: 'manual' | 'import' | 'insightly'

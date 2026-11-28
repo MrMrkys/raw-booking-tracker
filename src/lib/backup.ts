@@ -8,13 +8,13 @@
 export const BACKUP_TABLES = [
   'app_users', 'role_permissions', 'routes', 'group_trips', 'import_batches', 'bookings', 'travellers', 'checklist_items',
   'notes', 'log_entries', 'addons', 'change_history', 'audit_events', 'complaints', 'bulletins', 'bulletin_lines', 'tasks',
-  'user_invites', 'lead_times', 'addon_options',
+  'user_invites', 'lead_times', 'addon_options', 'insightly_sync_state',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 
 /** Stable order for paging. Tables not listed are ordered by id. */
 export const BACKUP_ORDER: Partial<Record<BackupTable, string[]>> = {
-  role_permissions: ['role', 'permission'], checklist_items: ['booking_id', 'item'], user_invites: ['email'], lead_times: ['item'],
+  role_permissions: ['role', 'permission'], checklist_items: ['booking_id', 'item'], user_invites: ['email'], lead_times: ['item'], insightly_sync_state: ['id'],
 }
 
 /** Computed by the database, so never written back. */

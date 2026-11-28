@@ -112,7 +112,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     { label: 'Awaiting VT reference', n: forward.filter((b) => !b.vt_ref).length, href: '/bookings?view=all&checklist=vt_ref' },
     { label: 'From Insightly: check', n: forward.filter((b) => b.needs_review).length, href: '/bookings?view=all' },
     { label: 'No Ops owner', n: forward.filter((b) => !b.ops_owner_id).length, href: '/bookings?view=all' },
-    { label: 'PAX count differs from travellers', n: forward.filter((b) => paxWarning(b)).length, href: '/bookings?view=all' },
+    { label: 'Passenger count differs from travellers', n: forward.filter((b) => paxWarning(b)).length, href: '/bookings?view=all' },
   ]
 
   // Departures per month for active bookings, split by route.

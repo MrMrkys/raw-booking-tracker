@@ -42,7 +42,7 @@ export const paymentState = (b: Pick<Booking, 'deposit_paid' | 'paid_in_full'>) 
 /** FR-I15: the PAX count from Insightly and the traveller list should agree. Null when they do, or no count is known. */
 export function paxWarning(b: Pick<Booking, 'pax_count' | 'travellers'>): string | null {
   if (!b.pax_count || b.pax_count === b.travellers.length) return null
-  return `PAX count is ${b.pax_count} but ${b.travellers.length} traveller${b.travellers.length === 1 ? ' is' : 's are'} listed`
+  return `Passenger count is ${b.pax_count} but ${b.travellers.length} traveller${b.travellers.length === 1 ? ' is' : 's are'} listed`
 }
 
 /** FR-019: trip codes end in the start date (ESC1SL_2027.09.02). Null when it matches, or the code carries no date. */

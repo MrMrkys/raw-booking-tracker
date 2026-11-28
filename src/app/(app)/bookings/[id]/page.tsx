@@ -2,12 +2,15 @@ import { HelpLink } from '@/components/HelpLink'
 import { AlertTriangle, ArrowUpRight, CalendarDays, Check, ChevronLeft, CircleCheck, PhoneOff, UsersRound } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChecklistRow, ConfirmButton, TabJump } from '@/components/BookingBits'
-import { BookingSection, RequestsSection } from '@/components/BookingFields'
+import { ChecklistRow, TabJump } from '@/components/BookingBits'
+import { BookingSection, ContactField, InsightlyBadge, RequestsSection } from '@/components/BookingFields'
 import { BookingForm } from '@/components/BookingForm'
+import { HistoryList, NotesList, StatusBox, type HistItem } from '@/components/BookingLists'
+import { TravellerRow } from '@/components/TravellerRow'
+import { historyText, type HistRow } from '@/lib/history-text'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
-import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL } from '@/lib/domain'
+import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL, STATUS_NEEDS_REASON } from '@/lib/domain'
 import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtShortTime, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
@@ -18,7 +21,7 @@ import * as A from '../actions'
 
 type Note = { id: string; category: keyof typeof NOTE_CATEGORY; body: string; author_id: string | null; created_at: string }
 type Log = { id: string; kind: 'ops' | 'cs'; entry_date: string; type: keyof typeof CS_TYPE | null; body: string; author_id: string | null; created_at: string }
-type Hist = { id: number; table_name: string; action: string; field: string | null; old_value: string | null; new_value: string | null; changed_by: string | null; changed_at: string }
+const RECORD = 'booking-record'
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; tab?: string; ret?: string; delete?: string }> }) {
   const { id } = await params
@@ -51,9 +54,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const csLog = logRows.filter((l) => l.kind === 'cs')
   const checklistOpen = CHECKLIST.filter((c) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))).length
   const issueRows = (issues.data ?? []) as { id: string; client_name: string; contact_date: string; channel: keyof typeof CHANNEL_LABEL; summary: string; resolved_date: string | null; handled_by: string | null }[]
-  const histRows = ((hist.data ?? []) as Hist[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by')
-
-  const save = canWrite && <div className="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-3"><button className="btn btn-primary">Save changes</button><span className="text-xs text-muted">Saves the Booking details and Special requests tabs together.</span></div>
+  const names = (uid: string) => users.find((u) => u.id === uid)?.display_name ?? routes.find((r) => r.id === uid)?.name
+  const histItems: HistItem[] = ((hist.data ?? []) as HistRow[]).filter((h) => h.field !== 'updated_at' && h.field !== 'updated_by').map((h) => ({
+    id: h.id, when: fmtDateTime(h.changed_at), source: h.source === 'insightly' ? 'insightly' : 'app',
+    who: h.source === 'insightly' ? 'Insightly' : h.changed_by ? who(h.changed_by) : 'System', text: historyText(h, names),
+  }))
+  // FR-009: what Insightly sent is marked, and read-only for staff who are not admins.
+  const ownedKeys = new Set(Object.keys(b.insightly_values ?? {}))
+  const locked = me.role !== 'admin'
+  const owned = { keys: ownedKeys, locked }
+  const staff = users.filter((u) => u.active && u.role)
+  const itemOpen = (c: (typeof CHECKLIST)[number]) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))
+  const checklistSorted = [...CHECKLIST].sort((x, y) => Number(itemOpen(y)) - Number(itemOpen(x)))
+  const lastChecklist = b.checklist_items.map((i) => i.updated_at).filter((v): v is string => !!v).sort().at(-1)
   const tabs = [
     { id: 'travellers', label: 'Travellers', badge: b.travellers.length },
     { id: 'booking', label: 'Booking details' },
@@ -66,7 +79,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   ]
 
   return (
-    <div className="grid gap-4 w-full">
+    <div className="grid gap-4 w-full pb-24">
       {askDelete && perms.has('admin.delete') && (
         <Modal title="Delete this booking permanently?" closeHref={`/bookings/${id}`}>
           <form action={A.deleteBooking.bind(null, id)} className="modal-form">
@@ -174,135 +187,136 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <TabPanel id="travellers">
           <div className="grid gap-4">
             {b.travellers.map((t) => (
-              <form key={t.id} action={A.updateTraveller.bind(null, id, t.id)} className="grid gap-3 pt-4 first:pt-0 border-t border-line first:border-t-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{t.first_name} {t.surname}</span>
-                  {t.is_lead ? <span className="chip chip-ok">Lead passenger</span> : canWrite && <button formAction={A.setLead.bind(null, id, t.id)} formNoValidate className="btn !min-h-8">Make lead passenger</button>}
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
-                  <div><label className="label">First name</label><input name="first_name" defaultValue={t.first_name} className="input" disabled={!canWrite} /></div>
-                  <div><label className="label">Surname</label><input name="surname" defaultValue={t.surname} className="input" disabled={!canWrite} /></div>
-                  <div><label className="label">Room</label>
-                    <select name="room_type" defaultValue={t.room_type ?? ''} className="input" disabled={!canWrite}><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                  <div><label className="label">Dietary and medical</label><input name="dietary_medical" defaultValue={t.dietary_medical ?? ''} className="input" disabled={!canWrite} /></div>
-                  <div><label className="label">Bike height</label><input name="bike_height" defaultValue={t.bike_height ?? ''} className="input" disabled={!canWrite} /></div>
-                </div>
-                {canWrite && (
-                  <div className="flex gap-2">
-                    <button className="btn">Save traveller</button>
-                    {b.travellers.length > 1 && <ConfirmButton formAction={A.removeTraveller.bind(null, id, t.id)} confirm={`Remove ${t.first_name ?? 'this traveller'} from this booking?`} className="btn btn-danger">Remove</ConfirmButton>}
-                  </div>
-                )}
-              </form>
+              <TravellerRow key={t.id} t={t} canWrite={canWrite} canRemove={b.travellers.length > 1} locked={locked}
+                save={A.updateTraveller.bind(null, id, t.id)} makeLead={A.setLead.bind(null, id, t.id)} remove={A.removeTraveller.bind(null, id, t.id)} />
             ))}
           </div>
           {canWrite && (
             <details className="mt-4">
               <summary className="btn inline-flex">+ Add traveller</summary>
               <form action={A.addTraveller.bind(null, id)} className="mt-3 rounded-[var(--radius-md)] bg-[var(--hover)] p-3 grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
-                <div><label className="label">First name</label><input name="first_name" required className="input" /></div>
-                <div><label className="label">Surname</label><input name="surname" required className="input" /></div>
-                <div><label className="label">Room</label><select name="room_type" className="input"><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                <div><label className="label">Dietary and medical</label><input name="dietary_medical" className="input" /></div>
-                <div><label className="label">Bike height</label><input name="bike_height" className="input" /></div>
+                <div><label className="label" htmlFor="new-first">First name</label><input id="new-first" name="first_name" required className="input" /></div>
+                <div><label className="label" htmlFor="new-surname">Surname</label><input id="new-surname" name="surname" required className="input" /></div>
+                <div><label className="label" htmlFor="new-room">Room</label><select id="new-room" name="room_type" className="input"><option value="">Not set</option>{Object.entries(ROOM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                <div><label className="label" htmlFor="new-diet">Dietary and medical</label><input id="new-diet" name="dietary_medical" className="input" /></div>
+                <div><label className="label" htmlFor="new-bike">Bike height</label><input id="new-bike" name="bike_height" className="input" /></div>
                 <div><button className="btn btn-primary">Add traveller</button></div>
               </form>
             </details>
           )}
         </TabPanel>
 
-        <BookingForm action={A.updateBooking.bind(null, id)} canOverride={perms.has('admin.override_dates')}>
+        <BookingForm id={RECORD} action={A.updateBooking.bind(null, id)} canOverride={perms.has('admin.override_dates')} initial={{ route_id: b.route_id, vt_ref: b.vt_ref }} routes={routes} bar={canWrite}>
           <input type="hidden" name="expected" value={b.updated_at} />
           <fieldset disabled={!canWrite} className="contents">
-            <TabPanel id="booking"><BookingSection b={b} routes={routes} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} />{save}</TabPanel>
-            <TabPanel id="requests"><RequestsSection b={b} />{save}</TabPanel>
+            <TabPanel id="booking">
+              {ownedKeys.size > 0 && (
+                <p className="mb-4 text-sm flex flex-wrap items-center gap-x-2 gap-y-1"><InsightlyBadge />
+                  <span>{locked ? 'These fields come from Insightly. Change them in Insightly and the booking follows.' : 'These fields come from Insightly. As an admin you can change them here, but Insightly is not updated, so change it there too.'}</span>
+                  {b.insightly_url && <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-accent underline underline-offset-2">Edit in Insightly<ArrowUpRight size={14} aria-hidden /><span className="sr-only"> (opens a new tab)</span></a>}
+                </p>
+              )}
+              <BookingSection b={b} routes={routes} users={users} meId={me.id} owned={owned} withOps={false} />
+            </TabPanel>
+            <TabPanel id="requests"><RequestsSection b={b} owned={owned} withCs={false} /></TabPanel>
           </fieldset>
         </BookingForm>
 
         <TabPanel id="checklist">
-          {canWrite && <p className="text-xs text-muted mb-3">Changes save on their own: pick a status, or type a note and click away.</p>}
+          {canWrite && <p role="status" className="text-sm text-muted mb-3 flex items-center gap-1.5"><Check size={16} aria-hidden className="text-ok" />All changes saved{lastChecklist && <span title={fmtBothZones(lastChecklist)}> · last change {fmtShortTime(lastChecklist)}</span>}. Pick a status, or type a note and click away.</p>}
           <div className="grid gap-3">
-            {CHECKLIST.map((c) => {
+            {checklistSorted.map((c) => {
               const row = b.checklist_items.find((i) => i.item === c.key)
+              const late = open.some((o) => o.key === c.key && o.due)
               return <ChecklistRow key={c.key} action={A.setChecklist.bind(null, id, c.key)} saved={row?.updated_at ? { text: fmtShortTime(row.updated_at), title: fmtBothZones(row.updated_at) } : undefined} label={c.label} status={row?.status ?? defaultStatus(c.kind)} note={row?.note ?? ''}
-                options={Object.entries(statusesFor(c.kind))} disabled={!canWrite} />
+                options={Object.entries(statusesFor(c.kind))} disabled={!canWrite} due={late ? (isUrgent(b.trip_start_date, today) ? 'urgent' : 'due') : undefined} />
             })}
           </div>
         </TabPanel>
 
         <TabPanel id="logs">
-          {b.may_contact === 'no' && <p className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm mb-4">Do not contact this client</p>}
-          <div className="grid md:grid-cols-2 gap-6">
-            <section aria-label="Ops log">
-              <h2 className="font-semibold">Ops log</h2>
-              <p className="text-muted text-xs">Owner: {b.ops_owner_id ? who(b.ops_owner_id) : 'not assigned'}</p>
-              {canWrite && (
-                <form action={A.addLog.bind(null, id, 'ops')} className="mt-3 grid gap-2">
-                  <input type="date" name="entry_date" defaultValue={today} aria-label="Date" className="input" />
-                  <textarea name="body" rows={2} required aria-label="Ops log entry" placeholder="What happened" className="input" />
-                  <div><button className="btn">Add entry</button></div>
-                </form>
-              )}
-              <LogList rows={opsLog} who={who} />
+          {b.may_contact === 'no' && <p className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm mb-4 flex items-center gap-2"><PhoneOff size={16} aria-hidden />Do not contact this client</p>}
+          <div className="grid lg:grid-cols-2 gap-[var(--gap-bento)]">
+            <section aria-labelledby="ops-h" className="tile-inset grid content-start gap-4">
+              <h2 id="ops-h" className="tile-title">Ops</h2>
+              <div className="max-w-xs"><label className="label" htmlFor="ops_owner_id">Ops owner</label>
+                <select id="ops_owner_id" name="ops_owner_id" form={RECORD} defaultValue={b.ops_owner_id ?? ''} disabled={!canWrite} className="input">
+                  <option value="">Not assigned</option>
+                  {staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
+                </select></div>
+              <div>
+                <h3 className="font-medium">Ops log</h3>
+                {canWrite && (
+                  <form action={A.addLog.bind(null, id, 'ops')} className="mt-2 grid sm:grid-cols-[9.5rem_1fr_auto] gap-2 items-end">
+                    <div><label className="label" htmlFor="ops-date">Date</label><input id="ops-date" type="date" name="entry_date" defaultValue={today} className="input" /></div>
+                    <div><label className="label" htmlFor="ops-body">What happened</label><input id="ops-body" name="body" required maxLength={2000} className="input" /></div>
+                    <button className="btn">Add entry</button>
+                  </form>
+                )}
+                <LogList rows={opsLog} who={who} />
+              </div>
+              <div>
+                <h3 className="font-medium">Add-ons</h3>
+                <ul className="mt-2 grid gap-1.5">
+                  {b.addons.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-2">
+                      <span>{a.name}</span><span className={`chip ${a.state === 'confirmed' ? 'chip-ok' : 'chip-warn'}`}>{a.state === 'confirmed' ? `Confirmed ${fmtDate(a.confirmed_on)}` : 'Requested'}</span>
+                      {canWrite && a.state === 'requested' && <form action={A.confirmAddon.bind(null, id, a.id)}><button className="btn !min-h-8 !px-3 text-sm">Confirm</button></form>}
+                    </li>
+                  ))}
+                  {!b.addons.length && <li className="text-muted text-sm">None</li>}
+                </ul>
+                {canWrite && (
+                  <form action={A.addAddon.bind(null, id)} className="mt-3 flex gap-2 items-end">
+                    <div className="grow"><label className="label" htmlFor="addon-name">Request an add-on</label>
+                      {addonChoices.length ? (
+                        <select id="addon-name" name="name" required defaultValue="" className="input">
+                          <option value="" disabled>Choose an add-on</option>
+                          {addonChoices.map((o) => <option key={o.id} value={o.name}>{o.name}</option>)}
+                        </select>
+                      ) : <input id="addon-name" name="name" required className="input" />}</div>
+                    <button className="btn">Add</button>
+                  </form>
+                )}
+              </div>
             </section>
-            <section aria-label="CS">
-              <h2 className="font-semibold">CS team</h2>
-              <p className="text-muted text-xs">{CONTACT_LABEL[b.may_contact]}{b.cs_followup && ` · Follow-up: ${b.cs_followup}`}</p>
-              {canWrite && (
-                <form action={A.addLog.bind(null, id, 'cs')} className="mt-3 grid gap-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="date" name="entry_date" defaultValue={today} aria-label="Date" className="input" />
-                    <select name="type" aria-label="Type" className="input">{Object.entries(CS_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                  </div>
-                  <textarea name="body" rows={2} required aria-label="Contact log entry" placeholder="Contact made" className="input" />
-                  <div><button className="btn">Add contact</button></div>
-                </form>
-              )}
-              <LogList rows={csLog} who={who} />
-              <h3 className="font-medium mt-4">Add-ons</h3>
-              <ul className="mt-2 grid gap-1">
-                {b.addons.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2">
-                    <span>{a.name}</span><span className={`chip ${a.state === 'confirmed' ? 'chip-ok' : 'chip-warn'}`}>{a.state === 'confirmed' ? `Confirmed ${fmtDate(a.confirmed_on)}` : 'Requested'}</span>
-                    {canWrite && a.state === 'requested' && <form action={A.confirmAddon.bind(null, id, a.id)}><button className="btn !min-h-7 !px-2">Confirm</button></form>}
-                  </li>
-                ))}
-                {!b.addons.length && <li className="text-muted">None</li>}
-              </ul>
-              {canWrite && (
-                <form action={A.addAddon.bind(null, id)} className="mt-3 flex gap-2">
-                  {addonChoices.length ? (
-                    <select name="name" required defaultValue="" aria-label="Add-on" className="input">
-                      <option value="" disabled>Choose an add-on</option>
-                      {addonChoices.map((o) => <option key={o.id} value={o.name}>{o.name}</option>)}
-                    </select>
-                  ) : <input name="name" required aria-label="Add-on name" placeholder="Add-on requested" className="input" />}
-                  <button className="btn">Add</button>
-                </form>
-              )}
+
+            <section aria-labelledby="cs-h" className="tile-inset grid content-start gap-4">
+              <h2 id="cs-h" className="tile-title">Customer service</h2>
+              <fieldset disabled={!canWrite} className="contents"><ContactField value={b.may_contact} form={RECORD} /></fieldset>
+              <div><label className="label" htmlFor="cs_followup">CS follow-up (clear when done)</label>
+                <textarea id="cs_followup" name="cs_followup" form={RECORD} defaultValue={b.cs_followup ?? ''} rows={2} disabled={!canWrite} className="input" /></div>
+              <div>
+                <h3 className="font-medium">Contact log</h3>
+                {canWrite && (
+                  <form action={A.addLog.bind(null, id, 'cs')} className="mt-2 grid sm:grid-cols-2 gap-2 items-end">
+                    <div><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" name="entry_date" defaultValue={today} className="input" /></div>
+                    <div><label className="label" htmlFor="cs-type">Type</label><select id="cs-type" name="type" className="input">{Object.entries(CS_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                    <div className="sm:col-span-2 grid grid-cols-[1fr_auto] gap-2 items-end">
+                      <div><label className="label" htmlFor="cs-body">Contact made</label><input id="cs-body" name="body" required maxLength={2000} className="input" /></div>
+                      <button className="btn">Add contact</button>
+                    </div>
+                  </form>
+                )}
+                <LogList rows={csLog} who={who} />
+              </div>
             </section>
           </div>
+          {canWrite && <p className="text-xs text-muted mt-3">Ops owner, contact permission and CS follow-up save with the booking: use the save bar that appears when you change them.</p>}
         </TabPanel>
 
         <TabPanel id="notes">
-          <h2 className="font-semibold">Notes</h2>
-          <p className="text-muted text-xs">Free-flow notes for this booking. Once saved, a note cannot be edited or removed. Everyone on the team can read them.</p>
           {canWrite && (
-            <form action={A.addNote.bind(null, id)} className="mt-3 grid md:grid-cols-[160px_1fr_auto] gap-2 items-start">
-              <select name="category" aria-label="Category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-              <textarea name="body" rows={3} required maxLength={5000} aria-label="Note" placeholder="Write a note" className="input" />
-              <button className="btn btn-primary">Save note (permanent)</button>
+            <form action={A.addNote.bind(null, id)} className="grid md:grid-cols-[11rem_1fr_auto] gap-2 items-end">
+              <div><label className="label" htmlFor="note-cat">Category</label><select id="note-cat" name="category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <div><label className="label" htmlFor="note-body">Note</label><textarea id="note-body" name="body" rows={2} required maxLength={5000} aria-describedby="note-help" className="input field-sizing-content" /></div>
+              <button className="btn btn-primary">Add note</button>
+              <p id="note-help" className="md:col-start-2 md:col-span-2 text-xs text-muted">Notes cannot be edited or removed once added. Everyone on the team can read them.</p>
             </form>
           )}
-          <ul className="mt-4 grid gap-3">
-            {noteRows.map((n) => (
-              <li key={n.id} className="border-l-2 border-line pl-3">
-                <p className="text-xs text-muted">{NOTE_CATEGORY[n.category]} · {who(n.author_id)} · {fmtDateTime(n.created_at)}</p>
-                <p className="whitespace-pre-wrap break-words">{n.body}</p>
-              </li>
-            ))}
-            {!noteRows.length && <li className="text-muted">No notes yet.</li>}
-          </ul>
+          <div className={canWrite ? 'mt-5' : ''}>
+            <NotesList categories={Object.entries(NOTE_CATEGORY)} notes={noteRows.map((n) => ({ id: n.id, category: n.category, categoryLabel: NOTE_CATEGORY[n.category] ?? n.category, body: n.body, meta: `${n.author_id ? who(n.author_id) : 'Insightly sync'} · ${fmtDateTime(n.created_at)}` }))} />
+          </div>
         </TabPanel>
 
         <TabPanel id="issues">
@@ -325,33 +339,29 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </TabPanel>
 
         <TabPanel id="history">
-          {canWrite && (
-            <div className="flex flex-wrap gap-4 items-end pb-4 mb-4 border-b border-line">
-              <form action={A.setStatus.bind(null, id)} className="flex flex-wrap gap-2 items-end">
-                <div><label className="label" htmlFor="status">Status</label>
-                  <select id="status" name="status" defaultValue={b.status} className="input">
-                    {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select></div>
-                <div><label className="label" htmlFor="reason">Reason (needed for LOST, Abandoned, Suspended)</label><input id="reason" name="reason" className="input" /></div>
-                <button className="btn">Change status</button>
-              </form>
-              {perms.has('admin.delete') && (
-                <a href={`/bookings/${id}?${new URLSearchParams({ ...(tab ? { tab } : {}), ...(ret ? { ret } : {}), delete: '1' })}`} className="btn btn-danger ml-auto">Delete permanently (admin)</a>
-              )}
-            </div>
-          )}
-          <h2 className="font-semibold">Change history ({histRows.length})</h2>
-          <ul className="mt-3 grid gap-1 text-sm">
-            {histRows.map((h) => (
-              <li key={h.id}><span className="text-muted">{fmtDateTime(h.changed_at)} · {who(h.changed_by)} · </span>
-                {h.table_name} {h.action.toLowerCase()}{h.field && <>: <b>{h.field}</b> {h.old_value ?? 'empty'} → {h.new_value ?? 'empty'}</>}</li>
-            ))}
-          </ul>
-          {Object.keys(b.legacy).length > 0 && (
-            <details className="mt-4"><summary className="cursor-pointer text-muted">Imported values with no field yet</summary>
-              <dl className="mt-2 grid gap-1">{Object.entries(b.legacy).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
-            </details>
-          )}
+          <div className="grid gap-5">
+            <section aria-label="Status" className="tile-inset">
+              {canWrite
+                ? <StatusBox status={b.status} label={STATUS_LABEL[b.status]} options={Object.entries(STATUS_LABEL)} needsReason={[...STATUS_NEEDS_REASON]} action={A.setStatus.bind(null, id)}
+                    locked={locked && ownedKeys.has('status') ? 'Follows Insightly. Change it there, or ask an admin.' : undefined} />
+                : <p className="text-sm">Status <span className="chip ml-1">{STATUS_LABEL[b.status]}</span></p>}
+            </section>
+            <section aria-labelledby="hist-h">
+              <h2 id="hist-h" className="font-semibold mb-2">Change history <span className="text-muted font-normal tabular-nums">({histItems.length})</span></h2>
+              <HistoryList rows={histItems} />
+            </section>
+            {Object.keys(b.legacy).length > 0 && (
+              <details><summary className="cursor-pointer text-muted">Imported values with no field yet</summary>
+                <dl className="mt-2 grid gap-1">{Object.entries(b.legacy).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
+              </details>
+            )}
+            {perms.has('admin.delete') && (
+              <section aria-labelledby="danger-h" className="danger-zone flex flex-wrap items-center gap-3">
+                <div className="grow"><h2 id="danger-h" className="font-semibold text-bad">Danger zone</h2><p className="text-sm text-muted">Deleting removes the booking and everything on it. If the trip is off, change the status instead.</p></div>
+                <a href={`/bookings/${id}?${new URLSearchParams({ ...(tab ? { tab } : {}), ...(ret ? { ret } : {}), delete: '1' })}`} className="btn btn-danger">Delete permanently</a>
+              </section>
+            )}
+          </div>
         </TabPanel>
       </Tabs>
     </div>
