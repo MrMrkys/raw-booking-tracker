@@ -45,11 +45,13 @@ No constitution file in the repo. Project rules applied instead (from `specs/NOT
 - Price: parse `OPPORTUNITY_FIELD_34` + `OPPORTUNITY_FIELD_35` as money text; divide by `PAX_Count__c` (Q2). Unreadable → omit + flag.
 - Sales agent from `RESPONSIBLE_USER_ID` first, then `OWNER_USER_ID`.
 - Travel agent: `Agent__c` → read linked record's name (one extra API read, cached per run), else `OPPORTUNITY_FIELD_15`.
-- Contact: also read `CONTACT_FIELD_12` and `CONTACT_FIELD_43` into `dietary_medical` (format `"Vegetarian: no mushrooms"`).
+- Contact: read dietary (`CONTACT_FIELD_12`/`_43`) and the five medical pairs into `dietary_medical`, one line per item answered Yes or with details.
+- Discount: `DiscountAmount__c` as is (per passenger). Date booked: `OPPORTUNITY_FIELD_25`, else `DATE_CREATED_UTC`. Description: `OPPORTUNITY_DETAILS`.
 - Checks: date in name ≠ trip start; trip-code prefix now matches another or no route.
 
 ### 2. Apply (`supabase/migrations/0018_insightly_sync.sql`)
-- `bookings.opportunity_name text`, `bookings.insightly_fields text[] default '{}'` (which fields currently hold an Insightly value, used by the UI for read-only marks).
+- `bookings.opportunity_name text`, `bookings.insightly_values jsonb default '{}'` (last value received from Insightly per field; its keys are the Insightly-owned fields for the badge and lock). Same column on `travellers` for the lead traveller.
+- The apply function compares each incoming value with `insightly_values`: unchanged → skip (keeps an admin's edit, FR-009a); changed → write the field and the new `insightly_values` entry.
 - `change_history.source text not null default 'app'`.
 - `log_changes()` reads `current_setting('app.change_source', true)` and writes it into `source`.
 - `apply_insightly_update(p_booking uuid, p_booking_patch jsonb, p_lead_patch jsonb, p_fields text[]) returns int` — `security definer`, callable only by the service role. Sets `app.change_source = 'insightly'` locally, updates only keys whose value differs, updates the lead traveller (`is_lead = true`), returns the number of changed fields. One transaction, so a failure changes nothing.
@@ -58,7 +60,7 @@ No constitution file in the repo. Project rules applied instead (from `specs/NOT
 ### 3. Webhook (`src/app/api/insightly/route.ts`)
 - Booking exists → `ownedFields` → RPC `apply_insightly_update` → audit `updated` (or `unchanged`).
 - No booking, but `vt_ref` matches a booking without `insightly_id` → link (`insightly_id`, `insightly_url`), apply, flag `needs_review` (spec edge case, `[Proposed]`).
-- No booking → existing create path (gate + insert), now also storing `opportunity_name` and `insightly_fields`.
+- No booking → existing create path (gate + insert), now also storing `opportunity_name` and `insightly_values`.
 - Status change to LOST/ABANDONED/SUSPENDED → also add a note with `STATE_REASON`.
 - `dry=1` returns the patch without writing (for testing against production safely).
 
@@ -70,7 +72,9 @@ No constitution file in the repo. Project rules applied instead (from `specs/NOT
 - `vercel.json`: add cron `/api/insightly/sweep`.
 
 ### 5. UI
-- Booking details: fields in `insightly_fields` render read-only with an "Insightly" badge and a link to `insightly_url`. Server actions reject changes to those fields.
+- Booking details: fields in `insightly_values` show an "Insightly" badge and a link to `insightly_url`; read-only for non-admins, editable for admins. Server actions reject non-admin changes to those fields.
+- Dashboard and Ops workload queries exclude LOST, ABANDONED, SUSPENDED.
+- WON → OPEN: keep `deposit_paid`, set `needs_review` with a note.
 - History tab: show "Insightly" as the author when `source = 'insightly'`.
 - Rename "Booked" → "Date booked", "PAX count (from Insightly)" → "Passenger count".
 - Bookings search includes `opportunity_name`.

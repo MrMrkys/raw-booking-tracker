@@ -20,7 +20,7 @@ description: "Task list for Insightly Booking Sync"
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T003 Write `supabase/migrations/0018_insightly_sync.sql`: `opportunity_name`, `insightly_fields`, `change_history.source`, `log_changes()` source, `apply_insightly_update()`, `insightly_sync_state`
+- [ ] T003 Write `supabase/migrations/0018_insightly_sync.sql`: `opportunity_name`, `insightly_values`, `change_history.source`, `log_changes()` source, `apply_insightly_update()`, `insightly_sync_state`
 - [ ] T004 [P] DB tests in `tests/db.test.ts`: staff edit → source `app`; RPC edit → source `insightly`; unchanged patch → 0 rows; RPC refused for `authenticated`
 - [ ] T005 [P] Money parser + tests in `tests/logic.test.ts` (`"$1,234.00"`, blank, words)
 - [ ] T006 Split `mapOpportunity` into `gate` + `ownedFields` in `src/lib/insightly.ts`; existing tests still pass
@@ -38,14 +38,15 @@ description: "Task list for Insightly Booking Sync"
 
 ## Phase 4: US2 - Status follows Insightly (P1)
 
-- [ ] T013 [P] [US2] Tests: OPEN→WON sets deposit date only when blank; WON→LOST keeps booking, adds note with state reason
+- [ ] T013 [P] [US2] Tests: OPEN→WON sets deposit date only when blank; WON→LOST keeps booking, adds note with state reason; WON→OPEN keeps deposit date and flags; admin edit survives an unchanged Insightly value (FR-009a)
+- [ ] T013a [US2] Dashboard and Ops workloads exclude LOST, Abandoned, Suspended (FR-012a)
 - [ ] T014 [US2] Implement status + deposit rule (FR-011, FR-012) in `ownedFields` / `applyOpportunity`
 - [ ] T015 [US2] Owner adds LOST, SUSPENDED, ABANDONED to the Insightly workflow criteria
 - [ ] T016 [US1] FR-016: Dietary and medical saves instantly on the traveller form (checklist items already autosave)
 
 ## Phase 5: US3 - Contact details reach the lead traveller (P2)
 
-- [ ] T017 [P] [US3] Tests: contact first/last name and dietary → lead traveller only
+- [ ] T017 [P] [US3] Tests: contact first/last name, dietary and the five medical items → lead traveller only
 - [ ] T018 [US3] Read `CONTACT_FIELD_12`, `CONTACT_FIELD_43` in `fetchOpportunity`; lead patch in `ownedFields`
 
 ## Phase 6: US4 - Nothing is missed (P2)
@@ -56,7 +57,7 @@ description: "Task list for Insightly Booking Sync"
 
 ## Phase 7: US5 - Show which values come from Insightly (P3)
 
-- [ ] T022 [US5] Booking details: read-only + badge + "Edit in Insightly" link for fields in `insightly_fields`; server actions reject edits to them
+- [ ] T022 [US5] Booking details: badge + "Edit in Insightly" link for fields in `insightly_values`; read-only for non-admins, editable for admins; server actions enforce it
 - [ ] T023 [P] [US5] History tab shows "Insightly" as author
 - [ ] T024 [P] [US5] Labels: "Date booked", "Passenger count"; bookings search includes opportunity name
 
@@ -68,4 +69,4 @@ description: "Task list for Insightly Booking Sync"
 
 ## Dependencies
 
-- Phase 2 blocks everything. US1 before US2 (same apply path). US3 and US4 can follow US1 in parallel. US5 needs `insightly_fields` from T003 and can start after Phase 2.
+- Phase 2 blocks everything. US1 before US2 (same apply path). US3 and US4 can follow US1 in parallel. US5 needs `insightly_values` from T003 and can start after Phase 2.
