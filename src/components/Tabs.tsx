@@ -42,20 +42,19 @@ export function Tabs({ tabs, initial, children }: { tabs: TabDef[]; initial?: st
     <TabCtx.Provider value={{ active, uid }}>
       <div onInvalidCapture={onInvalid}>
         <div ref={list} role="tablist" aria-label="Booking sections" onKeyDown={onKey}
-          className="flex overflow-x-auto md:flex-wrap gap-1 rounded-[var(--radius-pill)] glass p-1 [scrollbar-width:thin]">
+          className="seg glass overflow-x-auto md:flex-wrap md:sticky md:top-3 md:z-20 [scrollbar-width:thin]">
           {tabs.map((t) => {
             const on = t.id === active
             return (
               <button key={t.id} type="button" role="tab" data-tab={t.id} id={`${uid}-tab-${t.id}`} aria-selected={on} aria-controls={`${uid}-panel-${t.id}`}
-                tabIndex={on ? 0 : -1} onClick={() => select(t.id)}
-                className={`shrink-0 min-h-10 px-3.5 text-sm cursor-pointer whitespace-nowrap rounded-[var(--radius-pill)] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${on ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`}>
+                tabIndex={on ? 0 : -1} onClick={() => select(t.id)} className="seg-item">
                 {t.label}
-                {t.badge !== undefined && t.badge !== 0 && <span className="ml-1.5 chip !py-0">{t.badge}</span>}
+                {t.badge !== undefined && t.badge !== 0 && <span className="seg-count">{t.badge}</span>}
               </button>
             )
           })}
         </div>
-        <div className="mt-4">{children}</div>
+        <div className="mt-[var(--gap-bento)]">{children}</div>
       </div>
     </TabCtx.Provider>
   )
@@ -64,7 +63,7 @@ export function Tabs({ tabs, initial, children }: { tabs: TabDef[]; initial?: st
 export function TabPanel({ id, children }: { id: string; children: React.ReactNode }) {
   const { active, uid } = useContext(TabCtx)
   return (
-    <div role="tabpanel" id={`${uid}-panel-${id}`} aria-labelledby={`${uid}-tab-${id}`} data-panel={id} hidden={active !== id} className="card p-4">
+    <div role="tabpanel" id={`${uid}-panel-${id}`} aria-labelledby={`${uid}-tab-${id}`} data-panel={id} hidden={active !== id} className="tile">
       {children}
     </div>
   )

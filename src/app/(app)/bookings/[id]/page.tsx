@@ -1,5 +1,5 @@
 import { HelpLink } from '@/components/HelpLink'
-import { ChevronLeft } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, CalendarDays, Check, ChevronLeft, CircleCheck, PhoneOff, UsersRound } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChecklistRow, ConfirmButton, TabJump } from '@/components/BookingBits'
@@ -80,48 +80,95 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </form>
         </Modal>
       )}
-      <header>
-        <Link href={backHref} className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold">{leadName(b)}{b.travellers.length > 1 && ` and ${b.travellers.length - 1} more`} <HelpLink topic="booking" label="A booking" /></h1>
-          <span className="chip">{STATUS_LABEL[b.status]}</span>
-          {b.trip_start_date < today && <span className="chip">Departed</span>}
-          {warnings.map((w) => <span key={w} className="chip chip-warn !whitespace-normal">{w}</span>)}
-          {canWrite && <TabJump tab="history" className="btn !min-h-8 !px-2 text-sm">Change status</TabJump>}
-        </div>
-        <p className="text-muted mt-1 break-words">
-          <span className="font-mono">{b.vt_ref ?? 'Awaiting VT reference'}</span>
-          {b.extra_vt_refs.length > 0 && <span className="font-mono"> + {b.extra_vt_refs.join(', ')}</span>} · {route} · {fmtDate(b.trip_start_date)}
-          {b.trip_code && <> · {b.insightly_url
-            ? <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="underline text-accent" title="Open this booking in Insightly">{b.trip_code} ↗</a>
-            : b.trip_code}</>}
-        </p>
-        <p className="text-sm mt-1 flex flex-wrap gap-x-4 gap-y-1">
-          <span><span className="text-muted">Sales: </span>{who(b.sales_agent_id)}</span>
-          <span><span className="text-muted">Ops: </span>{b.ops_owner_id ? who(b.ops_owner_id) : 'not assigned'}</span>
-          {next && <span><span className="text-muted">Next step: </span><span className="font-medium">{next.label}</span>{next.due && <span className="text-muted"> (due)</span>}</span>}
-        </p>
-        {b.needs_review && (
-          <form action={A.markReviewed.bind(null, id)} className="mt-3 flex flex-wrap items-center gap-3 card p-3">
-            <span className="chip chip-warn">From Insightly: check</span>
-            <span className="text-sm">Created automatically. Check the details, add the other travellers, then mark it reviewed.</span>
-            {canWrite && <button className="btn">Mark reviewed</button>}
-          </form>
-        )}
-      </header>
+      <div><Link href={backHref} className="btn !min-h-9 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link></div>
 
-      <section className="card p-4" aria-label="Trail">
-        <ol className="grid grid-cols-2 md:grid-cols-6 gap-3">
-          {MILESTONES.map((m) => {
-            const v = b[m.key as keyof Booking] as string | null
-            return <li key={m.key}><p className="text-xs text-muted">{m.label}</p><p className={v ? 'font-medium' : 'text-muted'}>{v ? fmtDate(v) : 'Not yet'}</p></li>
-          })}
-        </ol>
-        {open.length > 0 && (
-          <p className="mt-4 text-sm"><span className="text-muted">Outstanding: </span>
-            {open.map((o) => <span key={o.key} className={`chip mr-1 ${o.due ? (isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink !border-[var(--line-input)]') : ''}`}>{o.due && <strong className="font-semibold mr-1">Due:</strong>}{o.label}</span>)}</p>
+      {/* Bento summary: who and what (Identity), when (Departure), what to be careful about (Alerts),
+          what to do next (Outstanding), who owns it (People), how far along it is (Trail). Same facts as before, grouped. */}
+      <header className="bento">
+        <section className="tile lg:col-span-8 grid content-start gap-4" aria-label="Booking">
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <h1 className="text-2xl font-bold leading-tight">{leadName(b)}{b.travellers.length > 1 && <span className="text-muted font-semibold"> and {b.travellers.length - 1} more</span>} <HelpLink topic="booking" label="A booking" /></h1>
+            <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+              <span className={`chip ${b.status === 'won' ? 'chip-ok' : ''}`}>{STATUS_LABEL[b.status]}</span>
+              {b.trip_start_date < today && <span className="chip">Departed</span>}
+              {canWrite && <TabJump tab="history" className="btn !min-h-8 !px-3 text-sm">Change status</TabJump>}
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="tile-inset col-span-2 md:col-span-1"><dt className="tile-label">VT reference</dt>
+              <dd className="font-mono text-sm mt-0.5 break-words">{b.vt_ref ?? <span className="font-sans text-muted">Awaiting VT reference</span>}{b.extra_vt_refs.length > 0 && <span className="text-muted"> + {b.extra_vt_refs.join(', ')}</span>}</dd></div>
+            <div className="tile-inset"><dt className="tile-label">Trip code</dt>
+              <dd className="mt-0.5">{b.trip_code ? (b.insightly_url
+                ? <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-accent underline underline-offset-2" title="Open this booking in Insightly">{b.trip_code}<ArrowUpRight size={14} aria-hidden /><span className="sr-only"> (opens Insightly)</span></a>
+                : <span className="font-medium">{b.trip_code}</span>) : <span className="text-muted">None</span>}</dd></div>
+            <div className="tile-inset"><dt className="tile-label">Travellers</dt><dd className="mt-0.5 font-medium tabular-nums">{b.travellers.length}</dd></div>
+          </dl>
+        </section>
+
+        <section className="tile lg:col-span-4 grid content-between gap-3" aria-label="Departure">
+          <p className="tile-title"><CalendarDays size={16} aria-hidden className="text-accent" />Trip start</p>
+          <p className="text-3xl font-bold tabular-nums leading-none tracking-tight">{fmtDate(b.trip_start_date)}</p>
+          <p className="text-muted">{route}</p>
+        </section>
+
+        {(warnings.length > 0 || b.needs_review || b.may_contact === 'no') && (
+          <section className="tile lg:col-span-12 grid gap-3 !bg-warn-soft !border-transparent" aria-label="Check before acting">
+            {b.may_contact === 'no' && <p className="flex items-center gap-2 font-semibold text-bad"><PhoneOff size={16} aria-hidden />Do not contact this client</p>}
+            {warnings.map((w) => <p key={w} className="flex items-start gap-2 text-warn font-medium"><AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0" />{w}</p>)}
+            {b.needs_review && (
+              <form action={A.markReviewed.bind(null, id)} className="flex flex-wrap items-center gap-3">
+                <span className="chip chip-warn">From Insightly: check</span>
+                <span className="text-sm">Created automatically. Check the details, add the other travellers, then mark it reviewed.</span>
+                {canWrite && <button className="btn">Mark reviewed</button>}
+              </form>
+            )}
+          </section>
         )}
-      </section>
+
+        <section className="tile lg:col-span-7 grid content-start gap-3" aria-label="Outstanding">
+          {next ? (
+            <div>
+              <p className="tile-label">Next step</p>
+              <p className="mt-0.5 text-lg font-semibold">{next.label}{next.due && <span className={`chip ml-2 align-middle ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : ''}`}>Due</span>}</p>
+            </div>
+          ) : <p className="flex items-center gap-2 font-medium text-ok"><CircleCheck size={18} aria-hidden />Nothing outstanding</p>}
+          {[{ t: 'Due now', items: open.filter((o) => o !== next && o.due) }, { t: 'Coming up', items: open.filter((o) => o !== next && !o.due) }].filter((g) => g.items.length).map((g) => (
+            <div key={g.t}>
+              <p className="tile-label">{g.t} <span className="tabular-nums">({g.items.length})</span></p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {g.items.map((o) => <li key={o.key} className={`chip ${o.due ? (isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink !border-line-input') : ''}`}>{o.label}</li>)}
+              </ul>
+            </div>
+          ))}
+        </section>
+
+        <section className="tile lg:col-span-5 grid content-start gap-3" aria-label="People">
+          <p className="tile-title"><UsersRound size={16} aria-hidden className="text-accent" />People</p>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <div><dt className="tile-label">Sales</dt><dd className="font-medium">{who(b.sales_agent_id)}</dd></div>
+            <div><dt className="tile-label">Ops</dt><dd className={b.ops_owner_id ? 'font-medium' : 'text-muted'}>{b.ops_owner_id ? who(b.ops_owner_id) : 'Not assigned'}</dd></div>
+            <div><dt className="tile-label">Client contact</dt><dd className={b.may_contact === 'no' ? 'font-medium text-bad' : ''}>{CONTACT_LABEL[b.may_contact]}</dd></div>
+            {b.cs_followup && <div><dt className="tile-label">CS follow-up</dt><dd className="break-words">{b.cs_followup}</dd></div>}
+          </dl>
+        </section>
+
+        <section className="tile lg:col-span-12" aria-label="Trail">
+          <ol className="grid md:grid-cols-6 gap-x-2 gap-y-3">
+            {MILESTONES.map((m) => {
+              const v = b[m.key as keyof Booking] as string | null
+              return (
+                <li key={m.key} className="group flex md:grid gap-3 md:gap-2 items-center md:items-start">
+                  <span aria-hidden className="flex items-center gap-2 md:w-full">
+                    <span className={`grid size-6 shrink-0 place-items-center rounded-full border ${v ? 'bg-ok border-transparent text-surface' : 'border-line-input bg-tile'}`}>{v && <Check size={14} strokeWidth={3} />}</span>
+                    <span className={`hidden md:block group-last:md:hidden h-0.5 grow rounded-full ${v ? 'bg-ok' : 'bg-line-strong'}`} />
+                  </span>
+                  <span><span className="block text-xs text-muted">{m.label}</span><span className={v ? 'font-medium' : 'text-muted'}>{v ? fmtDate(v) : 'Not yet'}</span></span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      </header>
 
       <Tabs tabs={tabs} initial={tab}>
         <TabPanel id="travellers">

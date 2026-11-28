@@ -66,9 +66,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     const key = `${year}-${String(i + 1).padStart(2, '0')}`
     return { key, label: MONTHS[i], n: all.filter((b) => isCurrent(b.status) && b.trip_start_date.startsWith(key)).length }
   })
-  const pill = (on: boolean) => `shrink-0 inline-flex items-center gap-2 min-h-10 px-3.5 rounded-[var(--radius-pill)] text-sm whitespace-nowrap transition-colors ${on ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold' : 'text-muted hover:text-ink hover:bg-[var(--hover)]'}`
-  const count = (on: boolean) => `rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-[var(--accent-ink)]/20' : 'bg-[var(--hover)]'}`
-  const bar = 'flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--glass)] p-1 [scrollbar-width:thin]'
+  const thisMonth = today.slice(0, 7)
 
   return (
     <div>
@@ -90,37 +88,39 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
       <div className="mt-3"><DestinationBar path="/bookings" dest={dest} /></div>
 
-      <nav aria-label="Booking views" className={`mt-3 ${bar}`}>
+      <nav aria-label="Booking views" className="seg glass mt-3 flex-wrap max-sm:grid max-sm:grid-cols-2">
         {VIEWS.map((v) => {
           const on = v.key === active
           return (
-            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className={pill(on)}>
-              {v.label}<span className={count(on)}>{counts[v.key]}</span>
+            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">
+              {v.label}<span className="seg-count">{counts[v.key]}</span>
             </Link>
           )
         })}
       </nav>
 
-      <div className="mt-3 flex items-center gap-2" role="group" aria-label="Departing by month">
-        <div className="flex shrink-0 items-center">
-          <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="btn !min-h-10 !px-2"><ChevronLeft size={16} aria-hidden /></Link>
-          <span className="px-2 text-sm font-medium tabular-nums" aria-live="polite">{year}</span>
-          <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="btn !min-h-10 !px-2"><ChevronRight size={16} aria-hidden /></Link>
+      {/* Departure calendar: the whole year is always visible, so the chosen month is never scrolled out of sight. */}
+      <div className="seg glass mt-3 flex-col lg:flex-row lg:items-stretch" role="group" aria-label="Departing by month">
+        <div className="flex shrink-0 items-center justify-between gap-1 lg:pr-2 lg:border-r lg:border-[var(--glass-border)]">
+          <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
+          <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
+          <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
         </div>
-        <nav aria-label={`Months of ${year}`} className={`${bar} grow`}>
+        <nav aria-label={`Months of ${year}`} className="grid grow grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1">
           {perMonth.map((m) => {
             const on = m.key === month
             return (
               <Link key={m.key} href={`/bookings?month=${m.key}`} aria-current={on ? 'page' : undefined} title={`${m.n} departing in ${m.label} ${year}`}
-                className={pill(on)}>
-                {m.label.toUpperCase()}{m.n > 0 && <span className={count(on)}>{m.n}</span>}
+                data-strong={m.key >= thisMonth && m.n > 0 ? '' : undefined} data-today={m.key === thisMonth ? '' : undefined}
+                className="seg-item !px-1 !gap-1.5 text-[13px] tracking-wide">
+                {m.label.toUpperCase()}{m.n > 0 && <span className="seg-count">{m.n}</span>}
               </Link>
             )
           })}
         </nav>
       </div>
 
-      <div className="card card-strong mt-4 overflow-x-auto">
+      <div className="tile !p-0 mt-4 overflow-x-auto">
         {canBulk && <BulkBar action={reassignSelected} people={people} ret={here} />}
         <table className="stack-table w-full">
           <thead><tr>
