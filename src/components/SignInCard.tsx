@@ -16,11 +16,13 @@ export function SignInCard({ error, alt }: { error?: string; alt?: string }) {
   const other = alt === '1'
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 py-10">
-      <div className="card raised w-full max-w-sm p-8">
-        <BrandLogo />
-        <h1 className="text-xl font-semibold mt-6">{APP_NAME}</h1>
+      {/* One centred column: the logo leads (larger here than on other pages), then the title, then the action. */}
+      <div className="card raised w-full max-w-sm p-8 text-center">
+        <BrandLogo className="block mx-auto !h-11" />
+        <h1 className="text-xl font-semibold mt-7">{APP_NAME}</h1>
         <p className="text-muted mt-1">{other ? 'Sign in with the Google account you were added with.' : 'Sign in with your RAW Travel Google account.'}</p>
-        {error && <p role="alert" className="mt-4 chip chip-bad !rounded-md !px-3 !py-2 !text-sm">{MESSAGES[error] ?? SIGN_IN_FAILED}</p>}
+        {/* Multi-line message stays left-aligned and full width, even in the centred card. */}
+        {error && <p role="alert" className="mt-5 block w-full text-left rounded-[var(--radius-md)] bg-bad-soft text-bad px-3.5 py-2.5 text-sm">{MESSAGES[error] ?? SIGN_IN_FAILED}</p>}
         <form action={signInWithGoogle} className="mt-6">
           {other && <input type="hidden" name="other" value="1" />}
           <GoogleButton />

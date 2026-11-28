@@ -114,6 +114,7 @@ html { accent-color: var(--accent); caret-color: var(--accent); scrollbar-color:
   --color-tile: var(--tile);
   --color-ok: var(--ok);
   --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --radius-sm: var(--radius-sm);
