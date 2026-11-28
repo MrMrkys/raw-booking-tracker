@@ -148,6 +148,9 @@ On the booking page, fields filled by Insightly are marked and read-only, with a
 **Admin visibility**
 - **FR-015**: Each webhook call and each sweep MUST write an audit row (checked, updated, skipped, failed, with reasons), and Admin MUST be able to see the last sweep's time and result.
 
+**Instant save (mapping note "auto update when changing the status")**
+- **FR-016**: App created, Transfers, Bags and Hotel reservation (checklist) and the traveller's Dietary and medical field MUST save the moment their value changes, with no Save button. The four checklist items already autosave (since 27 Nov); Dietary and medical is new (saves when the field loses focus). When the lead traveller's dietary value comes from Insightly it is read-only (FR-009), so this applies to staff-entered values.
+
 ### Field mapping (from `Insightly_Mapping.xlsx`, checked against the live schema)
 
 Insightly-owned (synced on create **and** update):
@@ -200,6 +203,6 @@ App-owned (never touched by the sync): checklist (Docs, App, Transfers, Bags, Ho
 
 ## Open questions
 
-- **Q1** `[NEEDS CLARIFICATION]` The mapping says App, Transfers, Bags, Hotel reservation and Dietary "auto update when changing the status". What should happen to them on a status change (for example: mark Not applicable when LOST)?
+- **Q1** `[Decided]` (owner, 28 Nov): "auto update when changing the status" means the value saves the moment it is changed, with no Save button. See FR-016.
 - **Q2** `[NEEDS CLARIFICATION]` Is Deposit + Balance the price of the whole booking (divide by passengers) or already per person?
 - **Q3** `[NEEDS CLARIFICATION]` Confirm the `[Proposed]` items: approach B, read-only Insightly fields (FR-009), blank never clears (FR-007), deposit date from WON date (FR-012), linking legacy bookings by VT reference.

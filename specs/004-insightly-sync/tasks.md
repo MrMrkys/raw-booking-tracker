@@ -15,7 +15,7 @@ description: "Task list for Insightly Booking Sync"
 
 ## Phase 1: Setup
 
-- [ ] T001 Owner answers Q1 to Q3 in spec.md; update `[Proposed]` items to `[Decided]`
+- [ ] T001 Owner answers Q2 and Q3 (Q1 answered 28 Nov) in spec.md; update `[Proposed]` items to `[Decided]`
 - [ ] T002 Confirm Vercel plan (sets sweep frequency in plan.md)
 
 ## Phase 2: Foundational (blocks all stories)
@@ -41,7 +41,7 @@ description: "Task list for Insightly Booking Sync"
 - [ ] T013 [P] [US2] Tests: OPEN→WON sets deposit date only when blank; WON→LOST keeps booking, adds note with state reason
 - [ ] T014 [US2] Implement status + deposit rule (FR-011, FR-012) in `ownedFields` / `applyOpportunity`
 - [ ] T015 [US2] Owner adds LOST, SUSPENDED, ABANDONED to the Insightly workflow criteria
-- [ ] T016 [US2] Apply Q1 answer (checklist behaviour on status change)
+- [ ] T016 [US1] FR-016: Dietary and medical saves instantly on the traveller form (checklist items already autosave)
 
 ## Phase 5: US3 - Contact details reach the lead traveller (P2)
 
