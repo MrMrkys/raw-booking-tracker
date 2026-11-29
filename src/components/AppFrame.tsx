@@ -11,7 +11,8 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; d
 /**
  * App chrome: a collapsible sidebar and the page area. Expanded shows icon + title; collapsed (desktop) shows the icon only,
  * with the title in a tooltip on hover or keyboard focus. The choice is kept in a cookie so the server renders it without a flash.
- * On phones the top bar shows the first three pages and a More menu for the rest, so no page is hidden off-screen.
+ * On phones the pages sit in a bar fixed to the bottom of the screen, where a thumb reaches: the first three pages and a More
+ * menu that opens upward with the rest, so no page is hidden off-screen. The top of the screen carries just the logo.
  */
 export function AppFrame({ items, initialCollapsed, children }: { items: NavItem[]; initialCollapsed: boolean; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
@@ -48,14 +49,13 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] btn btn-primary">Skip to content</a>
     <div className={`min-h-screen md:grid transition-[grid-template-columns] ${collapsed ? 'md:grid-cols-[68px_1fr]' : 'md:grid-cols-[232px_1fr]'}`}>
       <div className="md:relative md:z-30" onMouseEnter={() => collapsed && setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => collapsed && setHover(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false) }}>
-      <aside className={`glass-bar border-b md:border-b-0 md:border-r p-3 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
+      <aside className={`glass-bar max-md:backdrop-filter-none border-b md:border-b-0 md:border-r p-3 max-md:py-2 md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col md:overflow-hidden md:transition-[width] ${compact ? 'md:w-[68px]' : 'md:w-[232px]'} ${collapsed && hover ? 'md:shadow-[var(--shadow-md)]' : ''}`}>
         <Link href="/dashboard" className="group relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-1.5 py-2 font-semibold tracking-tight whitespace-nowrap">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.png" alt="" width={28} height={28} className={`size-7 shrink-0 rounded-md ${compact ? '' : 'md:hidden'}`} />
-          <span className={`${lbl} flex items-baseline gap-2`}><span className={compact ? 'md:hidden' : 'hidden md:inline-flex'}><BrandLogo className="!h-6" /></span><span className={compact ? '' : 'md:hidden'}>RAW Travel</span> <span className="text-muted font-normal">Bookings</span></span>
-          
+          <img src="/icon.png" alt="" width={28} height={28} className={`size-7 shrink-0 rounded-md hidden ${compact ? 'md:block' : ''}`} />
+          <span className={`${lbl} flex items-baseline gap-2`}><span className={compact ? 'md:hidden' : ''}><BrandLogo className="!h-6" /></span><span className="text-muted font-normal">Bookings</span></span>
         </Link>
-        <nav aria-label="Main" className="mt-2 flex md:flex-col gap-1 md:flex-1">
+        <nav aria-label="Main" className="md:mt-2 flex md:flex-col gap-1 md:flex-1 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:border-t max-md:border-[var(--bar-border)] max-md:bg-[var(--bar)] max-md:backdrop-blur-lg max-md:px-2 max-md:pt-1.5 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {main.map((i, n) => link(i, n))}
           {admin.length > 0 && (
             <>
@@ -78,7 +78,7 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
           </button>
         </nav>
         {more && (
-          <nav id="more-nav" aria-label="More pages" className="md:hidden mt-2 grid grid-cols-2 gap-1 border-t border-line pt-2">
+          <nav id="more-nav" aria-label="More pages" className="md:hidden card raised card-strong fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-2 gap-1 p-2">
             {overflow.map((i) => {
               const Icon = ICONS[i.icon]
               const body = <><Icon size={18} aria-hidden className="shrink-0" />{i.label}</>

@@ -120,7 +120,7 @@ describe('outstanding items (FR-023, FR-024)', () => {
   it('missing VT reference, requested add-ons and CS follow-up are always due', () => {
     const o = outstandingItems(base({ vt_ref: null, cs_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
     expect(o.filter((x) => x.due).map((x) => x.label)).toEqual(
-      expect.arrayContaining(['Awaiting VT reference', 'CS follow-up', 'Add-on to confirm: Bike hire']))
+      expect.arrayContaining(['Add VT reference', 'Do the CS follow-up', 'Confirm add-on: Bike hire']))
   })
   it('Not applicable and Done are not outstanding', () => {
     const items = base().checklist_items.map((c, i) => ({ ...c, status: i === 0 ? ('done' as const) : ('not_applicable' as const) }))
@@ -130,9 +130,9 @@ describe('outstanding items (FR-023, FR-024)', () => {
   it('counts supplier items as outstanding until Complete or Not applicable (FR-028)', () => {
     const at = (status: ChecklistStatus) => outstandingItems(base({ checklist_items: base().checklist_items.map((c) => c.item === 'hotel_reservation' ? { ...c, status } : c) }), '2027-03-30')
       .find((o) => o.key === 'hotel_reservation')
-    expect(at('pending_confirmation')?.label).toBe('Hotel reservation')
-    expect(at('almost_complete')?.label).toBe('Hotel reservation: almost complete')
-    expect(at('cancelled')?.label).toBe('Hotel reservation: cancelled')
+    expect(at('pending_confirmation')?.label).toBe('Confirm hotel reservation')
+    expect(at('almost_complete')?.label).toBe('Confirm hotel reservation (almost complete)')
+    expect(at('cancelled')?.label).toBe('Confirm hotel reservation (cancelled)')
     expect(at('complete')).toBeUndefined()
     expect(at('not_applicable')).toBeUndefined()
   })
@@ -163,6 +163,11 @@ describe('list filters (FR-070..FR-072)', () => {
   })
   it('saved views', () => {
     expect(filterBookings([a, b], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
+    // My bookings starts at today: a departed trip is folded away unless asked for.
+    const gone = base({ id: 'g', ops_owner_id: 'ops1', trip_start_date: '2026-10-01' })
+    expect(filterBookings([a, b, gone], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
+    expect(filterBookings([a, b, gone], { view: 'mine', past: '1' }, ctx).map((x) => x.id)).toEqual(['g', 'b'])
+    expect(filterBookings([a, b, gone], { view: 'all' }, ctx).map((x) => x.id)).toContain('g')
     expect(filterBookings([a, b], { view: 'next30' }, ctx).map((x) => x.id)).toEqual(['b'])
     expect(filterBookings([a, b], { view: 'awaiting' }, ctx).map((x) => x.id)).toEqual(['a'])
   })
