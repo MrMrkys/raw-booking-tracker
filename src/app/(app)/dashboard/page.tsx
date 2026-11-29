@@ -172,10 +172,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <ul className="mt-1 grid">
                   {g.rows.slice(0, PER_GROUP).map(({ b, due, urgent }) => (
                     <li key={b.id} className="border-t border-line first:border-t-0">
-                      <Link href={`/bookings/${b.id}`} className="row-hover -mx-2 px-2 py-2.5 rounded-[var(--radius-md)] grid grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,1.3fr)_7rem_minmax(0,1fr)] gap-x-4 gap-y-0.5 items-center">
-                        <span className="font-medium truncate">{leadName(b)}<span className="text-muted font-normal"> · {routeName.get(b.route_id)}</span></span>
-                        <span className="tabular-nums text-sm text-muted sm:text-ink text-right sm:text-left">{fmtDate(b.trip_start_date)}</span>
-                        <span className="col-span-2 sm:col-span-1"><span className={`chip !whitespace-normal ${urgent ? 'chip-warn' : 'text-ink'}`}>{due[0].label}{due.length > 1 ? ` +${due.length - 1}` : ''}</span></span>
+                      <Link href={`/bookings/${b.id}`} className="row-hover -mx-2 px-2 py-2.5 rounded-[var(--radius-md)] grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 items-baseline">
+                        <span className={`tabular-nums text-sm row-span-2 ${urgent ? 'text-warn font-semibold' : 'text-muted'}`}>{fmtDate(b.trip_start_date)}</span>
+                        <span className="font-medium sm:truncate">{leadName(b)}<span className="text-muted font-normal max-sm:block max-sm:text-sm"><span className="max-sm:hidden"> · </span>{routeName.get(b.route_id)}</span></span>
+                        <span><span className={`chip !whitespace-normal ${urgent ? 'chip-warn' : 'text-ink'}`}>{due[0].label}{due.length > 1 ? ` +${due.length - 1} more` : ''}</span></span>
                       </Link>
                     </li>
                   ))}
@@ -211,10 +211,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section aria-labelledby="types" className="tile md:col-span-6 xl:col-span-4">
           <h2 id="types" className="tile-title !text-base"><TileIcon i={ClipboardList} />Outstanding by type</h2>
           <p className="mt-1 text-xs text-muted">Due items across every trip not yet started.</p>
-          <ul className="mt-3 grid gap-1.5">
+          <ul className="mt-3 grid gap-1">
             {types.map(([key, t]) => {
-              const row = <><span className="truncate">{t.label}</span><span aria-hidden className="h-2 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / typePeak) * 100}%` }} /></span><span className="tabular-nums font-semibold text-right">{t.n}</span></>
-              const cls = 'grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 text-sm -mx-1.5 px-1.5 py-1 rounded-[var(--radius-sm)]'
+              const row = <><span className="flex items-baseline justify-between gap-3"><span className="truncate">{t.label}</span><span className="tabular-nums font-semibold">{t.n}</span></span><span aria-hidden className="h-1.5 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / typePeak) * 100}%` }} /></span></>
+              const cls = 'grid gap-1 text-sm -mx-1.5 px-1.5 py-1.5 rounded-[var(--radius-sm)]'
               return <li key={key}>{listFilter.has(key) ? <Link href={`/bookings?view=all&checklist=${key}`} className={`${cls} row-hover`}>{row}</Link> : <span className={cls}>{row}</span>}</li>
             })}
             {!types.length && <li className="text-muted">Nothing due.</li>}
