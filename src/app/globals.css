@@ -291,3 +291,10 @@ p, li, dd { text-wrap: pretty; }
     .icon-btn { width: 44px; height: 44px; }
   }
 }
+
+/* On phones the page has a bar fixed to the bottom, so pop-ups that live at the bottom sit above it. */
+@media (max-width: 767px) {
+  .toaster, .save-bar { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+#help-content [hidden] { display: none !important; }

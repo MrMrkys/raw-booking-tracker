@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
-import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
+import { CHECKLIST, isCurrent, ITEM_TODO, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
@@ -79,7 +79,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} />
             <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} />
             <FilterSelect name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} />
-            <FilterSelect name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', 'Awaiting VT reference'], ...CHECKLIST.map((c) => [c.key, c.label] as [string, string])]} />
+            <FilterSelect name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', ITEM_TODO.vt_ref], ...CHECKLIST.map((c) => [c.key, c.todo] as [string, string])]} />
             <div><label className="label" htmlFor="from">Trip start from</label><input id="from" type="date" name="from" defaultValue={sp.from} className="input" /></div>
             <div><label className="label" htmlFor="to">Trip start to</label><input id="to" type="date" name="to" defaultValue={sp.to} className="input" /></div>
             <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bookings" className="btn">Clear</Link></div>
@@ -119,6 +119,14 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           })}
         </nav>
       </div>
+
+      {active === 'mine' && (() => {
+        // My bookings starts at today. Trips that already departed are folded away behind one link, not mixed into the work.
+        const departed = filterBookings(all, { view: 'mine', past: '1' }, ctx).length - filterBookings(all, { view: 'mine' }, ctx).length
+        const qs = (past: boolean) => `/bookings?view=mine${past ? '&past=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+        if (sp.past) return <p className="mt-3 text-sm text-muted">Showing trips that have already departed too. <Link href={qs(false)} className="underline text-accent">Hide departed trips</Link></p>
+        return departed > 0 ? <p className="mt-3 text-sm text-muted">Showing trips from today. <Link href={qs(true)} className="underline text-accent">Show {departed} departed trip{departed === 1 ? '' : 's'}</Link></p> : null
+      })()}
 
       <div className="tile !p-0 mt-4 overflow-x-auto">
         {canBulk && <BulkBar action={reassignSelected} people={people} ret={here} />}

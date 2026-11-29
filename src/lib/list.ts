@@ -6,6 +6,8 @@ import type { Booking } from './types'
 export type ListParams = {
   q?: string; view?: ViewKey; route?: string; status?: string; sales?: string; ops?: string
   from?: string; to?: string; checklist?: string; payment?: string
+  /** My bookings starts at today; "1" also lists trips that have already departed. */
+  past?: string
 }
 
 /**
@@ -30,7 +32,10 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
         if (p.checklist === 'outstanding' ? !open.length : !open.some((o) => o.key === p.checklist)) return false
       }
       if (p.view === 'attention' && !needsAttention(b, ctx.today, ctx.leads)) return false
-      if (p.view === 'mine' && b.ops_owner_id !== ctx.userId && b.sales_agent_id !== ctx.userId) return false
+      if (p.view === 'mine') {
+        if (b.ops_owner_id !== ctx.userId && b.sales_agent_id !== ctx.userId) return false
+        if (!p.past && b.trip_start_date < ctx.today) return false
+      }
       if (p.view === 'next30') {
         const d = daysBetween(ctx.today, b.trip_start_date)
         if (d < 0 || d > 30) return false

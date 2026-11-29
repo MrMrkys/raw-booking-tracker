@@ -29,7 +29,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         <h1 className="text-xl font-semibold">Users and roles <HelpLink topic="admin" label="Admin" /></h1>
         <a href="/admin/users?add=1" className="btn btn-primary">Add user</a>
       </div>
-      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role.</p>
+      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role. Changes to a role, initials or On save as soon as you make them.</p>
       {add && (
         <Modal title="Add user" closeHref="/admin/users">
           <form action={inviteUser} className="modal-form">
@@ -50,20 +50,19 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
               const f = `save-${u.id}`
               return (
                 <tr key={u.id}>
-                  <td className="td stack-full font-medium"><form id={f} action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
+                  <td className="td stack-full font-medium"><form id={f} data-autosave action={saveUser.bind(null, u.id)} />{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
                     {held.get(u.id) ? <><br /><a href={`/admin/reassign?field=sales_agent_id&from=${u.id}&scope=current`} className="text-xs underline text-accent">Switched off with {held.get(u.id)} open booking{held.get(u.id) === 1 ? '' : 's'}: reassign</a></> : null}</td>
                   <td className="td stack-full text-muted break-all">{u.email}</td>
                   <td className="td max-md:min-w-44">
-                    <select form={f} name="role" defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
+                    <select form={f} name="role" data-autosave-field defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
                       <option value="">No role</option>
                       {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                     </select>
                   </td>
-                  <td className="td"><input form={f} name="initials" defaultValue={u.initials ?? ''} maxLength={4} aria-label={`Initials for ${u.display_name}`} className="input !w-20" /></td>
-                  <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name="active" defaultChecked={u.active} />On</label></td>
+                  <td className="td"><input form={f} name="initials" data-autosave-field defaultValue={u.initials ?? ''} maxLength={4} aria-label={`Initials for ${u.display_name}`} className="input !w-20" /></td>
+                  <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name="active" data-autosave-field defaultChecked={u.active} />On</label></td>
                   <td className="td whitespace-nowrap text-right">
                     <span className="inline-flex gap-1">
-                      <IconSubmit form={f} label="Save changes" icon="save" tone="ok" />
                       {u.id !== me.id && (
                         <>
                           <form id={`del-${u.id}`} action={deleteUser.bind(null, u.id)} />

@@ -190,6 +190,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {b.travellers.filter((t) => t.insightly_id).length > 1 && (
             <p className="mb-4 text-sm flex flex-wrap items-center gap-x-2 gap-y-1"><InsightlyBadge />Each of these travellers booked through their own Insightly opportunity. Check that the right one is the lead passenger.</p>
           )}
+          {canWrite && <p className="mb-4 text-sm text-muted">Changes to a traveller save as soon as you leave the field.</p>}
           <div className="grid gap-4">
             {b.travellers.map((t) => (
               <TravellerRow key={t.id} t={t} crm={crm} canWrite={canWrite} canRemove={b.travellers.length > 1} locked={locked}

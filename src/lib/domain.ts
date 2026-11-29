@@ -11,13 +11,14 @@ export const ROLE_LABEL: Record<Role, string> = {
 }
 
 // lead = days before trip start when a missing item starts to count as due (spec A6 defaults; 0 = always due).
+// todo: how the item reads on a list of jobs (a verb, as in "Send the welcome letter"); label is the noun used in forms and filters.
 // kind: 'task' items are Not done / Done / Not applicable; 'supplier' items use the supplier states (FR-025, FR-026).
 export const CHECKLIST = [
-  { key: 'docs_ready', label: 'Docs ready', lead: 60, kind: 'task' },
-  { key: 'app_created', label: 'App created', lead: 60, kind: 'task' },
-  { key: 'hotel_reservation', label: 'Hotel reservation', lead: 45, kind: 'supplier' },
-  { key: 'transfers_booked', label: 'Transfers', lead: 45, kind: 'supplier' },
-  { key: 'bags_booked', label: 'Bags', lead: 45, kind: 'supplier' },
+  { key: 'docs_ready', label: 'Docs ready', todo: 'Get docs ready', lead: 60, kind: 'task' },
+  { key: 'app_created', label: 'App created', todo: 'Create the app', lead: 60, kind: 'task' },
+  { key: 'hotel_reservation', label: 'Hotel reservation', todo: 'Confirm hotel reservation', lead: 45, kind: 'supplier' },
+  { key: 'transfers_booked', label: 'Transfers', todo: 'Confirm transfers', lead: 45, kind: 'supplier' },
+  { key: 'bags_booked', label: 'Bags', todo: 'Confirm bags', lead: 45, kind: 'supplier' },
 ] as const
 export type ChecklistKey = (typeof CHECKLIST)[number]['key']
 
@@ -35,11 +36,11 @@ export const isOpenItem = (kind: 'task' | 'supplier', status: string) =>
 // Milestones in trail order. `lead` is set only for those that count as outstanding when missing.
 export const MILESTONES = [
   { key: 'date_booked', label: 'Booked' },
-  { key: 'welcome_letter_sent', label: 'Welcome letter sent', lead: 0 },
-  { key: 'deposit_paid', label: 'Deposit paid', lead: 0 },
-  { key: 'paid_in_full', label: 'Paid in full', lead: 90 },
-  { key: 'pack_mailed', label: 'Pack mailed', lead: 60 },
-  { key: 'app_pdf_sent', label: 'App and PDF sent', lead: 60 },
+  { key: 'welcome_letter_sent', label: 'Welcome letter sent', todo: 'Send the welcome letter', lead: 0 },
+  { key: 'deposit_paid', label: 'Deposit paid', todo: 'Collect the deposit', lead: 0 },
+  { key: 'paid_in_full', label: 'Paid in full', todo: 'Collect the final payment', lead: 90 },
+  { key: 'pack_mailed', label: 'Pack mailed', todo: 'Mail the pack', lead: 60 },
+  { key: 'app_pdf_sent', label: 'App and PDF sent', todo: 'Send the app and PDF', lead: 60 },
 ] as const
 export type MilestoneKey = (typeof MILESTONES)[number]['key']
 
@@ -54,6 +55,11 @@ export const LEAD_ITEMS: { key: string; label: string; lead: number }[] = [
   ...MILESTONES.filter((m) => 'lead' in m).map((m) => ({ key: m.key, label: m.label, lead: (m as { lead: number }).lead })),
 ]
 export type Leads = Partial<Record<string, number>>
+/** Every outstanding item's to-do wording by key, including the ones that are not on the checklist. */
+export const ITEM_TODO: Record<string, string> = {
+  vt_ref: 'Add VT reference', cs_followup: 'Do the CS follow-up',
+  ...Object.fromEntries([...CHECKLIST, ...MILESTONES.filter((m) => 'todo' in m)].map((i) => [i.key, (i as { todo: string }).todo])),
+}
 
 export const DATE_FIELDS = [...MILESTONES, ...OTHER_DATES].map((d) => d.key)
 export const DATE_LABEL: Record<string, string> = Object.fromEntries(
