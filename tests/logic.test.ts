@@ -443,6 +443,14 @@ describe('Passengers who booked together (groupKey)', () => {
     expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson [] / The Full Camino'))).toBeNull()
     expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson / The Full Camino'))).toBeNull()
   })
+  it('with an empty group name, the same trip, date and surname is one group (owner, 29 Nov)', () => {
+    const a = groupKey(o('ESI1SL / 2027.04.30 / Yvonne Goes [] / Camino Ingles', '2027-04-30T00:00:00Z'), 'Goes')
+    expect(a).toBe('pocp08_2027.04.30|surname goes')
+    expect(groupKey(o('ESI1SL / 2027.04.30 / Johannes Goes [] / Camino Ingles', '2027-04-30T00:00:00Z'), ' goes ')).toBe(a)
+    expect(groupKey(o('ESI1SL / 2027.04.30 / Mary Smith [] / Camino Ingles', '2027-04-30T00:00:00Z'), 'Smith')).not.toBe(a)
+    // A named group still wins over the surname.
+    expect(groupKey(o('POCP08 / 2027.09.04 / Tracy Green [Andrew and Tracy] / x'), 'Green')).toBe('pocp08_2027.09.04|andrew and tracy')
+  })
 })
 
 describe('Dry run lists only real changes (realChanges)', () => {

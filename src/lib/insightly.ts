@@ -116,15 +116,21 @@ export function nameDate(f: Flat): string | null {
 /**
  * The website makes one opportunity per passenger. Passengers who booked together share the trip code, start date and
  * the group name in square brackets in the title ("POCP08 / 2027.09.04 / Andrew Moore [Andrew and Tracy] / ...").
- * Returns "<trip code>_<yyyy.mm.dd>|<group name>" in lower case, or null when there is no group name.
+ * Returns "<trip code>_<yyyy.mm.dd>|<group name>" in lower case. With no group name it is
+ * "<trip code>_<yyyy.mm.dd>|surname <surname>" when a surname is given, otherwise null.
  */
-export function groupKey(f: Flat): string | null {
+export function groupKey(f: Flat, surname?: string | null): string | null {
   const name = String(f.OPPORTUNITY_NAME ?? '')
   const g = /\[([^\]]*)\]/.exec(name)?.[1]?.replace(/\s+/g, ' ').trim()
   const prefix = tripPrefix(f)
   const start = day(f.OPPORTUNITY_FIELD_3) ?? nameDate(f)
-  if (!g || !prefix || !start) return null
-  return `${prefix}_${start.replace(/-/g, '.')}|${g}`.toLowerCase()
+  if (!prefix || !start) return null
+  const when = `${prefix}_${start.replace(/-/g, '.')}`
+  // No group name (the website sends "[]" for some bookings): same trip, same start date and same surname is the group
+  // (owner, 29 Nov 2026, the standard until the logic is reworked).
+  const same = String(surname ?? '').replace(/\s+/g, ' ').trim()
+  if (!g) return same ? `${when}|surname ${same}`.toLowerCase() : null
+  return `${when}|${g}`.toLowerCase()
 }
 
 /** Sale price per person: (Deposit Amount + Booking Balance Amount) is the price of the whole booking, divided by the
