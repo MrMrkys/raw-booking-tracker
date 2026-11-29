@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
 import { FilterDateRange, FilterGroup, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { requireDestination } from '@/lib/destination'
+import { destinationName, requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, ITEM_TODO, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
@@ -94,25 +94,18 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           </div>
         </ListToolbar>
 
-      <div className="mt-3"><DestinationBar path="/bookings" dest={dest} /></div>
 
-      <nav aria-label="Booking views" className="seg glass mt-3 flex-wrap max-sm:grid max-sm:grid-cols-2">
-        {VIEWS.map((v) => {
-          const on = v.key === active
-          return (
-            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">
-              {v.label}<span className="seg-count">{counts[v.key]}</span>
-            </Link>
-          )
-        })}
-      </nav>
-
-      {/* Departure calendar: the whole year is always visible, so the chosen month is never scrolled out of sight. */}
-      <div className="seg glass mt-3 flex-col lg:flex-row lg:items-stretch" role="group" aria-label="Departing by month">
-        <div className="flex shrink-0 items-center justify-between gap-1 lg:pr-2 lg:border-r lg:border-[var(--glass-border)]">
-          <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
-          <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
-          <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
+      {/* One line: which destination, which year, which month. The whole year is always visible, so the chosen month is never scrolled out of sight. */}
+      <div className="seg glass mt-3 flex-col xl:flex-row xl:items-stretch" role="group" aria-label="Destination and departures by month">
+        <div className="flex shrink-0 items-center justify-between gap-1 xl:pr-2 xl:border-r xl:border-[var(--glass-border)]">
+          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`Working on ${destinationName(dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
+            <Compass size={17} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted" />
+          </a>
+          <span className="flex items-center gap-1 pl-2 border-l border-[var(--glass-border)]">
+            <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
+            <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
+            <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
+          </span>
         </div>
         <nav aria-label={`Months of ${year}`} className="grid grow grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1">
           {perMonth.map((m) => {
@@ -127,6 +120,17 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           })}
         </nav>
       </div>
+
+      <nav aria-label="Booking views" className="seg glass mt-3 flex-wrap max-sm:grid max-sm:grid-cols-2">
+        {VIEWS.map((v) => {
+          const on = v.key === active
+          return (
+            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">
+              {v.label}<span className="seg-count">{counts[v.key]}</span>
+            </Link>
+          )
+        })}
+      </nav>
 
       {active === 'mine' && (() => {
         // My bookings starts at today. Trips that already departed are folded away behind one link, not mixed into the work.
