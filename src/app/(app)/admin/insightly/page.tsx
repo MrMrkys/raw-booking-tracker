@@ -35,9 +35,17 @@ export default async function InsightlyActivity({ searchParams }: { searchParams
   const events = (data ?? []) as Ev[]
   const intake = events.filter((e) => e.event_type === 'insightly_intake')
   const sweeps = events.filter((e) => e.event_type === 'insightly_sweep')
+  type Bk = { id: string; trip_code: string | null; travellers: { first_name: string; surname: string; is_lead: boolean; position: number }[] }
+  const SEL = 'id,trip_code,travellers(first_name,surname,is_lead,position)'
   const ids = [...new Set(intake.map((e) => e.detail.booking).filter((v): v is string => typeof v === 'string'))]
-  const { data: bks } = ids.length ? await sb.from('bookings').select('id,trip_code,travellers(first_name,surname,is_lead,position)').in('id', ids) : { data: [] }
-  const booking = new Map(((bks ?? []) as { id: string; trip_code: string | null; travellers: { first_name: string; surname: string; is_lead: boolean; position: number }[] }[]).map((b) => [b.id, b]))
+  const { data: bks } = ids.length ? await sb.from('bookings').select(SEL).in('id', ids) : { data: [] }
+  const booking = new Map(((bks ?? []) as Bk[]).map((b) => [b.id, b]))
+  // A booking that is gone was either merged (its passenger now sits on another booking) or deleted in the app.
+  const gone = [...new Set(intake.filter((e) => typeof e.detail.booking === 'string' && !booking.has(e.detail.booking as string) && e.detail.opportunity != null).map((e) => Number(e.detail.opportunity)))]
+  const { data: moved } = gone.length ? await sb.from('travellers').select('insightly_id,booking_id').in('insightly_id', gone) : { data: [] }
+  const mergedInto = new Map(((moved ?? []) as { insightly_id: number; booking_id: string }[]).map((t) => [Number(t.insightly_id), t.booking_id]))
+  const more = [...new Set([...mergedInto.values()])].filter((id) => !booking.has(id))
+  if (more.length) { const { data } = await sb.from('bookings').select(SEL).in('id', more); for (const b of (data ?? []) as Bk[]) booking.set(b.id, b) }
   const rows = intake.filter((e) => inShow(show, String(e.detail.result ?? '')))
   const count = (k: string) => intake.filter((e) => inShow(k, String(e.detail.result ?? ''))).length
   const lastSweep = sweeps[0]
@@ -70,6 +78,7 @@ export default async function InsightlyActivity({ searchParams }: { searchParams
               const d = e.detail
               const r = RESULT[String(d.result)] ?? { label: String(d.result ?? 'Unknown'), tone: '' }
               const b = typeof d.booking === 'string' ? booking.get(d.booking) : undefined
+              const into = !b && d.opportunity != null && mergedInto.has(Number(d.opportunity)) ? booking.get(mergedInto.get(Number(d.opportunity))!) : undefined
               const fields = Array.isArray(d.fields) ? (d.fields as string[]) : []
               return (
                 <tr key={e.id} className="row-hover">
@@ -77,7 +86,10 @@ export default async function InsightlyActivity({ searchParams }: { searchParams
                   <td className="td"><span className={`chip ${r.tone}`}>{r.label}</span></td>
                   <td className="td stack-full">{b
                     ? <Link href={`/bookings/${b.id}`} className="font-medium underline-offset-2 hover:underline">{leadName(b)}<span className="text-muted font-normal"> · {b.trip_code}</span></Link>
-                    : typeof d.booking === 'string' ? <span className="text-muted">Booking removed</span> : <span className="text-muted">None</span>}</td>
+                    : typeof d.booking === 'string' ? (into
+                      ? <span className="text-muted">Merged into <Link href={`/bookings/${into.id}`} className="underline underline-offset-2">{leadName(into)} · {into.trip_code}</Link></span>
+                      : <span className="text-muted">Deleted in the app</span>)
+                    : <span className="text-muted">None</span>}</td>
                   <td className="td text-sm stack-full">
                     {fields.length > 0 && <span>{fields.map(fieldLabel).join(', ')}</span>}
                     {d.reason != null && <span>{String(d.reason)}</span>}
