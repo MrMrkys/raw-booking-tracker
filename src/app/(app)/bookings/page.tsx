@@ -97,9 +97,6 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             </Link>
           )
         })}
-        {perms.has('admin.audit') && (
-          <Link href="/bookings/insightly" className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">Insightly activity</Link>
-        )}
       </nav>
 
       {/* Departure calendar: the whole year is always visible, so the chosen month is never scrolled out of sight. */}

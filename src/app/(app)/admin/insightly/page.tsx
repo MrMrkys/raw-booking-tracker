@@ -2,12 +2,14 @@ import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { fmtBothZones, fmtDateTime, leadName } from '@/lib/format'
 import { fieldLabel } from '@/lib/history-text'
+import { serviceClient } from '@/lib/backup-run'
 import { updatesOn } from '@/lib/insightly-sync'
 import { requirePerm } from '@/lib/session'
 
 /**
  * Temporary check page while the Insightly sync settles in (owner, 29 Nov 2026): every opportunity the webhook or the
- * daily catch-up received, what it did, and to which booking. Read from the audit log, so only admins see it.
+ * daily catch-up received, what it did, and to which booking. All staff can see it (owner, 29 Nov). The audit log is
+ * admin-only, so only its Insightly rows are read here with the server key; they hold ids, field names and reasons, never client data.
  */
 type Ev = { id: number; at: string; event_type: string; detail: Record<string, unknown> }
 const RESULT: Record<string, { label: string; tone: string }> = {
@@ -26,10 +28,10 @@ const inShow = (show: string, r: string) =>
   || show === r
 
 export default async function InsightlyActivity({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const { sb } = await requirePerm('admin.audit')
+  const { sb } = await requirePerm('bookings.read')
   const sp = await searchParams
   const show = SHOW.some(([k]) => k === sp.show) ? sp.show! : 'all'
-  const { data } = await sb.from('audit_events').select('id,at,event_type,detail').in('event_type', ['insightly_intake', 'insightly_sweep']).order('at', { ascending: false }).limit(300)
+  const { data } = await serviceClient().from('audit_events').select('id,at,event_type,detail').in('event_type', ['insightly_intake', 'insightly_sweep']).order('at', { ascending: false }).limit(300)
   const events = (data ?? []) as Ev[]
   const intake = events.filter((e) => e.event_type === 'insightly_intake')
   const sweeps = events.filter((e) => e.event_type === 'insightly_sweep')
@@ -55,7 +57,7 @@ export default async function InsightlyActivity({ searchParams }: { searchParams
       </section>
       <nav aria-label="Show" className="seg glass flex-wrap max-sm:grid max-sm:grid-cols-2">
         {SHOW.map(([k, label]) => (
-          <Link key={k} href={k === 'all' ? '/bookings/insightly' : `/bookings/insightly?show=${k}`} aria-current={show === k ? 'page' : undefined} className="seg-item max-sm:justify-between">
+          <Link key={k} href={k === 'all' ? '/admin/insightly' : `/admin/insightly?show=${k}`} aria-current={show === k ? 'page' : undefined} className="seg-item max-sm:justify-between">
             {label}<span className="seg-count">{count(k)}</span>
           </Link>
         ))}
