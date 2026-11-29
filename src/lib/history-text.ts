@@ -14,6 +14,12 @@ const FIELD: Record<string, string> = {
   first_name: 'first name', surname: 'surname', room_type: 'room', dietary_medical: 'dietary and medical', bike_height: 'bike height', is_lead: 'lead passenger',
   note: 'note',
 }
+/** A field's name in words ("traveller.dietary_medical" -> "Traveller: dietary and medical"). */
+export function fieldLabel(k: string): string {
+  if (k.startsWith('traveller.') || k.startsWith('lead.')) return `Traveller: ${fieldLabel(k.slice(k.indexOf('.') + 1)).toLowerCase()}`
+  const l = FIELD[k] ?? k.replaceAll('_', ' ')
+  return l.charAt(0).toUpperCase() + l.slice(1)
+}
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const short = (s: string, n = 80) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const json = (s: string | null) => { try { return s ? (JSON.parse(s) as Record<string, unknown>) : {} } catch { return {} } }

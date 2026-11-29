@@ -1,5 +1,5 @@
 import { historyText, type HistRow } from '@/lib/history-text'
-import { groupKey } from '@/lib/insightly'
+import { groupKey, realChanges } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
@@ -442,5 +442,14 @@ describe('Passengers who booked together (groupKey)', () => {
   it('has no group without a group name', () => {
     expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson [] / The Full Camino'))).toBeNull()
     expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson / The Full Camino'))).toBeNull()
+  })
+})
+
+describe('Dry run lists only real changes (realChanges)', () => {
+  it('ignores values that are already the same, unchanged in Insightly, blank, or a filled deposit date', () => {
+    const cur = { price_pp: 2820, trip_start_date: '2027-09-04', special_requests: 'Admin edit', deposit_paid: '2026-11-01', status: 'open' }
+    const seen = { special_requests: 'From Insightly' }
+    expect(realChanges({ price_pp: 2820, trip_start_date: '2027-09-04', special_requests: 'From Insightly', deposit_paid: '2026-11-20', travel_agent_name: null }, cur, seen)).toEqual([])
+    expect(realChanges({ price_pp: 2900, status: 'won', special_requests: 'Changed in Insightly' }, cur, seen)).toEqual(['price_pp', 'status', 'special_requests'])
   })
 })
