@@ -69,7 +69,7 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
   if (!cur) {
     const m = mapOpportunity(x.flat, x.contact, x.ownerEmail, routes ?? [], users ?? [], now(), x.agency)
     if ('skip' in m) return { status: 'skipped', reason: m.skip }
-    const key = groupKey(x.flat)
+    const key = groupKey(x.flat, String(m.traveller.surname ?? ''))
 
     // Another passenger of a group that already has a booking: add them as a traveller.
     if (key) {
