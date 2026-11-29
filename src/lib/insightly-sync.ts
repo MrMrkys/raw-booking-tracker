@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { crmUrl, fetchOpportunity, groupKey, mapOpportunity, ownedFields, updateChecks, type Fetched } from './insightly'
+import { crmUrl, fetchOpportunity, groupKey, mapOpportunity, ownedFields, realChanges, updateChecks, type Fetched } from './insightly'
 
 export type SyncResult =
   | { status: 'created'; booking: string }
@@ -39,10 +39,13 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
 
   // Another passenger's opportunity on an existing booking: only their traveller follows it.
   if (!cur) {
-    const { data: t } = await sb.from('travellers').select('id,booking_id,first_name,surname').eq('insightly_id', id).maybeSingle()
+    const { data: t } = await sb.from('travellers').select('*').eq('insightly_id', id).maybeSingle()
     if (t) {
       const patch = { ...o.lead, status: o.booking.status }
-      if (opts.dry || !updatesOn()) return { status: 'would_update', booking: t.booking_id, fields: Object.keys(o.lead).map((k) => `traveller.${k}`), checks: [] }
+      if (opts.dry || !updatesOn()) {
+        const fields = realChanges(o.lead, t, t.insightly_values ?? {}).map((k) => `traveller.${k}`)
+        return { status: fields.length ? 'would_update' : 'unchanged', booking: t.booking_id, fields, checks: [] }
+      }
       const fields = await applyTraveller(sb, t.id, patch)
       const state = String(o.booking.status ?? '')
       if (fields.includes('status') && CLOSED.includes(state)) {
@@ -114,7 +117,15 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
   const closing = CLOSED.includes(state) && cur.status !== state
 
   if (opts.dry || !updatesOn()) {
-    return { status: 'would_update', booking: cur.id, fields: Object.keys(u.booking).concat(Object.keys(o.lead).map((k) => `traveller.${k}`)), checks: u.checks }
+    // List only what would really change, so the dry-run log can be trusted before updates are switched on.
+    const { data: full } = await sb.from('bookings').select('*').eq('id', cur.id).single()
+    const { data: own } = await sb.from('travellers').select('*').eq('booking_id', cur.id).or(`insightly_id.eq.${id},and(is_lead.eq.true,insightly_id.is.null)`).limit(1)
+    const t = own?.[0]
+    const fields = [
+      ...realChanges(u.booking, full ?? {}, full?.insightly_values ?? {}),
+      ...(t ? realChanges(o.lead, t, t.insightly_values ?? {}).map((k) => `traveller.${k}`) : []),
+    ]
+    return { status: fields.length ? 'would_update' : 'unchanged', booking: cur.id, fields, checks: u.checks }
   }
   if (linked) {
     await sb.from('bookings').update({ insightly_id: id, insightly_url: oppLink(id) }).eq('id', cur.id)

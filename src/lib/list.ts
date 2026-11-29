@@ -14,7 +14,8 @@ export type ListParams = {
  */
 export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string; leads?: Leads }): Booking[] {
   const terms = (p.q ?? '').toLowerCase().split(/\s+/).filter(Boolean)
-  const status = p.status || 'current' // a blank form value means the default: Open and WON
+  // A blank form value means the default: Open and WON. The Insightly check view shows every status.
+  const status = p.status || (p.view === 'insightly' ? 'any' : 'current')
   return rows
     .filter((b) => {
       if (status === 'current' ? !isCurrent(b.status) : status !== 'any' && b.status !== status) return false
@@ -35,10 +36,13 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
         if (d < 0 || d > 30) return false
       }
       if (p.view === 'awaiting' && paymentState(b) === 'paid_in_full') return false
+      if (p.view === 'insightly' && b.source !== 'insightly') return false
       if (!terms.length) return true
       const hay = [b.vt_ref, ...b.extra_vt_refs, b.trip_code, b.opportunity_name, ...b.travellers.flatMap((t) => [t.first_name, t.surname])]
         .filter(Boolean).join(' ').toLowerCase()
       return terms.every((t) => hay.includes(t))
     })
-    .sort((a, z) => a.trip_start_date.localeCompare(z.trip_start_date) || a.id.localeCompare(z.id))
+    .sort((a, z) => p.view === 'insightly'
+      ? String(z.created_at ?? '').localeCompare(String(a.created_at ?? '')) // newest arrival first
+      : a.trip_start_date.localeCompare(z.trip_start_date) || a.id.localeCompare(z.id))
 }

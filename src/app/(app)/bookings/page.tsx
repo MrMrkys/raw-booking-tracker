@@ -5,7 +5,7 @@ import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/L
 import { requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
-import { fmtDate, leadName, todayISO } from '@/lib/format'
+import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
 import { BulkBar } from '@/components/BulkBar'
 import { reassignSelected } from '@/app/(app)/admin/reassign/actions'
@@ -141,6 +141,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
                     {b.status !== 'won' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
                     {b.trip_start_date < today && <span className="chip ml-2">Departed</span>}
+                    {active === 'insightly' && b.created_at && <span className="block text-xs text-muted">Added {fmtDateTime(b.created_at)}</span>}
                   </td>
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className={`chip font-sans ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : ''}`}>Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>

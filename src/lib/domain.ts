@@ -82,5 +82,7 @@ export const VIEWS = [
   { key: 'next30', label: 'Departing in 30 days' },
   { key: 'awaiting', label: 'Awaiting payment' },
   { key: 'all', label: 'All open and WON' },
+  // Temporary while the Insightly sync is checked (owner, 29 Nov 2026): bookings it created, newest first, any status.
+  { key: 'insightly', label: 'New from Insightly' },
 ] as const
 export type ViewKey = (typeof VIEWS)[number]['key']

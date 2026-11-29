@@ -43,6 +43,7 @@ export type Booking = {
   insightly_id: number | null
   destination: string
   source: 'manual' | 'import' | 'insightly'
+  created_at?: string
   needs_review: boolean
   trip_description: string | null
   trip_start_date: string

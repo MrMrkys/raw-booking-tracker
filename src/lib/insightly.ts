@@ -283,3 +283,18 @@ export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], v
   if (cur.deposit_paid) delete booking.deposit_paid
   return { booking, checks }
 }
+
+/**
+ * The fields a patch would really change, by the same rules as apply_insightly_update / apply_insightly_traveller:
+ * a blank is never sent, a field changes only when Insightly's value differs from the last one received AND from the
+ * current value, and the deposit date is only filled when blank. Used for the dry-run log, so it lists real changes.
+ */
+export function realChanges(patch: Record<string, unknown>, cur: Record<string, unknown>, seen: Record<string, unknown> = {}): string[] {
+  const same = (a: unknown, b: unknown) => a != null && b != null && String(a) === String(b)
+  return Object.entries(patch).filter(([k, v]) => {
+    if (v == null) return false
+    if (same(seen[k], v) || same(cur[k], v)) return false
+    if (k === 'deposit_paid' && cur.deposit_paid != null) return false
+    return true
+  }).map(([k]) => k)
+}
