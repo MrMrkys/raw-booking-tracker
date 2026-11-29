@@ -1,8 +1,14 @@
 import { fetchAddonOptions, fetchLeads } from '@/lib/data'
-import { LEAD_ITEMS } from '@/lib/domain'
+import { CHECKLIST, LEAD_ITEMS } from '@/lib/domain'
 import { fmtDateTime } from '@/lib/format'
 import { requirePerm } from '@/lib/session'
 import { addAddonOption, saveAddonOption, saveLeadTimes } from './actions'
+
+const isChecklist = (key: string) => CHECKLIST.some((c) => c.key === key)
+const LEAD_GROUPS = [
+  { title: 'Checklist', items: LEAD_ITEMS.filter((it) => isChecklist(it.key)) },
+  { title: 'Booking dates', items: LEAD_ITEMS.filter((it) => !isChecklist(it.key)) },
+]
 
 export default async function Settings() {
   const { sb } = await requirePerm('admin.settings')
@@ -28,14 +34,32 @@ export default async function Settings() {
           <h2 id="lead-h" className="font-semibold">Needs attention lead times</h2>
           <p className="text-muted text-sm">How many days before the trip starts a missing item starts to count as due. 0 means it is always due. Leave a box empty to use the default.</p>
         </div>
-        <form action={saveLeadTimes} className="grid gap-2">
-          {LEAD_ITEMS.map((it) => (
-            <div key={it.key} className="grid grid-cols-[1fr_110px_120px] gap-3 items-center">
-              <label htmlFor={`lead_${it.key}`}>{it.label}</label>
-              <input id={`lead_${it.key}`} name={`lead_${it.key}`} type="number" min={0} max={365} step={1} inputMode="numeric"
-                defaultValue={leads[it.key] ?? it.lead} className="input" />
-              <span className="text-muted text-xs">days (default {it.lead})</span>
-            </div>
+        <form action={saveLeadTimes} className="grid gap-5">
+          {LEAD_GROUPS.map((g) => (
+            <fieldset key={g.title} className="grid">
+              <legend className="text-xs font-semibold text-muted pb-1">{g.title}</legend>
+              <ul className="divide-y divide-line border-y border-line max-w-lg">
+                {g.items.map((it) => {
+                  const days = leads[it.key] ?? it.lead
+                  const changed = days !== it.lead
+                  return (
+                    <li key={it.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 px-2 transition-colors hover:bg-accent-soft/50 focus-within:bg-accent-soft">
+                      <label htmlFor={`lead_${it.key}`} className="grid leading-snug">
+                        <span className="font-medium">{it.label}</span>
+                        <span id={`lead_${it.key}_hint`} className={`text-xs ${changed ? 'text-accent font-medium' : 'text-muted'}`}>
+                          {changed ? `Changed from the default of ${it.lead}` : 'Default'}
+                        </span>
+                      </label>
+                      <span className="flex items-center gap-2">
+                        <input id={`lead_${it.key}`} name={`lead_${it.key}`} type="number" min={0} max={365} step={1} inputMode="numeric"
+                          aria-describedby={`lead_${it.key}_hint`} defaultValue={days} className="input !w-20 text-right tabular-nums" />
+                        <span className="text-muted text-sm w-8">days</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </fieldset>
           ))}
           <div><button className="btn btn-primary">Save lead times</button></div>
         </form>

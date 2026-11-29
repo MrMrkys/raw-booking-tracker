@@ -1,21 +1,38 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import type { FormResult } from '@/components/ActionForm'
 import { ROLES } from '@/lib/domain'
 import { requirePerm } from '@/lib/session'
 
-export async function saveUser(userId: string, fd: FormData) {
+/**
+ * Save all: every row's role, initials and On in one go. Only rows that changed are written, so the change log
+ * shows real changes. Returns an error (keeping what was typed) instead of reloading when something is wrong.
+ */
+export async function saveAllUsers(fd: FormData): Promise<FormResult> {
   const { sb, me } = await requirePerm('admin.users')
-  const role = String(fd.get('role') ?? '') || null
-  const active = fd.get('active') === 'on'
-  const initials = String(fd.get('initials') ?? '').trim().toUpperCase() || null
-  if (role && !(ROLES as readonly string[]).includes(role)) redirect('/admin/users?error=Unknown+role')
-  // Guard against locking everyone out: admins cannot demote or switch off themselves.
-  if (userId === me.id && (role !== 'admin' || !active)) redirect('/admin/users?error=' + encodeURIComponent('You cannot remove your own admin access. Ask another admin.'))
-  const { error } = await sb.from('app_users').update({ role, active, initials }).eq('id', userId)
-  if (error) redirect('/admin/users?error=' + encodeURIComponent(error.message))
+  const ids = [...new Set([...fd.keys()].filter((k) => k.startsWith('role_')).map((k) => k.slice(5)))]
+  if (!ids.length) return { error: 'Nothing to save' }
+  const { data, error: readError } = await sb.from('app_users').select('id,role,active,initials').in('id', ids)
+  if (readError) return { error: readError.message }
+  const now = new Map(((data ?? []) as { id: string; role: string | null; active: boolean; initials: string | null }[]).map((u) => [u.id, u]))
+  const changes: { id: string; role: string | null; active: boolean; initials: string | null }[] = []
+  for (const id of ids) {
+    const role = String(fd.get(`role_${id}`) ?? '') || null
+    const active = fd.get(`active_${id}`) === 'on'
+    const initials = String(fd.get(`initials_${id}`) ?? '').trim().toUpperCase() || null
+    if (role && !(ROLES as readonly string[]).includes(role)) return { error: 'Unknown role', field: `role_${id}` }
+    if (id === me.id && (role !== 'admin' || !active)) return { error: 'You cannot remove your own admin access. Ask another admin', field: `role_${id}` }
+    const cur = now.get(id)
+    if (cur && cur.role === role && cur.active === active && (cur.initials ?? null) === initials) continue
+    changes.push({ id, role, active, initials })
+  }
+  for (const c of changes) {
+    const { error } = await sb.from('app_users').update({ role: c.role, active: c.active, initials: c.initials }).eq('id', c.id)
+    if (error) return { error: error.message, field: `role_${c.id}` }
+  }
   revalidatePath('/admin/users')
-  redirect('/admin/users?saved=Saved')
+  redirect('/admin/users?saved=' + encodeURIComponent(changes.length ? `Saved ${changes.length} ${changes.length === 1 ? 'person' : 'people'}` : 'No changes to save'))
 }
 
 export async function inviteUser(fd: FormData) {
