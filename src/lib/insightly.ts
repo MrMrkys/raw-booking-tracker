@@ -90,11 +90,16 @@ const day = (v: unknown) => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(v ?? 
 const num = (v: unknown) => { const n = Number(String(v ?? '').replace(/[$,\s]/g, '')); return v != null && String(v).trim() !== '' && Number.isFinite(n) ? n : null }
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-/** Open opportunities created longer ago than this are skipped (owner decision 27 Nov 2026), unless the walk is in
- *  ALWAYS_ACCEPT_FROM_YEAR or later. WON opportunities always come in: they are paid bookings, whatever their age. */
-export const MAX_OPPORTUNITY_AGE_DAYS = 30
-/** Owner rule 27 Nov 2026: "as long as the walk is 2027 we need to add it", whatever the opportunity's age. */
-export const ALWAYS_ACCEPT_FROM_YEAR = 2027
+/** Owner rule 1 Dec 2026: the tracker only holds walks starting on or after this date. Earlier walks are ignored by the
+ *  webhook and the sweep, for new bookings AND updates. (Replaces the 27 Nov rule: 2027+ always, older Open enquiries
+ *  under 30 days old, WON always.) */
+export const FIRST_WALK_DATE = '2027-01-01'
+/** Trip Start Date as given by Insightly ('yyyy-mm-dd'), or null when blank. The name date is not used: no guessing. */
+export const startDateOf = (f: Flat) => day(f.OPPORTUNITY_FIELD_3)
+/** Skip reason when the walk starts before FIRST_WALK_DATE, else null. */
+export function beforeFirstWalk(start: string | null | undefined): string | null {
+  return start && start < FIRST_WALK_DATE ? `Walk starts ${start}, before ${FIRST_WALK_DATE.slice(0, 4)}` : null
+}
 
 /** Booking fields Insightly owns (spec 004 mapping table). The sync may only write these. */
 export const INSIGHTLY_BOOKING_FIELDS = [
@@ -202,17 +207,13 @@ export type Mapped =
   | { booking: Record<string, unknown>; traveller: Record<string, unknown>; note: string }
 
 /** Rules that decide whether a NEW booking is made. They never apply to updates of an existing booking (owner, 28 Nov). */
-export function createGate(f: Flat, routes: Route[], now = new Date()): { skip: string } | { route: Route; start: string; prefix: string } {
+export function createGate(f: Flat, routes: Route[]): { skip: string } | { route: Route; start: string; prefix: string } {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)
   if (!id) return { skip: 'No opportunity number' }
   const state = stateOf(f)
   if (state !== 'open' && state !== 'won') return { skip: `Opportunity is ${state.toUpperCase()}` }
-  // The workflow fires on every edit, so an edit to an old enquiry would otherwise create a booking for it.
-  const created = Date.parse(String(f.DATE_CREATED_UTC ?? ''))
-  const walkYear = Number((day(f.OPPORTUNITY_FIELD_3) ?? '0').slice(0, 4))
-  if (state === 'open' && walkYear < ALWAYS_ACCEPT_FROM_YEAR && Number.isFinite(created) && now.getTime() - created > MAX_OPPORTUNITY_AGE_DAYS * 86_400_000) {
-    return { skip: `Open opportunity was created more than ${MAX_OPPORTUNITY_AGE_DAYS} days ago and the walk is before ${ALWAYS_ACCEPT_FROM_YEAR}` }
-  }
+  const early = beforeFirstWalk(startDateOf(f))
+  if (early) return { skip: early }
   const prefix = tripPrefix(f)
   const route = matchRoute(prefix, routes.filter((r) => r.active !== false))
   if (!route || !prefix) return { skip: `No route is set up for trip code "${prefix ?? 'blank'}"` }
@@ -223,7 +224,7 @@ export function createGate(f: Flat, routes: Route[], now = new Date()): { skip: 
 
 /** Pure mapping from an Insightly Opportunity to a NEW booking. Anything uncertain goes into the note. */
 export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | null, routes: Route[], users: Agent[], now = new Date(), agency: string | null = null): Mapped {
-  const gate = createGate(f, routes, now)
+  const gate = createGate(f, routes)
   if ('skip' in gate) return gate
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)!
   const o = ownedFields({ flat: f, contact, ownerEmail, agency }, users)
@@ -284,6 +285,7 @@ export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], v
     checks.push(`Insightly VT reference ${booking.vt_ref} is already on another booking; not copied`)
     delete booking.vt_ref
   }
+  if (!startDateOf(f)) checks.push('Trip Start Date is blank in Insightly; the start date in the tracker was kept')
   if (cur.status === 'won' && booking.status === 'open') checks.push('Insightly moved this booking from WON back to Open; the deposit date was kept')
   // The deposit date only fills a blank (FR-012).
   if (cur.deposit_paid) delete booking.deposit_paid

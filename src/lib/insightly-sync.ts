@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { crmUrl, fetchOpportunity, groupKey, mapOpportunity, ownedFields, realChanges, updateChecks, type Fetched } from './insightly'
+import { beforeFirstWalk, crmUrl, fetchOpportunity, groupKey, mapOpportunity, ownedFields, realChanges, startDateOf, updateChecks, type Fetched } from './insightly'
 
 export type SyncResult =
   | { status: 'created'; booking: string }
@@ -34,6 +34,10 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
     sb.from('app_users').select('id,email,role,active'),
     opts.fetched ? Promise.resolve(opts.fetched) : fetchOpportunity(id),
   ])
+  // Only walks from 2027 are tracked (owner, 1 Dec 2026): earlier ones are ignored, new or already in the tracker.
+  // A blank start date is not guessed: a new booking is skipped by createGate, an existing one is flagged by updateChecks.
+  const early = beforeFirstWalk(startDateOf(x.flat))
+  if (early) return { status: 'skipped', reason: early }
   const o = ownedFields(x, users ?? [])
   let { data: cur } = await sb.from('bookings').select(BOOKING_COLS).eq('insightly_id', id).maybeSingle<Cur>()
 
