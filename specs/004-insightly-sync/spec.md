@@ -19,7 +19,7 @@ Today Insightly only *creates* a booking. After that, every change in Insightly 
 ## Decisions already made (owner, 27 Nov 2026)
 
 - `[Decided]` Insightly wins on the fields it owns; the app wins on everything else (checklist, notes, Ops, CS, extra travellers). Every overwrite shows in the booking's change history.
-- `[Decided]` A walk starting in 2027 or later always comes in. An earlier Open opportunity older than 30 days is skipped. WON always comes in.
+- `[Decided]` (replaced 1 Dec 2026) Only walks starting on or after 1 Jan 2027 are tracked. Earlier walks are ignored by the webhook and the sweep, for new bookings and updates alike, Open or WON. A blank Trip Start Date is never guessed: a new opportunity is skipped (logged), an existing booking keeps its date and is flagged.
 - `[Decided]` A LOST, Abandoned or Suspended opportunity never creates a booking.
 - `[Decided]` WON means the deposit is paid.
 - `[Decided]` One-way: nothing is written back to Insightly.
@@ -111,7 +111,7 @@ On the booking page, fields filled by Insightly are marked with an "Insightly" b
 
 - Opportunity's trip code changes to a non-Camino prefix: booking is kept, flagged for review, route not changed automatically. `[Decided]`
 - Opportunity goes from WON back to Open (owner: should never happen): status follows Insightly, the deposit date already set is kept, and the booking is flagged for review. `[Decided]`
-- An opportunity older than 30 days whose booking already exists: updates always apply; the 30-day / 2027 rule only decides creation. `[Decided]`
+- An opportunity for a walk before 2027 whose booking already exists: the update is skipped and logged (owner, 1 Dec 2026). `[Decided]`
 - Date in the opportunity name (e.g. `2027.03.30`) differs from Trip Start Date: booking is flagged for review (mapping note).
 - An existing booking (one of the 236 from the sheets) has no Insightly number but the same VT reference arrives: link it to the opportunity and flag for review instead of refusing it as a duplicate `[Proposed]`.
 - Two bookings would end up with the same VT reference: update refused for that field, flagged for review.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { flattenOpportunity, formatHealth, mapOpportunity, ownedFields, pricePerPerson, updateChecks } from '@/lib/insightly'
+import { beforeFirstWalk, flattenOpportunity, formatHealth, mapOpportunity, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -244,24 +244,24 @@ describe('Insightly intake mapping', () => {
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
   })
-  it('skips Open opportunities created more than 30 days ago for walks before 2027, and accepts those with no created date', () => {
-    const w26 = { ...opp, OPPORTUNITY_FIELD_3: '2026-12-15' }
-    const m = mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
-    expect(m).toEqual({ skip: 'Open opportunity was created more than 30 days ago and the walk is before 2027' })
-    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
-    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
-  })
-  it('always accepts Open opportunities for walks in 2027 or later, however old', () => {
-    for (const d of ['2027-01-01', '2027-09-30', '2028-04-10']) {
-      const m = mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: d, DATE_CREATED_UTC: '2025-06-01T00:00:00Z' }, null, null, routes, users, NOW)
-      if ('skip' in m) throw new Error(m.skip)
-      expect(m.booking.status).toBe('open')
+  it('skips every walk starting before 2027, Open or WON, however new', () => {
+    for (const state of ['OPEN', 'WON']) {
+      const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: state, OPPORTUNITY_FIELD_3: '2026-12-31', DATE_CREATED_UTC: '2026-11-29T00:00:00Z' }, null, null, routes, users, NOW)
+      expect(m).toEqual({ skip: 'Walk starts 2026-12-31, before 2027' })
     }
   })
-  it('always accepts WON opportunities, however old', () => {
-    const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON', OPPORTUNITY_FIELD_3: '2026-12-15', DATE_CREATED_UTC: '2026-10-23T05:44:58Z' }, null, null, routes, users, NOW)
-    if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking.status).toBe('won')
+  it('accepts Open and WON walks in 2027 or later, however old the opportunity', () => {
+    for (const d of ['2027-01-01', '2027-09-30', '2028-04-10']) {
+      for (const state of ['OPEN', 'WON']) {
+        const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: state, OPPORTUNITY_FIELD_3: d, DATE_CREATED_UTC: '2025-06-01T00:00:00Z' }, null, null, routes, users, NOW)
+        if ('skip' in m) throw new Error(m.skip)
+        expect(m.booking.status).toBe(state.toLowerCase())
+      }
+    }
+  })
+  it('does not guess a start date from the opportunity name', () => {
+    expect(beforeFirstWalk(startDateOf({ ...opp, OPPORTUNITY_FIELD_3: null, OPPORTUNITY_NAME: 'ESC1SL / 2026.05.02 / x' }))).toBeNull()
+    expect(mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toEqual({ skip: 'No trip start date on the opportunity' })
   })
   it('takes the status from the Insightly state and skips closed opportunities', () => {
     const won = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON' }, null, null, routes, users, NOW)
