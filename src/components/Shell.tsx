@@ -14,6 +14,8 @@ export function Shell({ name, perms, collapsed, signedAt, children }: { name: st
     { href: '/help', label: 'Help', icon: 'help' },
     // Temporary while the Insightly sync is checked (owner, 29 Nov 2026): every staff member can open it.
     ...(perms.has('bookings.read') ? [{ href: '/admin/insightly', label: 'Insightly activity', icon: 'insightly', admin: true } as NavItem] : []),
+    // Temporary (owner, 7 Dec 2026): the old-sheet bookings checked against Insightly.
+    ...(perms.has('admin.settings') ? [{ href: '/admin/insightly/crosscheck', label: 'Insightly cross-check', icon: 'insightly', admin: true } as NavItem] : []),
     ...(perms.has('admin.users') ? [{ href: '/admin/users', label: 'Users', icon: 'users', admin: true } as NavItem] : []),
     ...(perms.has('admin.reassign') ? [{ href: '/admin/reassign', label: 'Reassign', icon: 'reassign', admin: true } as NavItem] : []),
     ...(perms.has('admin.routes') ? [{ href: '/admin/routes', label: 'Routes', icon: 'routes', admin: true } as NavItem] : []),
