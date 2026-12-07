@@ -4,7 +4,7 @@ import { serviceClient } from '@/lib/backup-run'
 import { fmtDateTime } from '@/lib/format'
 import { fieldLabel, valueText } from '@/lib/history-text'
 import { crmUrl } from '@/lib/insightly'
-import type { Diff } from '@/lib/insightly-crosscheck'
+import { kept, type Diff } from '@/lib/insightly-crosscheck'
 import { requirePerm } from '@/lib/session'
 import { applyBooking, applyReady, checkNext, recheckAll } from './actions'
 import { Runner } from './Runner'
@@ -91,7 +91,7 @@ export default async function CrossCheck({ searchParams }: { searchParams: Promi
                       <div key={r.traveller_id} className="mb-2">
                         <span className="text-xs text-muted">{who(r.traveller_id)} · <a href={`${crmUrl()}/details/Opportunity/${r.opportunity_id}`} target="_blank" rel="noopener noreferrer" className="underline">{r.opportunity_id}</a>{r.booking_opp ? ' (booking fields)' : ''}</span>
                         {(r.diffs ?? []).map((d) => (
-                          <span key={d.field} className="block">{fieldLabel(d.field)}: {valueText(d.field.replace(/^traveller\./, ''), d.app, (id) => names.get(id))} → {valueText(d.field.replace(/^traveller\./, ''), d.insightly, (id) => names.get(id))}</span>
+                          <span key={d.field} className={`block ${kept(d) ? "text-muted line-through" : ""}`} title={kept(d) ? "Kept: the tracker value stays" : undefined}>{fieldLabel(d.field)}: {valueText(d.field.replace(/^traveller\./, ''), d.app, (id) => names.get(id))} → {valueText(d.field.replace(/^traveller\./, ''), d.insightly, (id) => names.get(id))}{kept(d) && " (kept)"}</span>
                         ))}
                         {r.checked_at && !r.diffs?.length && !r.hold && !r.error && <span className="block text-muted">No differences</span>}
                         {!r.checked_at && <span className="block text-muted">Not checked yet</span>}
