@@ -32,3 +32,14 @@ describe('Insightly cross-check compare', () => {
     expect(r.diffs).toEqual([])
   })
 })
+
+describe('kept fields', () => {
+  it('keeps names, descriptions, dietary, VT refs and a 0 price', async () => {
+    const { kept } = await import('@/lib/insightly-crosscheck')
+    expect(kept({ field: 'traveller.first_name', app: 'Michael', insightly: 'Mike' })).toBe(true)
+    expect(kept({ field: 'vt_ref', app: 'A1', insightly: 'A2' })).toBe(true)
+    expect(kept({ field: 'price_pp', app: '6070', insightly: '0' })).toBe(true)
+    expect(kept({ field: 'price_pp', app: '4725', insightly: '3955' })).toBe(false)
+    expect(kept({ field: 'status', app: 'open', insightly: 'won' })).toBe(false)
+  })
+})

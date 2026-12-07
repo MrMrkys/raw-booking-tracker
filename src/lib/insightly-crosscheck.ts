@@ -16,6 +16,13 @@ type Agent = { id: string; email: string; role: string | null; active: boolean }
 type Rec = Record<string, unknown>
 
 const CLOSED = ['lost', 'abandoned', 'suspended']
+/** Fields where the tracker's value is kept on Apply (owner, 7 Dec 2026): Insightly holds nicknames, the opportunity title
+ *  as description, and relabelled dietary text. Insightly's value is still remembered, so a later sync only changes the
+ *  field when Insightly itself changes it. */
+export const KEEP = ['traveller.first_name', 'traveller.surname', 'trip_description', 'traveller.dietary_medical', 'vt_ref']
+const NUMERIC = ['price_pp', 'discount_pp', 'pax_count']
+/** A difference that is not applied: a kept field, or a price of 0 from Insightly. */
+export const kept = (d: Diff) => KEEP.includes(d.field) || (d.field === 'price_pp' && Number(d.insightly) === 0)
 const show = (v: unknown) => (v == null || v === '' ? null : String(v))
 
 /** Pure: what applying this opportunity would change on the booking (lead's opportunity only) and on the traveller. */
@@ -83,6 +90,20 @@ export async function applyRow(sb: SupabaseClient, row: CrossRow, linkOnly = fal
   const { error } = await sb.from('travellers').update({ insightly_id: id }).eq('id', row.traveller_id)
   if (error) throw new Error(error.message)
   if (linkOnly) return ['link_only']
+  // Kept fields: remember Insightly's value as already received, so the sync leaves the tracker's value alone.
+  const { data: cc } = await sb.from('insightly_crosscheck').select('diffs').eq('traveller_id', row.traveller_id).maybeSingle()
+  const keep = ((cc?.diffs ?? []) as Diff[]).filter(kept)
+  const seen = (pre: boolean) => Object.fromEntries(keep.filter((d) => d.field.startsWith('traveller.') === pre)
+    .map((d) => { const k = d.field.replace(/^traveller\./, ''); return [k, NUMERIC.includes(k) ? Number(d.insightly) : d.insightly] }))
+  const tSeen = seen(true), bSeen = seen(false)
+  if (Object.keys(tSeen).length) {
+    const { data: t } = await sb.from('travellers').select('insightly_values').eq('id', row.traveller_id).single()
+    await sb.from('travellers').update({ insightly_values: { ...(t?.insightly_values ?? {}), ...tSeen } }).eq('id', row.traveller_id)
+  }
+  if (row.booking_opp && Object.keys(bSeen).length) {
+    const { data: b } = await sb.from('bookings').select('insightly_values').eq('id', row.booking_id).single()
+    await sb.from('bookings').update({ insightly_values: { ...(b?.insightly_values ?? {}), ...bSeen } }).eq('id', row.booking_id)
+  }
   if (row.booking_opp) {
     const { data: ob } = await sb.from('bookings').select('id').eq('insightly_id', id).neq('id', row.booking_id).limit(1)
     if (ob?.length) throw new Error(`Opportunity ${id} already has its own booking`)
