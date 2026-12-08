@@ -3,9 +3,10 @@ import Link from 'next/link'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { requireDestination } from '@/lib/destination'
+import { allRoutesLabel, destinationName, requireDestination } from '@/lib/destination'
+import { fetchRefs } from '@/lib/data'
 import { fmtDate } from '@/lib/format'
-import { BULLETIN_KIND, manilaToday, ROUTE_LABELS } from '@/lib/issues'
+import { BULLETIN_KIND, manilaToday } from '@/lib/issues'
 import { requirePerm } from '@/lib/session'
 import { addLine, createBulletin, deleteBulletin, deleteLine, renameBulletin, updateLine } from './actions'
 
@@ -14,14 +15,14 @@ type Bulletin = { id: string; title: string }
 const chipFor = (k: Line['kind']) => (k === 'blackout' || k === 'avoid' ? 'chip-bad' : k === 'book_early' ? 'chip-warn' : '')
 const range = (l: Line) => (l.start_date === l.end_date ? fmtDate(l.start_date) : `${fmtDate(l.start_date)} to ${fmtDate(l.end_date)}`)
 
-function LineFields({ l }: { l?: Line }) {
+function LineFields({ l, all }: { l?: Line; all: string }) {
   return (
     <>
       <div><label className="label" htmlFor="l_start">Start date</label><input id="l_start" name="start_date" type="date" required defaultValue={l?.start_date} className="input" /></div>
       <div><label className="label" htmlFor="l_end">End date <span className="text-muted">(blank = one day)</span></label><input id="l_end" name="end_date" type="date" defaultValue={l && l.end_date !== l.start_date ? l.end_date : ''} className="input" /></div>
       <div><label className="label" htmlFor="l_place">Town / location</label><input id="l_place" name="place" required defaultValue={l?.place} className="input" /></div>
       <div><label className="label" htmlFor="l_kind">Type</label><select id="l_kind" name="kind" defaultValue={l?.kind ?? 'info'} className="input">{Object.entries(BULLETIN_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-      <div className="full"><label className="label" htmlFor="l_route">Route</label><input id="l_route" name="route_label" list="routes" defaultValue={l?.route_label ?? 'All Camino routes'} className="input" /></div>
+      <div className="full"><label className="label" htmlFor="l_route">Route</label><input id="l_route" name="route_label" list="routes" defaultValue={l?.route_label ?? all} className="input" /></div>
       <div className="full"><label className="label" htmlFor="l_msg">Update</label><textarea id="l_msg" name="message" required rows={3} maxLength={2000} defaultValue={l?.message} className="input" /></div>
     </>
   )
@@ -32,6 +33,8 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
   const { sb, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/bulletin')
+  const all = allRoutesLabel(dest)
+  const routeLabels = [all, ...(await fetchRefs(sb)).routes.filter((r) => r.active && r.destination === dest).map((r) => r.name)]
   const [{ data: bs }, { data: ls }] = await Promise.all([
     sb.from('bulletins').select('id,title').eq('destination', dest).order('created_at'),
     sb.from('bulletin_lines').select('id,bulletin_id,start_date,end_date,place,message,route_label,kind').order('start_date').order('end_date'),
@@ -57,12 +60,12 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
         <section aria-label="New bulletin" className="card card-strong p-4">
           <h2 className="font-semibold">New bulletin</h2>
           <form action={createBulletin} className="mt-3 flex flex-wrap items-end gap-2">
-            <div className="grow max-w-md"><label className="label" htmlFor="new-title">Title</label><input id="new-title" name="title" required maxLength={200} placeholder="e.g. Camino Reminders 2028" className="input" /></div>
+            <div className="grow max-w-md"><label className="label" htmlFor="new-title">Title</label><input id="new-title" name="title" required maxLength={200} placeholder={`e.g. ${destinationName(dest).replace(/ Route$/, '')} Reminders 2028`} className="input" /></div>
             <button className="btn btn-primary">Create</button><Link href="/bulletin" className="btn">Cancel</Link>
           </form>
         </section>
       )}
-      <datalist id="routes">{ROUTE_LABELS.map((r) => <option key={r} value={r} />)}</datalist>
+      <datalist id="routes">{routeLabels.map((r) => <option key={r} value={r} />)}</datalist>
 
 
       {bulletins.map((b) => {
@@ -92,10 +95,10 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
               </form></Modal>
             )}
             {canWrite && add === b.id && (
-              <Modal title="Add line" closeHref="/bulletin"><form action={addLine.bind(null, b.id)} className="modal-form"><LineFields /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Add line</button></div></form></Modal>
+              <Modal title="Add line" closeHref="/bulletin"><form action={addLine.bind(null, b.id)} className="modal-form"><LineFields all={all} /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Add line</button></div></form></Modal>
             )}
             {canWrite && editingLine && editingLine.bulletin_id === b.id && (
-              <Modal title="Edit line" closeHref="/bulletin"><form action={updateLine.bind(null, editingLine.id, b.id)} className="modal-form"><LineFields l={editingLine} /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Save changes</button></div></form></Modal>
+              <Modal title="Edit line" closeHref="/bulletin"><form action={updateLine.bind(null, editingLine.id, b.id)} className="modal-form"><LineFields l={editingLine} all={all} /><div className="modal-actions"><ModalCancel /><button className="btn btn-primary">Save changes</button></div></form></Modal>
             )}
 
             <div className="mt-3 overflow-x-auto">

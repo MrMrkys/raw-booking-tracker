@@ -3,7 +3,6 @@ export const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'A
 export const HANDLERS = ['German', 'Adrian', 'Daniel'] as const
 export const CHANNEL_LABEL = { phone: 'Phone', email: 'Email', in_person: 'In person' } as const
 export const BULLETIN_KIND = { blackout: 'Blackout', avoid: 'Avoid', book_early: 'Book early', info: 'Info' } as const
-export const ROUTE_LABELS = ['All Camino routes', 'Camino Francés', 'Camino del Norte', 'Camino Portugués', 'Camino Portugués Coastal', 'Camino Primitivo', 'Le Puy']
 export const PRIORITY_LABEL: Record<number, string> = { 1: 'Urgent and Important', 2: 'Time Sensitive but Less Important', 3: 'Important but Not Time Sensitive', 4: 'Not Urgent' }
 export const STATUS_CODE = { done: 'Completed', og: 'Ongoing', problem: 'Ongoing', od: 'Overdue' } as const
 export type TaskStatus = 'og' | 'done' | 'problem'

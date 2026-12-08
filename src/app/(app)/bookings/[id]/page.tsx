@@ -214,7 +214,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <BookingForm action={A.updateBooking.bind(null, id)} canOverride={perms.has('admin.override_dates')}>
           <input type="hidden" name="expected" value={b.updated_at} />
           <fieldset disabled={!canWrite} className="contents">
-            <TabPanel id="booking"><BookingSection b={b} routes={routes} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} />{save}</TabPanel>
+            <TabPanel id="booking"><BookingSection b={b} routes={routes.filter((r) => r.destination === b.destination || r.id === b.route_id)} users={users} meId={me.id} canOverride={perms.has('admin.override_dates')} />{save}</TabPanel>
             <TabPanel id="requests"><RequestsSection b={b} />{save}</TabPanel>
           </fieldset>
         </BookingForm>

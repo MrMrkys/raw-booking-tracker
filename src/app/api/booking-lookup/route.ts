@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { destinationLabel } from '@/lib/destination'
 import { supabaseServer } from '@/lib/supabase/server'
 
 /** Suggestions for the VT reference box. Signed-in staff only; row-level security still decides what they may see. */
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   const results = (data ?? []).map((b) => {
     const t = (b.travellers ?? []) as { first_name: string; surname: string; is_lead: boolean }[]
     const lead = t.find((x) => x.is_lead) ?? t[0]
-    return { id: b.id, vt_ref: b.vt_ref, destination: b.destination, trip_start_date: b.trip_start_date, status: b.status, lead: lead ? `${lead.first_name} ${lead.surname}` : '' }
+    return { id: b.id, vt_ref: b.vt_ref, destination: destinationLabel(b.destination), trip_start_date: b.trip_start_date, status: b.status, lead: lead ? `${lead.first_name} ${lead.surname}` : '' }
   })
   return NextResponse.json({ results })
 }

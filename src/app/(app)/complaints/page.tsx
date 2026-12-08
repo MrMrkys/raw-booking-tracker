@@ -4,7 +4,7 @@ import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { VtRefField } from '@/components/VtRefField'
-import { destinationName, requireDestination } from '@/lib/destination'
+import { destinationLabel, requireDestination } from '@/lib/destination'
 import { daysBetween } from '@/lib/dates'
 import { fmtDate, todayISO } from '@/lib/format'
 import { CHANNEL_LABEL, HANDLERS, manilaToday } from '@/lib/issues'
@@ -88,7 +88,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="row-hover">
-                <td className="td whitespace-nowrap"><Link href={`/bookings/${r.booking_id}?tab=issues`} className="underline text-accent">{ref(r.bookings)}</Link><br /><span className="text-xs text-muted">{destinationName(r.destination as 'camino')}</span></td>
+                <td className="td whitespace-nowrap"><Link href={`/bookings/${r.booking_id}?tab=issues`} className="underline text-accent">{ref(r.bookings)}</Link><br /><span className="text-xs text-muted">{destinationLabel(r.destination)}</span></td>
                 <td className="td">{r.client_name}</td>
                 <td className="td whitespace-nowrap">{fmtDate(r.contact_date)}<br /><span className="text-muted text-xs">{CHANNEL_LABEL[r.channel]}</span></td>
                 <td className="td stack-full min-w-64">

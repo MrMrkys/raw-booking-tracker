@@ -13,6 +13,8 @@ export const DESTINATIONS = [
 export type DestinationId = (typeof DESTINATIONS)[number]['id']
 export const isDestination = (v: unknown): v is DestinationId => DESTINATIONS.some((d) => d.id === v)
 export const destinationName = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.name
+/** A stored destination id as people read it; anything unknown is shown as stored. */
+export const destinationLabel = (v: string) => (isDestination(v) ? destinationName(v) : v)
 /** The bulletin's default Route value: every route of this destination. */
 export const allRoutesLabel = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.allRoutes
 /** The destination chosen in this browser session, or null before they have picked one. */
