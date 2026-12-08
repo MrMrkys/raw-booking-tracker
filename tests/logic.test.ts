@@ -8,6 +8,7 @@ import { beforeFirstWalk, flattenOpportunity, formatHealth, mapOpportunity, owne
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
+import { backfillCandidates } from '@/lib/insightly-backfill'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
@@ -481,5 +482,19 @@ describe('Dry run lists only real changes (realChanges)', () => {
     const seen = { special_requests: 'From Insightly' }
     expect(realChanges({ price_pp: 2820, trip_start_date: '2027-09-04', special_requests: 'From Insightly', deposit_paid: '2026-11-20', travel_agent_name: null }, cur, seen)).toEqual([])
     expect(realChanges({ price_pp: 2900, status: 'won', special_requests: 'Changed in Insightly' }, cur, seen)).toEqual(['price_pp', 'status', 'special_requests'])
+  })
+})
+
+describe('backfillCandidates', () => {
+  const routes = [
+    { id: 'c', name: 'Camino Frances', code_prefix: 'ESC', active: true, destination: 'camino' },
+    { id: 'm', name: 'Madeira Island (Portugal)', code_prefix: 'POM', active: true, destination: 'camino' },
+    { id: 'j', name: 'Japan', code_prefix: 'JP', active: true, destination: 'jp' },
+  ]
+  const opp = (id: number, code: string, state = 'WON', start = '2027-04-13T00:00:00Z') =>
+    ({ OPPORTUNITY_ID: id, OPPORTUNITY_STATE: state, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: code }, { FIELD_NAME: 'OPPORTUNITY_FIELD_3', FIELD_VALUE: start }] })
+  it('takes new-destination and Madeira opportunities that would make a booking, never Camino or linked ones', () => {
+    const page = [opp(1, 'JPK1KK'), opp(2, 'ESC1TM'), opp(3, 'POM107'), opp(4, 'JPN1W7', 'LOST'), opp(5, 'JPN1W7', 'OPEN', '2026-05-01T00:00:00Z'), opp(6, 'UKW113'), opp(7, 'JPS3NS')]
+    expect(backfillCandidates(page, routes, new Set([7]))).toEqual([{ id: 1, destination: 'jp' }, { id: 3, destination: 'camino' }])
   })
 })
