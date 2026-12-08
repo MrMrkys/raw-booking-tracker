@@ -1,7 +1,8 @@
 import { gunzipSync } from 'node:zlib'
 import { NextResponse, type NextRequest } from 'next/server'
 import { restoreSql, type Backup } from '@/lib/backup'
-import { BACKUP_BUCKET, serviceClient } from '@/lib/backup-run'
+import { BACKUP_BUCKET } from '@/lib/backup-run'
+import { serviceClient } from '@/lib/supabase/service'
 import { requirePerm } from '@/lib/session'
 
 /** Admin download of one backup, either as the stored .json.gz or as the restore SQL to run in the Supabase SQL Editor. */

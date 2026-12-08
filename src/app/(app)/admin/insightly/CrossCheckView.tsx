@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { serviceClient } from '@/lib/backup-run'
+import { serviceClient } from '@/lib/supabase/service'
 import { fmtDateTime } from '@/lib/format'
 import { fieldLabel, valueText } from '@/lib/history-text'
 import { crmUrl } from '@/lib/insightly'
