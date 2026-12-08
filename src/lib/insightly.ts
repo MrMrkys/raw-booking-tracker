@@ -103,7 +103,7 @@ export function beforeFirstWalk(start: string | null | undefined): string | null
 
 /** Booking fields Insightly owns (spec 004 mapping table). The sync may only write these. */
 export const INSIGHTLY_BOOKING_FIELDS = [
-  'trip_code', 'vt_ref', 'trip_start_date', 'trip_description', 'opportunity_name', 'status', 'date_booked', 'deposit_paid',
+  'trip_code', 'vt_ref', 'trip_start_date', 'trip_end_date', 'trip_description', 'opportunity_name', 'status', 'date_booked', 'deposit_paid',
   'price_pp', 'discount_pp', 'pax_count', 'date_leaving_aus', 'travel_agent_name', 'sales_agent_id', 'special_requests', 'client_expectations',
 ] as const
 /** Lead-traveller fields Insightly owns. */
@@ -167,6 +167,9 @@ export function ownedFields(x: Fetched, users: Agent[]): Owned {
   const prefix = tripPrefix(f)
   const start = day(f.OPPORTUNITY_FIELD_3)
   put('trip_start_date', start)
+  const end = day(f.OPPORTUNITY_FIELD_24)
+  if (end && start && end < start) checks.push(`the Insightly end date (${end}) is before the trip start date (${start}); not copied`)
+  else put('trip_end_date', end)
   if (prefix && start) put('trip_code', `${prefix}_${start.replace(/-/g, '.')}`)
   put('vt_ref', text(f.VT_reference__c) ?? text(f.VT_reference___c))
   put('trip_description', text(f.OPPORTUNITY_DETAILS))

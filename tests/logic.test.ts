@@ -1,5 +1,5 @@
 import { historyText, type HistRow } from '@/lib/history-text'
-import { groupKey, realChanges, activityGroups } from '@/lib/insightly'
+import { groupKey, realChanges, activityGroups, INSIGHTLY_BOOKING_FIELDS } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
@@ -428,6 +428,19 @@ describe('Insightly sync: owned fields (spec 004)', () => {
   })
   it('only sets the deposit date for WON', () => {
     expect(ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN' } }, users).booking).not.toHaveProperty('deposit_paid')
+  })
+  it('maps the Return / End date', () => {
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: '2027-09-11T00:00:00Z' } }, users)
+    expect(o.booking.trip_end_date).toBe('2027-09-11')
+    expect(INSIGHTLY_BOOKING_FIELDS).toContain('trip_end_date')
+  })
+  it('blank end date is left out', () => {
+    expect('trip_end_date' in ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: null } }, users).booking).toBe(false)
+  })
+  it('end before start is flagged, not copied', () => {
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: '2027-08-30' } }, users)
+    expect('trip_end_date' in o.booking).toBe(false)
+    expect(o.checks).toContain('the Insightly end date (2027-08-30) is before the trip start date (2027-09-02); not copied')
   })
   it('formats dietary and medical details from the contact, one line each', () => {
     expect(formatHealth({ CONTACT_FIELD_12: 'Vegetarian', CONTACT_FIELD_43: 'no mushrooms', CONTACT_FIELD_31: 'Yes', CONTACT_FIELD_40: 'penicillin', CONTACT_FIELD_32: 'Yes', CONTACT_FIELD_33: 'No' }))
