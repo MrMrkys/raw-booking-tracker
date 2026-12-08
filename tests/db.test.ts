@@ -251,6 +251,32 @@ describe('destinations come from the route', () => {
     await expect(db.query(`insert into bulletins (title, destination) values ('Italy notes', 'it')`)).resolves.toBeTruthy()
     await expect(db.query(`insert into bulletins (title, destination) values ('Nope', 'xx')`)).rejects.toThrow(/check/)
   })
+
+  const ukBookingWithIssue = async (vt: string) => {
+    const { id } = (await db.query<{ id: string }>(
+      `insert into bookings (vt_ref, route_id, trip_start_date, sales_agent_id) values ($1, $2, '2027-05-01', $3) returning id`,
+      [vt, await routeId('United Kingdom'), ids.sales])).rows[0]
+    const { cid } = (await db.query<{ cid: string }>(
+      `insert into complaints (booking_id, client_name, contact_date, channel, summary, handled_by) values ($1,'Pat Lee','2027-04-01','phone','Late pickup','German') returning id as cid`, [id])).rows[0]
+    const where = async () => (await db.query<{ b: string; c: string }>(
+      `select b.destination b, c.destination c from bookings b join complaints c on c.booking_id = b.id where c.id = $1`, [cid])).rows[0]
+    return { id, where }
+  }
+
+  it("a booking's client issues move with it when its route changes", async () => {
+    const { id, where } = await ukBookingWithIssue('D2')
+    expect(await where()).toEqual({ b: 'uk', c: 'uk' })
+    await db.query(`update bookings set route_id = $1 where id = $2`, [await routeId('Dolomites'), id])
+    expect(await where()).toEqual({ b: 'alps', c: 'alps' })
+  })
+
+  it("refiling a route under another destination moves its bookings and their issues", async () => {
+    const { where } = await ukBookingWithIssue('D3')
+    await db.query(`update routes set destination = 'it' where name = 'United Kingdom'`)
+    expect(await where()).toEqual({ b: 'it', c: 'it' })
+    await db.query(`update routes set destination = 'uk' where name = 'United Kingdom'`)
+    expect(await where()).toEqual({ b: 'uk', c: 'uk' })
+  })
 })
 
 describe('complaints, bulletin, tasks', () => {

@@ -17,7 +17,7 @@ export default async function NewBooking() {
   return (
     <div className="max-w-5xl">
       <Link href="/bookings" className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
-      <h1 className="text-xl font-semibold mt-1">New {destinationName(dest)} booking</h1>
+      <h1 className="text-xl font-semibold mt-1">New {destinationName(dest).replace(/ Route$/, '')} booking</h1>
       <BookingForm action={createBooking} canOverride={perms.has('admin.override_dates')} className="mt-4">
         <Tabs tabs={[{ id: 'travellers', label: 'Travellers' }, { id: 'booking', label: 'Booking details' }, { id: 'requests', label: 'Special requests' }, { id: 'notes', label: 'Notes' }]}>
           <TabPanel id="travellers"><TravellersEditor /></TabPanel>

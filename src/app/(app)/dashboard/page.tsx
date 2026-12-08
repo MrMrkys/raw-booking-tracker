@@ -1,3 +1,4 @@
+import { DestinationBar } from '@/components/DestinationBar'
 import { HelpLink } from '@/components/HelpLink'
 import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, UsersRound, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -5,6 +6,7 @@ import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paxWarning, paymentState, URGENT_DAYS } from '@/lib/outstanding'
+import { getDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
@@ -33,11 +35,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
-  const [bookings, { routes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
+  // Counts and links match the lists they open, which show the chosen destination only.
+  const dest = await getDestination()
+  const [everything, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
     perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from('tasks').select('assigned_to,due_date,status').neq('status', 'done').limit(2000),
-    sb.from('complaints').select('contact_date,resolved_date,handled_by').is('resolved_date', null).limit(2000),
+    sb.from('tasks').select('assigned_to,due_date,status').eq('destination', dest).neq('status', 'done').limit(2000),
+    sb.from('complaints').select('contact_date,resolved_date,handled_by').eq('destination', dest).is('resolved_date', null).limit(2000),
   ])
+  const bookings = everything.filter((b) => b.destination === dest)
+  const routes = allRoutes.filter((r) => r.destination === dest)
   const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'done')
   const issues = ((issueRes.data ?? []) as Issue[]).filter((i) => !i.resolved_date)
@@ -133,6 +139,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <h1 className="text-2xl font-bold">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
         {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
       </div>
+      <DestinationBar path="/dashboard" dest={dest} />
 
       <div className="bento">
         {/* 1. At a glance: five numbers, each opening the list behind it. */}

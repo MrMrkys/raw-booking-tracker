@@ -39,3 +39,25 @@ end $$;
 revoke execute on function set_booking_destination() from public, anon, authenticated;
 create trigger booking_destination before insert or update of route_id on bookings
   for each row execute function set_booking_destination();
+
+-- Client issues stay with their booking when it moves to another destination (0009 only copies on insert).
+create function follow_booking_destination() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update complaints set destination = new.destination where booking_id = new.id;
+  return null;
+end $$;
+revoke execute on function follow_booking_destination() from public, anon, authenticated;
+create trigger complaints_follow_booking after update on bookings
+  for each row when (old.destination is distinct from new.destination) execute function follow_booking_destination();
+
+-- Refiling a route under another destination (Admin -> Routes) moves the bookings on it, and so their issues.
+create function follow_route_destination() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update bookings set destination = new.destination where route_id = new.id;
+  return null;
+end $$;
+revoke execute on function follow_route_destination() from public, anon, authenticated;
+create trigger bookings_follow_route after update of destination on routes
+  for each row when (old.destination is distinct from new.destination) execute function follow_route_destination();
