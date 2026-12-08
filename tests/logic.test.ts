@@ -44,6 +44,9 @@ describe('findDateInText (Ops and PI log cells)', () => {
 })
 
 describe('date rules (FR-022, FR-093)', () => {
+  it('end date before start is refused', () => {
+    expect(validateDates({ trip_start_date: '2027-04-09', trip_end_date: '2027-03-31' })).toContain('Trip end is before trip start')
+  })
   it('rejects impossible combinations', () => {
     const e = validateDates({ date_booked: '2026-07-10', deposit_paid: '2026-07-01', paid_in_full: '2026-06-01', trip_start_date: '2027-04-01' })
     expect(e).toEqual(expect.arrayContaining(['Deposit paid is before booked', 'Paid in full is before booked', 'Paid in full is before deposit paid']))
@@ -82,7 +85,7 @@ describe('numbers', () => {
 
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
-  trip_start_date: '2027-04-17', pax_count: null, status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
+  trip_start_date: '2027-04-17', trip_end_date: null, pax_count: null, status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', destination: 'camino', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,

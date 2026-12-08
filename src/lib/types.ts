@@ -47,6 +47,7 @@ export type Booking = {
   needs_review: boolean
   trip_description: string | null
   trip_start_date: string
+  trip_end_date: string | null
   pax_count: number | null
   status: 'open' | 'won' | 'lost' | 'abandoned' | 'suspended'
   sales_agent_id: string | null

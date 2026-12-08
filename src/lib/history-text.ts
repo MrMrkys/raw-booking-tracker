@@ -4,7 +4,7 @@ import { CHECKLIST, CONTACT_LABEL, DATE_LABEL, ROOM_LABEL, STATUS_LABEL, statuse
 export type HistRow = { id: number; table_name: string; row_id?: string | null; action: string; field: string | null; old_value: string | null; new_value: string | null; changed_by: string | null; changed_at: string; source?: string | null }
 
 const FIELD: Record<string, string> = {
-  ...DATE_LABEL, trip_start_date: 'Trip start date', date_booked: 'Date booked',
+  ...DATE_LABEL, trip_start_date: 'Trip start date', trip_end_date: 'Trip end date', date_booked: 'Date booked',
   route_id: 'Route', vt_ref: 'VT reference', extra_vt_refs: 'Other VT references', trip_code: 'Trip code', insightly_url: 'Insightly link', insightly_id: 'Insightly number',
   opportunity_name: 'Opportunity name', trip_description: 'Trip description', pax_count: 'Passenger count', status: 'Status', sales_agent_id: 'Sales agent',
   ops_owner_id: 'Ops owner', travel_agent_name: 'Travel agent', special_requests: 'Special requests', client_expectations: 'Client expectations',

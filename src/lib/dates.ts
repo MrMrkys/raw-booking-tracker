@@ -85,6 +85,7 @@ export function validateDates(b: D): string[] {
   before('welcome_letter_sent', 'date_booked')
   before('trip_start_date', 'date_booked')
   before('trip_start_date', 'date_leaving_aus')
+  before('trip_end_date', 'trip_start_date')
   return out
 }
 
