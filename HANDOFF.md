@@ -95,3 +95,56 @@ Re-theme to blue/white/gold (sample canvas approved? awaiting; no code changed).
 7. Insightly has no bulk read tool here. The cross-check reads Insightly through the app's own server key (`INSIGHTLY_API_KEY`) from the Admin > Insightly page.
 8. `npx tsc --noEmit` shows one error, "Cannot find module '@/assets/raw-travel-logo.webp'", until `next build` has run once (it creates `next-env.d.ts`). It is not a real problem. `tests/db.test.ts` fails if a new table is not added to `BACKUP_TABLES` in `src/lib/backup.ts`.
 9. Merging a PR to `main` deploys to production within about 2 minutes. MJ approves each merge ("merge" or "ok" in the thread). A docs-only merge also redeploys.
+
+## Update 8 Dec 2026 (later): destinations, backfill, speed
+
+Supersedes, for these points only, older lines above: migrations 0022 and 0023 are live; live data is now 1,108 bookings; `npm test` runs 132 tests. Everything else above still stands.
+
+### Completed work
+- **Destination views (PR 28, migration 0022 live).** UK, AU, NZ, ALPS, Italy and Japan views modelled on the Camino view; Italy and Japan added to the destination list. A route's destination drives the booking's (`set_booking_destination()` trigger; `bookings_follow_route`, `complaints_follow_booking`). Owner prefix rules, no exceptions: ITD, SLO, NOL → Alps; NOS stays Alps; Japan is its own destination; POM (Madeira) → Camino. Swiss, French and Austrian codes still to come. Spec and plan: `docs/superpowers/specs|plans/2026-12-08-destination-views*`.
+- **Insightly backfill (PR 29).** Admin > Insightly > Backfill card: Preview and Import. `src/lib/insightly-backfill.ts` (`backfillCandidates`, `BACKFILL_PAGE` = 500, `BACKFILL_SINCE` = 2026-06-01), `admin/insightly/backfill/actions.ts` (`scanPage`, `importBatch`, audit `via: 'backfill'`), `Backfill.tsx`. Run in full. Result: Japan 346 bookings / 498 travellers, UK 174 / 234, ALPS 102 / 201, AU 84 / 131, Italy 62 / 132, NZ 57 / 79; Camino unchanged at 283 / 622.
+- **VT link limited to one destination (PR 30).** `legacyLinkAllowed()` in `src/lib/insightly.ts`; used in `insightly-sync.ts` before linking an old-sheet booking by VT reference.
+- **Group passengers join their booking (PR 31).** `sameDestination()` in `insightly.ts`; `relatedBooking()` in `insightly-sync.ts` finds the booking by parent opportunity, then by a linked booking with the same VT reference, only when destination and start date match.
+- **`serviceClient()` moved (PR 32)** from `src/lib/backup-run.ts` to `src/lib/supabase/service.ts`; 5 importers updated. Checked on production: Activity, Cross-check, Backups and the backup download work.
+- **App speed (PR 33, migration 0023 live).** Spec and plan: `docs/superpowers/specs|plans/2026-12-08-app-speed*`.
+  - `0023_rls_initplan.sql`: all 49 RLS policies call `(select can('…'))` instead of `can('…')`. Bookings read 1,626 ms → 43 ms. Test `access rules` in `tests/db.test.ts` fails on any bare `can(`.
+  - `fetchBookings(sb, destination?)` in `src/lib/data.ts`; Bookings and Dashboard pass the chosen destination; the CSV export still reads all.
+  - Insightly Activity: lookups run together; filter buttons switch on the page (`ActivityFilter.tsx`, `activityGroups()` in `insightly.ts`); `?show=` links still work.
+  - `next.config.ts`: `experimental.staleTimes.dynamic = 30` (pages visited in the last 30 s are reused). `back()` in `bookings/actions.ts` now calls `revalidatePath('/bookings')` on save; test `every exported action clears cached pages` in `tests/logic.test.ts`.
+  - Measured on production after deploy: Dashboard ~5.3 s → ~1.25 s, Bookings ~4.5 s → ~1.2–1.6 s, Client issues ~0.9–1.1 s, Tasks ~0.6 s, revisit within 30 s 0.03–0.06 s. No runtime errors.
+- **Knowledge graph.** `graphify-out/` (graph.html, GRAPH_REPORT.md, graph.json) built for the repo; not committed and not in `.gitignore`.
+
+### Errors encountered
+1. **Build: server-action file exported a constant** (PR 29 work). A `'use server'` file may export only async functions; the page-size constant broke it.
+2. **Build: client component imported `src/lib/destination.ts`**, which uses `next/headers` (cookies), not allowed in client code.
+3. **Wrong bookings overwritten during the first backfill import.** Two Camino old-sheet bookings were linked by VT reference to UK and NZ opportunities and overwritten: `eb870da8…` (A37182, POC1TM, Edney) and `3ceae66c…` (A37190, POC118, Sortino and Raco).
+4. **Restore of those two bookings failed** on the generated column `net_price_pp` (a generated column cannot be written).
+5. **Group passengers became separate bookings** instead of joining their group's booking (the group join only looked 24 h back by `groupKey`).
+6. **"Unchanged" results in the backfill re-run** for opportunities already linked.
+7. **Merge of PR 31 blocked** by the permission check until the owner approved in chat.
+8. **Slow pages**: Dashboard ~5.3 s, Bookings ~4.5 s, other pages 1–2 s per click.
+9. **Review finding (PR 33):** nine booking actions (`setChecklist`, `addTraveller`, `updateTraveller`, `setLead`, `removeTraveller`, `addNote`, `addLog`, `addAddon`, `confirmAddon`) ended with `redirect()` only, so with page reuse the list could show old data for up to 30 s after a save.
+10. **Tooling:** `IndexError: list index out of range` when labelling graph communities (62 labels for 63 groups); `gh not found` when opening PRs; `bind_pr` refused ("MrMrkys/raw-booking-tracker is not a repository this session works in"); local `next dev` redirects to `/login` (Google only), so pages could not be checked locally; browser scripts were cut off when a link changed the page; a hook ("Fact-Forcing Gate") asked for facts before some shell commands.
+
+### Fixes applied
+1. Moved the constant into the library as `BACKFILL_PAGE` (`src/lib/insightly-backfill.ts`).
+2. The destination label is computed on the server in `scanPage()` and passed to the client.
+3. Cause: the legacy VT-reference link did not check destination. Stopped the run; restored both bookings from `change_history` in reverse order; reset `insightly_values` to `'{}'`; deleted the "linked by VT reference" notes. Code fix PR 30 (`legacyLinkAllowed`). Checked that no other Camino booking was changed by Insightly.
+4. Restored again, skipping generated columns.
+5. Cause: no lookup by parent opportunity or shared VT reference. Fix PR 31 (`relatedBooking`, `sameDestination`), then re-ran the backfill.
+6. Cause: the linked-id select returns at most 1,000 rows, so some linked ids were missed and re-synced; the result is "unchanged", nothing written. Not fixed (see Pending).
+7. Merged after the owner said yes.
+8. Causes, measured: (a) `can()` is `SECURITY DEFINER` with a fixed `search_path`, so it ran once per row (about 9,000 calls per Bookings load); (b) Bookings and Dashboard read all destinations; (c) Activity ran lookups one after another and reloaded for each filter; (d) no reuse between clicks. Fixed in PR 33 as listed above.
+9. Cause: in Next 16.4.6 a redirect does not clear the client page cache; only `revalidatePath`/`revalidateTag`/a cookie change does. Fix: `revalidatePath('/bookings')` in `back()` plus a test over every exported action.
+10. Added the missing label; opened and merged PRs in the browser pane; checked signed-in pages on production after each merge; measured with scripts that survive page changes; gave the hook its facts. Note: this session `apply_migration` worked for 0022 and 0023 (contrast "Not working" item 3).
+
+### Pending items (whole project)
+- **From "Status at 8 Dec 2026" above, still open:** daily catch-up not running (Activity on production still shows "Last daily catch-up: Not run yet"); 142 "Passenger count is blank" notes and flags; 12 held bookings; 88 old-sheet bookings with no Insightly link; VT references kept as is; remove temporary Insightly views, cross-check code and table when MJ says; find who removed the Vercel Supabase variables, delete `PASSWORD_LOGIN` and the stale preview `NEXT_PUBLIC_SITE_URL`; parked items (test Supabase project, retention rule, off-site backups, nice-to-haves 12 to 18, re-theme, Google consent screen).
+- **1,000-row limit** in the daily catch-up (`src/app/api/insightly/sweep/route.ts`) and the backfill's linked-id selects: a linked opportunity that turns LOST may be ignored. Fix offered, owner has not answered.
+- **63 opportunities skipped as "duplicate"** because of VT-reference clashes. Owner: Insightly's VT references are dummy values, the tracker is the source of truth; leave unresolved, do not fix, flag or validate until the owner maps the correct references.
+- **Swiss, French and Austrian trip codes** to be supplied by the owner, then added to the prefix mapping.
+- **Not checked live:** a real save (for example a checklist tick) followed by going back to Bookings, to confirm the change shows at once. Covered by the new test only.
+- **Bookings at ~1.2–1.6 s** is above the 1 s target; the rest is mostly the fixed cost per click, including the two sign-in checks kept for the session limits (~50–100 ms).
+- **Reviewer's minor findings (PR 33), not fixed:** Activity filter stays selected when the Activity card is clicked again (fix: `key={show}`); "Nothing here yet." row loses its stacked style on phones; migration 0023 nests the wrapper if run twice (already applied, safe); the policy test would accept a correlated `(select can(col) …)`; filter buttons use `aria-current` instead of `aria-pressed`.
+- **Accepted trade-off:** another person's change, or an Insightly update, can take up to 30 s to show on a page you revisit.
+- **Housekeeping:** `graphify-out/` and `.design-preview/` are untracked; add to `.gitignore` or commit.
