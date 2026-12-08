@@ -1,11 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar } from '@/components/DestinationBar'
-import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { requireDestination } from '@/lib/destination'
-import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
+import { FilterDateRange, FilterGroup, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
+import { destinationName, requireDestination } from '@/lib/destination'
+import { CHECKLIST, isCurrent, ITEM_TODO, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
-import { fmtDate, leadName, todayISO } from '@/lib/format'
+import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
 import { filterBookings, type ListParams } from '@/lib/list'
 import { BulkBar } from '@/components/BulkBar'
 import { reassignSelected } from '@/app/(app)/admin/reassign/actions'
@@ -64,38 +64,39 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       <ListToolbar title="Bookings" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
           hidden={{ view: validView, month }}
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
-          <FilterGrid>
-            <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => r.destination === dest).map((r) => [r.id, r.name] as const)} />
-            <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
-            <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} />
-            <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} />
-            <FilterSelect name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} />
-            <FilterSelect name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', 'Awaiting VT reference'], ...CHECKLIST.map((c) => [c.key, c.label] as [string, string])]} />
-            <div><label className="label" htmlFor="from">Trip start from</label><input id="from" type="date" name="from" defaultValue={sp.from} className="input" /></div>
-            <div><label className="label" htmlFor="to">Trip start to</label><input id="to" type="date" name="to" defaultValue={sp.to} className="input" /></div>
-            <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/bookings" className="btn">Clear</Link></div>
-          </FilterGrid>
+          <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <FilterGroup title="Trip" className="md:col-span-2 xl:col-span-1">
+              <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => r.destination === dest).map((r) => [r.id, r.name] as const)} />
+              <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
+              <FilterDateRange label="Trip starts" from={sp.from} to={sp.to} className="col-span-2" />
+            </FilterGroup>
+            <FilterGroup title="People">
+              <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} className="col-span-2" />
+              <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} className="col-span-2" />
+            </FilterGroup>
+            <FilterGroup title="Progress">
+              <FilterSelect name="payment" label="Payment" value={sp.payment} options={Object.entries(PAYMENT)} className="col-span-2" />
+              <FilterSelect name="checklist" label="Outstanding" value={sp.checklist} options={[['outstanding', 'Anything outstanding'], ['vt_ref', ITEM_TODO.vt_ref], ...CHECKLIST.map((c) => [c.key, c.todo] as [string, string])]} className="col-span-2" />
+            </FilterGroup>
+          </div>
+          <div className="mt-4 pt-3 border-t border-line flex items-center justify-end gap-2">
+            {filterCount > 0 && <span className="mr-auto text-sm text-muted">{filterCount} filter{filterCount === 1 ? '' : 's'} on</span>}
+            <Link href="/bookings" className="btn">Clear</Link><button className="btn btn-primary">Apply</button>
+          </div>
         </ListToolbar>
 
-      <div className="mt-3"><DestinationBar path="/bookings" dest={dest} /></div>
 
-      <nav aria-label="Booking views" className="seg glass mt-3 flex-wrap max-sm:grid max-sm:grid-cols-2">
-        {VIEWS.map((v) => {
-          const on = v.key === active
-          return (
-            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">
-              {v.label}<span className="seg-count">{counts[v.key]}</span>
-            </Link>
-          )
-        })}
-      </nav>
-
-      {/* Departure calendar: the whole year is always visible, so the chosen month is never scrolled out of sight. */}
-      <div className="seg glass mt-3 flex-col lg:flex-row lg:items-stretch" role="group" aria-label="Departing by month">
-        <div className="flex shrink-0 items-center justify-between gap-1 lg:pr-2 lg:border-r lg:border-[var(--glass-border)]">
-          <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
-          <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
-          <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
+      {/* One line: which destination, which year, which month. The whole year is always visible, so the chosen month is never scrolled out of sight. */}
+      <div className="seg glass mt-3 flex-col xl:flex-row xl:items-stretch" role="group" aria-label="Destination and departures by month">
+        <div className="flex shrink-0 items-center justify-between gap-1 xl:pr-2 xl:border-r xl:border-[var(--glass-border)]">
+          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`Working on ${destinationName(dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
+            <Compass size={17} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted" />
+          </a>
+          <span className="flex items-center gap-1 pl-2 border-l border-[var(--glass-border)]">
+            <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
+            <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
+            <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
+          </span>
         </div>
         <nav aria-label={`Months of ${year}`} className="grid grow grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1">
           {perMonth.map((m) => {
@@ -110,6 +111,25 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           })}
         </nav>
       </div>
+
+      <nav aria-label="Booking views" className="seg glass mt-3 flex-wrap max-sm:grid max-sm:grid-cols-2">
+        {VIEWS.map((v) => {
+          const on = v.key === active
+          return (
+            <Link key={v.key} href={viewHref(v.key)} aria-current={on ? 'page' : undefined} className="seg-item max-sm:justify-between max-sm:whitespace-normal max-sm:text-left max-sm:min-h-11">
+              {v.label}<span className="seg-count">{counts[v.key]}</span>
+            </Link>
+          )
+        })}
+      </nav>
+
+      {active === 'mine' && (() => {
+        // My bookings starts at today. Trips that already departed are folded away behind one link, not mixed into the work.
+        const departed = filterBookings(all, { view: 'mine', past: '1' }, ctx).length - filterBookings(all, { view: 'mine' }, ctx).length
+        const qs = (past: boolean) => `/bookings?view=mine${past ? '&past=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+        if (sp.past) return <p className="mt-3 text-sm text-muted">Showing trips that have already departed too. <Link href={qs(false)} className="underline text-accent">Hide departed trips</Link></p>
+        return departed > 0 ? <p className="mt-3 text-sm text-muted">Showing trips from today. <Link href={qs(true)} className="underline text-accent">Show {departed} departed trip{departed === 1 ? '' : 's'}</Link></p> : null
+      })()}
 
       <div className="tile !p-0 mt-4 overflow-x-auto">
         {canBulk && <BulkBar action={reassignSelected} people={people} ret={here} />}
@@ -132,11 +152,12 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     {b.needs_review && <span className="chip chip-warn ml-2">From Insightly: check</span>}
                     {b.status !== 'won' && <span className="chip ml-2">{STATUS_LABEL[b.status]}</span>}
                     {b.trip_start_date < today && <span className="chip ml-2">Departed</span>}
+                    {active === 'insightly' && b.created_at && <span className="block text-xs text-muted">Added {fmtDateTime(b.created_at)}</span>}
                   </td>
                   <td className="td font-mono text-xs">{b.vt_ref ?? <span className={`chip font-sans ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : ''}`}>Awaiting</span>}</td>
                   <td className="td">{routeName.get(b.route_id)}</td>
                   <td className="td whitespace-nowrap max-md:font-medium">{fmtDate(b.trip_start_date)}</td>
-                  <td className="td text-muted max-md:order-last max-md:basis-full">{userName.get(b.sales_agent_id) ?? ''}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
+                  <td className="td text-muted max-md:order-last max-md:basis-full">{(b.sales_agent_id && userName.get(b.sales_agent_id)) || 'No sales agent'}{b.ops_owner_id ? ` / ${userName.get(b.ops_owner_id)}` : ''}</td>
                   <td className="td"><span className={`chip ${paymentState(b) === 'paid_in_full' ? 'chip-ok' : ''}`}>{PAYMENT[paymentState(b)]}</span></td>
                   <td className="td">
                     {due.length ? <span className={`chip !whitespace-normal ${isUrgent(b.trip_start_date, today) ? 'chip-warn' : 'text-ink'}`} title={due.map((d) => d.label).join(', ')}>{due[0].label}{due.length > 1 ? ` +${due.length - 1}` : ''}<span className="sr-only"> due: {due.map((d) => d.label).join(', ')}</span></span> : <span className="text-muted">{open.length ? `${open.length} not yet due` : 'None'}</span>}

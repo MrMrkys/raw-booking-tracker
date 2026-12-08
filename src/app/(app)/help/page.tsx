@@ -1,5 +1,6 @@
 import { BookOpen, Clock, FileText, Keyboard, LayoutDashboard, ListChecks, ListTodo, Megaphone, MessageSquareWarning, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { Metadata } from 'next'
+import { HelpSearch } from '@/components/HelpSearch'
 import { URGENT_DAYS } from '@/lib/outstanding'
 
 // Same icons as the sidebar, so each help tile points back at the page it explains.
@@ -14,7 +15,7 @@ const GLOSSARY: [string, string][] = [
   ['Open', 'A booking that is still being sold. It counts in lists and the dashboard.'],
   ['WON', 'A confirmed booking (from Insightly). Open and WON are the “current” bookings.'],
   ['LOST, Abandoned, Suspended', 'Closed bookings. Moving a booking to one of these needs a reason, kept as a note. They drop out of the default lists.'],
-  ['Outstanding', 'Everything still open on a booking: checklist items, milestones such as Paid in full, add-ons to confirm and CS follow-ups.'],
+  ['Outstanding', 'Everything still to do on a booking, worded as a job: “Confirm hotel reservation”, “Collect the final payment”, “Confirm add-on: Bike hire”, “Do the CS follow-up”.'],
   ['Due', `An outstanding item inside its lead time before the trip. It shows in orange once the trip is ${URGENT_DAYS} days away or has started.`],
   ['Lead time', 'How many days before the trip an item becomes due (for example Paid in full at 90 days). Admins change these in Settings.'],
   ['Ops and CS', 'Operations (suppliers, logistics) and Customer Service (contact with the client during and after the trip).'],
@@ -23,9 +24,9 @@ const GLOSSARY: [string, string][] = [
 ]
 
 const SECTIONS: { id: string; title: string; body: string[] }[] = [
-  { id: 'dashboard', title: 'Dashboard', body: ['Needs attention is the list to open first: current bookings whose trip has not started and that have something due.', 'The chart shows trips starting in each month by route. Select a bar to open those bookings.'] },
-  { id: 'bookings', title: 'Bookings', body: ['The tabs above the list are saved views (My bookings, Needs attention and so on). Months narrow the list to trips starting in that month.', 'Search finds a name, VT reference or trip code. The filter button adds route, status, Sales agent, Ops owner, payment and outstanding filters.', 'Admins can tick bookings and reassign the Sales agent or Ops owner in one go.'] },
-  { id: 'booking', title: 'A booking', body: ['The header shows the status, the people looking after it and the next step.', 'Booking details and Special requests save together with the Save button at the bottom. Travellers save one at a time.', 'Checklist rows save on their own: pick a status, or type a note and click away. Each row shows when it was last saved.', 'If a save fails, nothing you typed is lost: the message says what to fix and the cursor goes to that field.'] },
+  { id: 'dashboard', title: 'Dashboard', body: ['Needs attention is the list to open first: current bookings whose trip has not started and that have something due. It is split into Starting within 14 days and Coming up.', 'The chart shows trips starting in each month by route. Select a bar to open those bookings.'] },
+  { id: 'bookings', title: 'Bookings', body: ['The tabs above the list are saved views (My bookings, Needs attention and so on). My bookings starts at today; use “Show departed trips” above the list to see earlier ones. Months narrow the list to trips starting in that month.', 'Search finds a name, VT reference or trip code. The filter button adds route, status, Sales agent, Ops owner, payment and outstanding filters.', 'Admins can tick bookings and reassign the Sales agent or Ops owner in one go. The message that follows has an Undo button for 15 seconds.'] },
+  { id: 'booking', title: 'A booking', body: ['The header shows the status, the people looking after it and the next step.', 'Booking details and Special requests save together with the Save button at the bottom. Travellers save as soon as you leave a field.', 'Checklist rows save on their own: pick a status, or type a note and click away. Each row shows when it was last saved.', 'If a save fails, nothing you typed is lost: the message says what to fix and the cursor goes to that field.'] },
   { id: 'issues', title: 'Client issues', body: ['Log a complaint or concern against a booking. An open issue turns orange after 7 days.', 'Mark it resolved with the tick, or reopen it if it comes back.'] },
   { id: 'bulletin', title: 'Bulletin', body: ['Dates to book early, avoid or that are blacked out on each route, so sales and operations see the same calendar.'] },
   { id: 'tasks', title: 'Tasks', body: ['Jobs one person gives another, with a priority and a due date. My tasks shows what is assigned to you; overdue tasks show in orange, like anything else that needs action now.'] },
@@ -37,33 +38,34 @@ export default function Help() {
   return (
     <div className="grid gap-[var(--gap-bento)] w-full">
       <h1 className="text-2xl font-bold">Help</h1>
+      <HelpSearch />
       {/* Sticky glass jump bar (like the booking tabs), so any topic is one click away while reading. */}
-      <nav aria-label="On this page" className="seg glass overflow-x-auto md:flex-wrap md:sticky md:top-3 md:z-20 [scrollbar-width:thin]">
+      <nav id="help-jump" aria-label="On this page" className="seg glass overflow-x-auto md:flex-wrap md:sticky md:top-3 md:z-20 [scrollbar-width:thin]">
         {[...SECTIONS.map((s) => [s.id, s.title]), ['glossary', 'Words we use'], ['shortcuts', 'Keyboard shortcuts'], ['times', 'Times and time zones']].map(([id, t]) => <a key={id} href={`#${id}`} className="seg-item">{t}</a>)}
       </nav>
 
-      <div className="bento">
+      <div id="help-content" className="bento">
         {SECTIONS.map((s) => {
           const Icon = ICON[s.id]
           const last = s.id === 'admin' // 7 topics: the odd one out spans the row instead of leaving a hole
           return (
-            <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className={`tile scroll-mt-6 md:scroll-mt-24 ${last ? '' : 'md:col-span-6 xl:col-span-4'}`}>
+            <section key={s.id} id={s.id} data-help-group aria-labelledby={`h-${s.id}`} className={`tile scroll-mt-6 md:scroll-mt-24 ${last ? '' : 'md:col-span-6 xl:col-span-4'}`}>
               <h2 id={`h-${s.id}`} className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Icon size={17} aria-hidden /></span>{s.title}</h2>
-              <ul className={`mt-3 grid gap-x-8 gap-y-2 list-disc pl-5 marker:text-muted ${last ? 'md:grid-cols-2' : ''}`}>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
+              <ul className={`mt-3 grid gap-x-8 gap-y-2 list-disc pl-5 marker:text-muted ${last ? 'md:grid-cols-2' : ''}`}>{s.body.map((t) => <li key={t} data-help-item>{t}</li>)}</ul>
             </section>
           )
         })}
 
-        <section id="glossary" aria-labelledby="h-glossary" className="tile scroll-mt-6 md:scroll-mt-24">
+        <section id="glossary" data-help-group aria-labelledby="h-glossary" className="tile scroll-mt-6 md:scroll-mt-24">
           <h2 id="h-glossary" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><BookOpen size={17} aria-hidden /></span>Words we use</h2>
-          <dl className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{GLOSSARY.map(([k, v]) => <div key={k} className="tile-inset"><dt className="font-semibold">{k}</dt><dd className="mt-0.5 text-muted">{v}</dd></div>)}</dl>
+          <dl className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{GLOSSARY.map(([k, v]) => <div key={k} data-help-item className="tile-inset"><dt className="font-semibold">{k}</dt><dd className="mt-0.5 text-muted">{v}</dd></div>)}</dl>
         </section>
 
-        <section id="shortcuts" aria-labelledby="h-shortcuts" className="tile lg:col-span-5 scroll-mt-6 md:scroll-mt-24">
+        <section id="shortcuts" data-help-group aria-labelledby="h-shortcuts" className="tile lg:col-span-5 scroll-mt-6 md:scroll-mt-24">
           <h2 id="h-shortcuts" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Keyboard size={17} aria-hidden /></span>Keyboard shortcuts</h2>
           <dl className="mt-3 grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2.5">
             {SHORTCUTS.map(([keys, what]) => (
-              <div key={what} className="contents">
+              <div key={what} data-help-item className="contents">
                 <dt className="flex items-center gap-1.5">{keys.map((k, i) => <span key={k} className="contents">{i > 0 && <span className="text-xs text-muted">then</span>}<kbd className="chip !text-ink font-mono !px-2.5">{k}</kbd></span>)}</dt>
                 <dd>{what}</dd>
               </div>
@@ -71,9 +73,9 @@ export default function Help() {
           </dl>
         </section>
 
-        <section id="times" aria-labelledby="h-times" className="tile lg:col-span-7 scroll-mt-6 md:scroll-mt-24">
+        <section id="times" data-help-group aria-labelledby="h-times" className="tile lg:col-span-7 scroll-mt-6 md:scroll-mt-24">
           <h2 id="h-times" className="tile-title !text-base"><span className="grid size-8 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><Clock size={17} aria-hidden /></span>Times and time zones</h2>
-          <p className="mt-3 text-muted max-w-[68ch]">Trip dates are calendar dates and mean the same everywhere. Times (when something was saved or arrived) are shown in Sydney time and labelled “Sydney”; point at one to see the Manila time too. New client issues default to today’s date in Manila.</p>
+          <p data-help-item className="mt-3 text-muted max-w-[68ch]">Trip dates are calendar dates and mean the same everywhere. Times (when something was saved or arrived) are shown in Sydney time and labelled “Sydney”; point at one to see the Manila time too. New client issues default to today’s date in Manila.</p>
         </section>
       </div>
     </div>

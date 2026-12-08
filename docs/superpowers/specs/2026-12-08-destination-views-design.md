@@ -53,7 +53,7 @@ Alternatives considered:
 - One copy of each page per destination. Rejected: it duplicates code and you asked for one shared version.
 
 ## Design
-1. **Migration `0018_route_destinations.sql`**
+1. **Migration `0022_route_destinations.sql`**
    - Widen the destination check on bookings, tasks, bulletins and complaints to add `it` and `jp`.
    - Add `routes.destination text not null default 'camino'` with the same check.
    - Insert the new routes from the table above.

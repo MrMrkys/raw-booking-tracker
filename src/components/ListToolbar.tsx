@@ -37,24 +37,49 @@ export function ListToolbar({ title, action, q, searchLabel, placeholder, active
           {newButton}
         </div>
       </div>
-      {children && <div id={id} hidden={!open} className="card card-strong mt-3 p-3">{children}</div>}
+      {children && <div id={id} hidden={!open} className="card card-strong mt-3 p-4">{children}</div>}
     </form>
   )
 }
 
 export function FilterGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-6 items-end">{children}</div>
+  return <div className="grid gap-x-5 gap-y-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-6 items-end">{children}</div>
 }
 
-export function FilterSelect({ name, label, value, options, blank = 'Any' }: { name: string; label: string; value?: string; options: readonly (readonly [string, string])[]; blank?: string | null }) {
+/** A named set of related filters, so each label reads with its own box and the panel scans by topic. */
+export function FilterGroup({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <fieldset className={`grid content-start gap-2 min-w-0 ${className}`}>
+      <legend className="tile-label pb-2">{title}</legend>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 items-end">{children}</div>
+    </fieldset>
+  )
+}
+
+/** Label sits tight on its box; a filter that is set gets an accent border so the active ones stand out. */
+export function FilterSelect({ name, label, value, options, blank = 'Any', className = '' }: { name: string; label: string; value?: string; options: readonly (readonly [string, string])[]; blank?: string | null; className?: string }) {
   const id = `f-${name}`
   return (
-    <div>
-      <label className="label" htmlFor={id}>{label}</label>
-      <select id={id} name={name} defaultValue={value ?? ''} className="input">
+    <div className={className}>
+      <label className="filter-label" htmlFor={id}>{label}</label>
+      <select id={id} name={name} defaultValue={value ?? ''} className={`input ${value && blank !== null ? 'filter-on' : ''}`}>
         {blank !== null && <option value="">{blank}</option>}
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
+    </div>
+  )
+}
+
+/** Two date boxes under one label: a trip start range. */
+export function FilterDateRange({ label, from, to, className = '' }: { label: string; from?: string; to?: string; className?: string }) {
+  return (
+    <div role="group" aria-labelledby="f-range" className={className}>
+      <span id="f-range" className="filter-label">{label}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <input id="from" type="date" name="from" aria-label={`${label}: from`} defaultValue={from} className={`input ${from ? 'filter-on' : ''}`} />
+        <span aria-hidden className="text-muted text-sm">to</span>
+        <input id="to" type="date" name="to" aria-label={`${label}: to`} defaultValue={to} className={`input ${to ? 'filter-on' : ''}`} />
+      </div>
     </div>
   )
 }

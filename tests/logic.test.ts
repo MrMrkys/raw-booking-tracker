@@ -1,8 +1,10 @@
+import { historyText, type HistRow } from '@/lib/history-text'
+import { groupKey, realChanges } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { flattenOpportunity, mapOpportunity } from '@/lib/insightly'
+import { beforeFirstWalk, flattenOpportunity, formatHealth, mapOpportunity, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -107,7 +109,7 @@ describe('outstanding items (FR-023, FR-024)', () => {
     const t = base().travellers
     expect(paxWarning(base({ pax_count: null }))).toBeNull()
     expect(paxWarning(base({ pax_count: t.length }))).toBeNull()
-    expect(paxWarning(base({ pax_count: t.length + 1 }))).toBe(`PAX count is ${t.length + 1} but ${t.length} traveller${t.length === 1 ? ' is' : 's are'} listed`)
+    expect(paxWarning(base({ pax_count: t.length + 1 }))).toBe(`Passenger count is ${t.length + 1} but ${t.length} traveller${t.length === 1 ? ' is' : 's are'} listed`)
   })
   it('warns when the date in the trip code differs from the trip start (FR-019)', () => {
     expect(tripCodeDateWarning(base())).toBeNull()
@@ -118,7 +120,7 @@ describe('outstanding items (FR-023, FR-024)', () => {
   it('missing VT reference, requested add-ons and CS follow-up are always due', () => {
     const o = outstandingItems(base({ vt_ref: null, cs_followup: 'Call re insurance', addons: [{ id: 'a', name: 'Bike hire', state: 'requested', requested_on: null, confirmed_on: null, note: null }] }), '2026-11-22')
     expect(o.filter((x) => x.due).map((x) => x.label)).toEqual(
-      expect.arrayContaining(['Awaiting VT reference', 'CS follow-up', 'Add-on to confirm: Bike hire']))
+      expect.arrayContaining(['Add VT reference', 'Do the CS follow-up', 'Confirm add-on: Bike hire']))
   })
   it('Not applicable and Done are not outstanding', () => {
     const items = base().checklist_items.map((c, i) => ({ ...c, status: i === 0 ? ('done' as const) : ('not_applicable' as const) }))
@@ -128,9 +130,9 @@ describe('outstanding items (FR-023, FR-024)', () => {
   it('counts supplier items as outstanding until Complete or Not applicable (FR-028)', () => {
     const at = (status: ChecklistStatus) => outstandingItems(base({ checklist_items: base().checklist_items.map((c) => c.item === 'hotel_reservation' ? { ...c, status } : c) }), '2027-03-30')
       .find((o) => o.key === 'hotel_reservation')
-    expect(at('pending_confirmation')?.label).toBe('Hotel reservation')
-    expect(at('almost_complete')?.label).toBe('Hotel reservation: almost complete')
-    expect(at('cancelled')?.label).toBe('Hotel reservation: cancelled')
+    expect(at('pending_confirmation')?.label).toBe('Confirm hotel reservation')
+    expect(at('almost_complete')?.label).toBe('Confirm hotel reservation (almost complete)')
+    expect(at('cancelled')?.label).toBe('Confirm hotel reservation (cancelled)')
     expect(at('complete')).toBeUndefined()
     expect(at('not_applicable')).toBeUndefined()
   })
@@ -161,6 +163,11 @@ describe('list filters (FR-070..FR-072)', () => {
   })
   it('saved views', () => {
     expect(filterBookings([a, b], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
+    // My bookings starts at today: a departed trip is folded away unless asked for.
+    const gone = base({ id: 'g', ops_owner_id: 'ops1', trip_start_date: '2026-10-01' })
+    expect(filterBookings([a, b, gone], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
+    expect(filterBookings([a, b, gone], { view: 'mine', past: '1' }, ctx).map((x) => x.id)).toEqual(['g', 'b'])
+    expect(filterBookings([a, b, gone], { view: 'all' }, ctx).map((x) => x.id)).toContain('g')
     expect(filterBookings([a, b], { view: 'next30' }, ctx).map((x) => x.id)).toEqual(['b'])
     expect(filterBookings([a, b], { view: 'awaiting' }, ctx).map((x) => x.id)).toEqual(['a'])
   })
@@ -214,41 +221,47 @@ describe('Insightly intake mapping', () => {
   it('maps a Camino opportunity to a booking with one lead traveller', () => {
     const m = mapOpportunity(opp, { first_name: 'Ann', last_name: 'Lee' }, 'sam@rawtravel.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking).toMatchObject({ status: 'open', pax_count: 2, route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Camino Frances - Sarria to Santiago (8 days)' })
+    expect(m.booking).toMatchObject({ status: 'open', pax_count: 2, route_id: 'r-fr', trip_code: 'ESC1SL_2027.09.02', trip_start_date: '2027-09-02', sales_agent_id: 'u-sales', price_pp: 1200, insightly_id: 1001, source: 'insightly', needs_review: true, trip_description: 'Lee Family', opportunity_name: opp.OPPORTUNITY_NAME })
     expect(m.booking.insightly_url).toMatch(/\/details\/Opportunity\/1001$/)
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee', is_lead: true, room_type: 'double_twin' })
     expect(m.note).toMatch(/confirm it/)
   })
-  it('falls back to the first admin and to the title for the lead name, and says so', () => {
-    const m = mapOpportunity(opp, null, 'stranger@example.com', routes, users, NOW)
+  it('leaves the sales agent blank when the User Responsible is not an app user, takes the lead name from the title, and says so', () => {
+    const m = mapOpportunity({ ...opp, RESPONSIBLE_USER_ID: 99 }, null, 'stranger@example.com', routes, users, NOW)
     if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking.sales_agent_id).toBe('u-admin')
+    expect(m.booking.sales_agent_id).toBeNull()
     expect(m.traveller).toMatchObject({ first_name: 'Ann', surname: 'Lee' })
-    expect(m.note).toMatch(/not an app user/)
+    expect(m.note).toMatch(/not an app user, so the sales agent is blank/)
     expect(m.note).toMatch(/opportunity title/)
+  })
+  it('leaves the sales agent blank when Insightly has no User Responsible (the record owner is not used)', () => {
+    const m = mapOpportunity({ ...opp, RESPONSIBLE_USER_ID: null, OWNER_USER_ID: 5 }, null, null, routes, users, NOW)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.sales_agent_id).toBeNull()
+    expect(m.note).toMatch(/no User Responsible in Insightly/)
   })
   it('skips trips outside the configured routes and opportunities with no start date', () => {
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_23: 'SLO108' }, null, null, routes, users, NOW)).toBe(true)
     expect('skip' in mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toBe(true)
   })
-  it('skips Open opportunities created more than 30 days ago for walks before 2027, and accepts those with no created date', () => {
-    const w26 = { ...opp, OPPORTUNITY_FIELD_3: '2026-12-15' }
-    const m = mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-27T00:00:00Z' }, null, null, routes, users, NOW)
-    expect(m).toEqual({ skip: 'Open opportunity was created more than 30 days ago and the walk is before 2027' })
-    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: '2026-10-29T00:00:00Z' }, null, null, routes, users, NOW)).toBe(false)
-    expect('skip' in mapOpportunity({ ...w26, DATE_CREATED_UTC: undefined }, null, null, routes, users, NOW)).toBe(false)
-  })
-  it('always accepts Open opportunities for walks in 2027 or later, however old', () => {
-    for (const d of ['2027-01-01', '2027-09-30', '2028-04-10']) {
-      const m = mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: d, DATE_CREATED_UTC: '2025-06-01T00:00:00Z' }, null, null, routes, users, NOW)
-      if ('skip' in m) throw new Error(m.skip)
-      expect(m.booking.status).toBe('open')
+  it('skips every walk starting before 2027, Open or WON, however new', () => {
+    for (const state of ['OPEN', 'WON']) {
+      const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: state, OPPORTUNITY_FIELD_3: '2026-12-31', DATE_CREATED_UTC: '2026-11-29T00:00:00Z' }, null, null, routes, users, NOW)
+      expect(m).toEqual({ skip: 'Walk starts 2026-12-31, before 2027' })
     }
   })
-  it('always accepts WON opportunities, however old', () => {
-    const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON', OPPORTUNITY_FIELD_3: '2026-12-15', DATE_CREATED_UTC: '2026-10-23T05:44:58Z' }, null, null, routes, users, NOW)
-    if ('skip' in m) throw new Error(m.skip)
-    expect(m.booking.status).toBe('won')
+  it('accepts Open and WON walks in 2027 or later, however old the opportunity', () => {
+    for (const d of ['2027-01-01', '2027-09-30', '2028-04-10']) {
+      for (const state of ['OPEN', 'WON']) {
+        const m = mapOpportunity({ ...opp, OPPORTUNITY_STATE: state, OPPORTUNITY_FIELD_3: d, DATE_CREATED_UTC: '2025-06-01T00:00:00Z' }, null, null, routes, users, NOW)
+        if ('skip' in m) throw new Error(m.skip)
+        expect(m.booking.status).toBe(state.toLowerCase())
+      }
+    }
+  })
+  it('does not guess a start date from the opportunity name', () => {
+    expect(beforeFirstWalk(startDateOf({ ...opp, OPPORTUNITY_FIELD_3: null, OPPORTUNITY_NAME: 'ESC1SL / 2026.05.02 / x' }))).toBeNull()
+    expect(mapOpportunity({ ...opp, OPPORTUNITY_FIELD_3: null }, null, null, routes, users, NOW)).toEqual({ skip: 'No trip start date on the opportunity' })
   })
   it('takes the status from the Insightly state and skips closed opportunities', () => {
     const won = mapOpportunity({ ...opp, OPPORTUNITY_STATE: 'WON' }, null, null, routes, users, NOW)
@@ -256,6 +269,11 @@ describe('Insightly intake mapping', () => {
     expect(won.booking.status).toBe('won')
     expect(won.note).toMatch(/deposit date/)
     for (const s of ['LOST', 'ABANDONED', 'SUSPENDED']) expect(mapOpportunity({ ...opp, OPPORTUNITY_STATE: s }, null, null, routes, users, NOW)).toEqual({ skip: `Opportunity is ${s}` })
+  })
+  it('uses the route part of the name as description when Insightly Description is blank', () => {
+    const m = mapOpportunity({ ...opp, OPPORTUNITY_DETAILS: '' }, null, null, routes, users, NOW)
+    if ('skip' in m) throw new Error(m.skip)
+    expect(m.booking.trip_description).toBe('Camino Frances - Sarria to Santiago (8 days)')
   })
   it('reads custom fields from the REST list shape', () => {
     expect(flattenOpportunity({ OPPORTUNITY_ID: 5, CUSTOMFIELDS: [{ FIELD_NAME: 'OPPORTUNITY_FIELD_23', FIELD_VALUE: 'POC1' }] }).OPPORTUNITY_FIELD_23).toBe('POC1')
@@ -365,5 +383,103 @@ describe('destinations', () => {
     expect(destinationLabel('it')).toBe('Italy')
     expect(destinationLabel('camino')).toBe('Camino Route')
     expect(destinationLabel('mars')).toBe('mars')
+  })
+})
+
+describe('Insightly sync: owned fields (spec 004)', () => {
+  const users = [{ id: 'u-sales', email: 'sam@rawtravel.com', role: 'sales_agent', active: true }]
+  const f = {
+    OPPORTUNITY_ID: 7, OPPORTUNITY_STATE: 'WON', OPPORTUNITY_NAME: 'ESC1SL / 2027.09.02 / Ann Lee / Sarria (8 days) / ESC1SL_2027.09.02',
+    OPPORTUNITY_FIELD_23: 'ESC1SL', OPPORTUNITY_FIELD_3: '2027-09-02', PAX_Count__c: 2,
+    OPPORTUNITY_FIELD_34: '$1,000.00', OPPORTUNITY_FIELD_35: '3,000', DiscountAmount__c: 150, ACTUAL_CLOSE_DATE: '2026-11-20',
+    OPPORTUNITY_FIELD_25: '2026-11-18', DATE_CREATED_UTC: '2026-11-10T01:00:00Z', OPPORTUNITY_FIELD_11: '2027-08-28',
+    OPPORTUNITY_FIELD_15: 'Jo Agent', Special_Requests__c: 'Quiet rooms', Customer_Expectations__c: '', VT_reference__c: 'VT9',
+    Room_Type__c: 'Single', OPPORTUNITY_FIELD_33: '170 cm',
+  }
+  const x = { flat: f, contact: { first_name: 'Ann', last_name: 'Lee', dietary_medical: 'Dietary: Vegan' }, ownerEmail: 'sam@rawtravel.com', agency: null }
+  it('maps the mapping table and leaves blanks out', () => {
+    const o = ownedFields(x, users)
+    expect(o.booking).toEqual({
+      status: 'won', trip_start_date: '2027-09-02', trip_code: 'ESC1SL_2027.09.02', vt_ref: 'VT9', opportunity_name: f.OPPORTUNITY_NAME,
+      date_booked: '2026-11-18', deposit_paid: '2026-11-20', price_pp: 2000, discount_pp: 150, pax_count: 2, date_leaving_aus: '2027-08-28',
+      travel_agent_name: 'Jo Agent', special_requests: 'Quiet rooms', sales_agent_id: 'u-sales',
+    })
+    expect(o.lead).toEqual({ first_name: 'Ann', surname: 'Lee', dietary_medical: 'Dietary: Vegan', room_type: 'single', bike_height: '170 cm' })
+    expect(o.checks).toEqual([])
+  })
+  it('prefers the Travel Agency name, falls back to Opportunity Created, and skips an unknown sales agent', () => {
+    const o = ownedFields({ ...x, agency: 'Flight Centre', ownerEmail: 'x@example.com', flat: { ...f, OPPORTUNITY_FIELD_25: null } }, users)
+    expect(o.booking).toMatchObject({ travel_agent_name: 'Flight Centre', date_booked: '2026-11-10' })
+    expect(o.booking).not.toHaveProperty('sales_agent_id')
+  })
+  it('does not divide the discount, and flags unreadable amounts and a name date that differs', () => {
+    expect(pricePerPerson({ ...f, OPPORTUNITY_FIELD_35: 'TBC' })).toMatchObject({ value: null, check: expect.stringMatching(/not a number/) })
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_3: '2027-09-05' } }, users)
+    expect(o.booking.discount_pp).toBe(150)
+    expect(o.checks.join()).toMatch(/2027-09-02.*differs.*2027-09-05/)
+  })
+  it('only sets the deposit date for WON', () => {
+    expect(ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN' } }, users).booking).not.toHaveProperty('deposit_paid')
+  })
+  it('formats dietary and medical details from the contact, one line each', () => {
+    expect(formatHealth({ CONTACT_FIELD_12: 'Vegetarian', CONTACT_FIELD_43: 'no mushrooms', CONTACT_FIELD_31: 'Yes', CONTACT_FIELD_40: 'penicillin', CONTACT_FIELD_32: 'Yes', CONTACT_FIELD_33: 'No' }))
+      .toBe('Dietary: Vegetarian, no mushrooms\nAllergies: penicillin\nRegular medication: Yes (no details given)')
+    expect(formatHealth({ CONTACT_FIELD_12: 'No', CONTACT_FIELD_31: '' })).toBeNull()
+  })
+  it('flags route changes, VT clashes and WON back to Open, and keeps an existing deposit date', () => {
+    const routes = [{ id: 'r-fr', name: 'Camino Francés', code_prefix: 'ESC' }, { id: 'r-pt', name: 'Camino Portugués', code_prefix: 'POC' }]
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN', OPPORTUNITY_FIELD_23: 'POC1' } }, users)
+    const u = updateChecks({ ...f, OPPORTUNITY_FIELD_23: 'POC1' }, o, { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT1' }, routes, true)
+    expect(u.booking).not.toHaveProperty('vt_ref')
+    expect(u.booking).not.toHaveProperty('route_id')
+    expect(u.checks.join(' | ')).toMatch(/belongs to Camino Portugués.*already on another booking.*WON back to Open/)
+    const w = updateChecks(f, ownedFields(x, users), { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT9' }, routes, false)
+    expect(w.booking).not.toHaveProperty('deposit_paid')
+  })
+})
+
+describe('History in plain sentences (spec 005 FR-014)', () => {
+  const row = (x: Partial<HistRow>): HistRow => ({ id: 1, table_name: 'bookings', action: 'update', field: null, old_value: null, new_value: null, changed_by: null, changed_at: '2026-11-28T00:00:00Z', ...x })
+  const names = (id: string) => (id === '11111111-1111-1111-1111-111111111111' ? 'Sam' : undefined)
+  it('describes a booking field change with labels, dates and names', () => {
+    expect(historyText(row({ field: 'trip_start_date', old_value: '2027-03-03', new_value: '2027-03-05' }), names)).toBe('Changed Trip start date from 3 Mar 2027 to 5 Mar 2027')
+    expect(historyText(row({ field: 'status', old_value: 'open', new_value: 'won' }), names)).toBe('Changed Status from Open to WON')
+    expect(historyText(row({ field: 'ops_owner_id', old_value: null, new_value: '11111111-1111-1111-1111-111111111111' }), names)).toBe('Changed Ops owner from blank to Sam')
+  })
+  it('describes travellers, checklist and notes', () => {
+    expect(historyText(row({ table_name: 'travellers', action: 'INSERT', new_value: '{"first_name":"Ana","surname":"Lee"}' }), names)).toBe('Added traveller Ana Lee')
+    expect(historyText(row({ table_name: 'checklist_items', row_id: 'b1/bags_booked', field: 'status', old_value: 'pending_confirmation', new_value: 'complete' }), names)).toBe('Bags: Pending confirmation to Complete')
+    expect(historyText(row({ table_name: 'notes', action: 'insert' }), names)).toBe('Added a note')
+  })
+})
+
+describe('Passengers who booked together (groupKey)', () => {
+  const o = (name: string, start = '2027-09-04T00:00:00Z') => ({ OPPORTUNITY_NAME: name, OPPORTUNITY_FIELD_23: 'POCP08', OPPORTUNITY_FIELD_3: start })
+  it('matches opportunities of the same trip, date and group name', () => {
+    const a = groupKey(o('POCP08 / 2027.09.04 / Andrew Moore [Andrew and Tracy] / Porto to Baiona / POCP08_2027.09.04'))
+    expect(a).toBe('pocp08_2027.09.04|andrew and tracy')
+    expect(groupKey(o('POCP08 / 2027.09.04 / Tracy Green [Andrew  and Tracy] / Porto to Baiona'))).toBe(a)
+    expect(groupKey(o('POCP08 / 2027.09.11 / Andrew Moore [Andrew and Tracy] / x', '2027-09-11T00:00:00Z'))).not.toBe(a)
+  })
+  it('has no group without a group name', () => {
+    expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson [] / The Full Camino'))).toBeNull()
+    expect(groupKey(o('ESC1WG / 2027.04.20 / Nada Johnson / The Full Camino'))).toBeNull()
+  })
+  it('with an empty group name, the same trip, date and surname is one group (owner, 29 Nov)', () => {
+    const a = groupKey(o('ESI1SL / 2027.04.30 / Yvonne Goes [] / Camino Ingles', '2027-04-30T00:00:00Z'), 'Goes')
+    expect(a).toBe('pocp08_2027.04.30|surname goes')
+    expect(groupKey(o('ESI1SL / 2027.04.30 / Johannes Goes [] / Camino Ingles', '2027-04-30T00:00:00Z'), ' goes ')).toBe(a)
+    expect(groupKey(o('ESI1SL / 2027.04.30 / Mary Smith [] / Camino Ingles', '2027-04-30T00:00:00Z'), 'Smith')).not.toBe(a)
+    // A named group still wins over the surname.
+    expect(groupKey(o('POCP08 / 2027.09.04 / Tracy Green [Andrew and Tracy] / x'), 'Green')).toBe('pocp08_2027.09.04|andrew and tracy')
+  })
+})
+
+describe('Dry run lists only real changes (realChanges)', () => {
+  it('ignores values that are already the same, unchanged in Insightly, blank, or a filled deposit date', () => {
+    const cur = { price_pp: 2820, trip_start_date: '2027-09-04', special_requests: 'Admin edit', deposit_paid: '2026-11-01', status: 'open' }
+    const seen = { special_requests: 'From Insightly' }
+    expect(realChanges({ price_pp: 2820, trip_start_date: '2027-09-04', special_requests: 'From Insightly', deposit_paid: '2026-11-20', travel_agent_name: null }, cur, seen)).toEqual([])
+    expect(realChanges({ price_pp: 2900, status: 'won', special_requests: 'Changed in Insightly' }, cur, seen)).toEqual(['price_pp', 'status', 'special_requests'])
   })
 })

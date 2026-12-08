@@ -27,10 +27,10 @@
 
 ---
 
-### Task 1: Migration 0018: route destinations
+### Task 1: Migration 0022: route destinations
 
 **Files:**
-- Create: `supabase/migrations/0018_route_destinations.sql`
+- Create: `supabase/migrations/0022_route_destinations.sql`
 - Test: `tests/db.test.ts`, `tests/logic.test.ts`
 
 - [ ] Write DB test `routes carry a destination and bookings take it from their route`: insert a booking on the `United Kingdom` route → `destination = 'uk'`; update its `route_id` to `Dolomites` → `alps`; `update bookings set destination='nz'` without changing the route → stays `nz`; `insert into tasks(..., destination) values (..., 'jp')` succeeds; `routes` rows exist for every prefix in the spec table, with ITD/NOS/NOL/SLO set to `alps` and POM set to `camino`.
@@ -69,5 +69,5 @@
 
 - [ ] Run `npm run build`. It should succeed.
 - [ ] Apply the migrations to local Supabase and start the dev server.
-- [ ] Replay (owner's yes required first, since it needs migration 0018 in production): POST each still-missing skipped opportunity id to `/api/insightly?dry=1` and report the created/skipped counts.
+- [ ] Replay (owner's yes required first, since it needs migration 0022 in production): POST each still-missing skipped opportunity id to `/api/insightly?dry=1` and report the created/skipped counts.
 - [ ] Check the picker shows 7 open cards. For Camino, UK and ALPS, open Bookings, Client issues, Bulletin and Tasks; create a task and a bulletin under UK; check the Admin → Routes destination select. Check there are no console errors.

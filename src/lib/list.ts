@@ -6,6 +6,8 @@ import type { Booking } from './types'
 export type ListParams = {
   q?: string; view?: ViewKey; route?: string; status?: string; sales?: string; ops?: string
   from?: string; to?: string; checklist?: string; payment?: string
+  /** My bookings starts at today; "1" also lists trips that have already departed. */
+  past?: string
 }
 
 /**
@@ -14,7 +16,8 @@ export type ListParams = {
  */
 export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: string; userId: string; leads?: Leads }): Booking[] {
   const terms = (p.q ?? '').toLowerCase().split(/\s+/).filter(Boolean)
-  const status = p.status || 'current' // a blank form value means the default: Open and WON
+  // A blank form value means the default: Open and WON. The Insightly check view shows every status.
+  const status = p.status || (p.view === 'insightly' ? 'any' : 'current')
   return rows
     .filter((b) => {
       if (status === 'current' ? !isCurrent(b.status) : status !== 'any' && b.status !== status) return false
@@ -29,16 +32,22 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
         if (p.checklist === 'outstanding' ? !open.length : !open.some((o) => o.key === p.checklist)) return false
       }
       if (p.view === 'attention' && !needsAttention(b, ctx.today, ctx.leads)) return false
-      if (p.view === 'mine' && b.ops_owner_id !== ctx.userId && b.sales_agent_id !== ctx.userId) return false
+      if (p.view === 'mine') {
+        if (b.ops_owner_id !== ctx.userId && b.sales_agent_id !== ctx.userId) return false
+        if (!p.past && b.trip_start_date < ctx.today) return false
+      }
       if (p.view === 'next30') {
         const d = daysBetween(ctx.today, b.trip_start_date)
         if (d < 0 || d > 30) return false
       }
       if (p.view === 'awaiting' && paymentState(b) === 'paid_in_full') return false
+      if (p.view === 'insightly' && b.source !== 'insightly') return false
       if (!terms.length) return true
-      const hay = [b.vt_ref, ...b.extra_vt_refs, b.trip_code, ...b.travellers.flatMap((t) => [t.first_name, t.surname])]
+      const hay = [b.vt_ref, ...b.extra_vt_refs, b.trip_code, b.opportunity_name, ...b.travellers.flatMap((t) => [t.first_name, t.surname])]
         .filter(Boolean).join(' ').toLowerCase()
       return terms.every((t) => hay.includes(t))
     })
-    .sort((a, z) => a.trip_start_date.localeCompare(z.trip_start_date) || a.id.localeCompare(z.id))
+    .sort((a, z) => p.view === 'insightly'
+      ? String(z.created_at ?? '').localeCompare(String(a.created_at ?? '')) // newest arrival first
+      : a.trip_start_date.localeCompare(z.trip_start_date) || a.id.localeCompare(z.id))
 }
