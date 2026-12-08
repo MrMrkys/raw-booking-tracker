@@ -17,9 +17,12 @@ async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<n
   redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${/^\/bookings(\?[^\s#]*)?$/.test(ret) ? `ret=${encodeURIComponent(ret)}&` : ''}${kind}=${encodeURIComponent(msg)}`)
 }
 /** FR-009: fields Insightly sent are read-only for everyone but admins. Their values are dropped from a non-admin save. */
-async function dropInsightlyFields(sb: Awaited<ReturnType<typeof requirePerm>>['sb'], table: 'bookings' | 'travellers', id: string, data: Record<string, unknown>) {
+async function insightlyKeys(sb: Awaited<ReturnType<typeof requirePerm>>['sb'], table: 'bookings' | 'travellers', id: string) {
   const { data: row } = await sb.from(table).select('insightly_values').eq('id', id).maybeSingle()
-  for (const k of Object.keys((row?.insightly_values as Record<string, unknown> | undefined) ?? {})) delete data[k]
+  return new Set(Object.keys((row?.insightly_values as Record<string, unknown> | undefined) ?? {}))
+}
+async function dropInsightlyFields(sb: Awaited<ReturnType<typeof requirePerm>>['sb'], table: 'bookings' | 'travellers', id: string, data: Record<string, unknown>) {
+  for (const k of await insightlyKeys(sb, table, id)) delete data[k]
 }
 const firstIssue = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Check the form'
 const firstField = (e: { issues: { path: PropertyKey[] }[] }) => { const k = e.issues[0]?.path[0]; return typeof k === 'string' ? k : undefined }
@@ -33,9 +36,10 @@ const DUPLICATE_VT = 'That VT reference is already on another booking.'
 const saveFailed = (e: { code?: string; message: string }): FormResult =>
   e.code === '23505' ? { error: DUPLICATE_VT, field: 'vt_ref' } : { error: 'The booking could not be saved. Try again, and if it keeps happening tell an administrator.' }
 
-/** FR-022: impossible date combinations are refused, unless an admin gives a reason (kept as a note). */
-async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set<string>) {
-  const errors = validateDates(data as Record<string, string | null>)
+/** FR-022: impossible date combinations are refused, unless an admin gives a reason (kept as a note).
+ *  `locked`: Insightly fields this person cannot change; a rule between two of them is not theirs to fix. */
+async function dateRules(data: Record<string, unknown>, fd: FormData, perms: Set<string>, locked = new Set<string>()) {
+  const errors = validateDates(data as Record<string, string | null>, (a, z) => locked.has(a) && locked.has(z))
   if (!errors.length) return { ok: true as const, note: null }
   const reason = String(fd.get('override_reason') ?? '').trim()
   if (perms.has('admin.override_dates') && reason) return { ok: true as const, note: `Date rule overridden (${errors.join('; ')}). Reason: ${reason}` }
@@ -80,9 +84,10 @@ export async function updateBooking(id: string, fd: FormData): Promise<FormResul
   const { sb, me, perms } = await requirePerm('bookings.write')
   const p = parseBooking(fd)
   if ('error' in p) return { error: p.error!, field: p.field }
-  const rule = await dateRules(p.data!, fd, perms)
+  const locked = me.role !== 'admin' ? await insightlyKeys(sb, 'bookings', id) : new Set<string>()
+  const rule = await dateRules(p.data!, fd, perms, locked)
   if (!rule.ok) return { error: rule.message, tab: 'booking' }
-  if (me.role !== 'admin') await dropInsightlyFields(sb, 'bookings', id, p.data!)
+  for (const k of locked) delete p.data![k]
   const { data: rows, error } = await sb.from('bookings').update({ ...p.data!, updated_by: me.id })
     .eq('id', id).eq('updated_at', String(fd.get('expected'))).select('id')
   if (error) return saveFailed(error)

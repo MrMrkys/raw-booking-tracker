@@ -28,7 +28,7 @@ export async function endDatesNext(cursor: string | null, dry: boolean): Promise
   await inParallel(rows, async (b) => {
     const opp = pickOpportunity(b)
     if (opp === null) return tally('no_link')
-    try { tally(await backfillRow(sb, { booking_id: b.id, opportunity_id: opp, trip_start_date: b.trip_start_date }, dry)) } catch { tally('failed') }
+    try { tally(await backfillRow(sb, { booking_id: b.id, opportunity_id: opp.id, trip_start_date: b.trip_start_date, via: opp.via }, dry)) } catch { tally('failed') }
   })
   if (!dry) await sb.from('audit_events').insert({ event_type: 'insightly_end_dates', detail: { rows: rows.length, ...counts } })
   revalidatePath('/admin/insightly')

@@ -16,8 +16,8 @@ const now = () => new Date()
 /** Passengers of one group book within this time of each other. */
 const GROUP_WINDOW_MS = 24 * 3600e3
 const CLOSED = ['lost', 'abandoned', 'suspended']
-const BOOKING_COLS = 'id,status,deposit_paid,route_id,vt_ref,created_at'
-type Cur = { id: string; status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null }
+const BOOKING_COLS = 'id,status,deposit_paid,route_id,vt_ref,trip_start_date,trip_end_date,created_at'
+type Cur = { id: string; status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null; trip_start_date: string | null; trip_end_date: string | null }
 type Group = { id: string; route_id: string; trip_start_date: string | null; travellers: { first_name: string; surname: string }[] }
 const GROUP_COLS = 'id,route_id,trip_start_date,travellers(id,first_name,surname)'
 
@@ -183,7 +183,7 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
   }
   // Only flag what is new: a check that was already raised and still holds would otherwise be repeated on every save.
   const fresh = fields.length || linked ? u.checks : []
-  if (fresh.length) notes.push(`From Insightly, please check: ${fresh.join('; ')}.`)
+  if (fresh.length) notes.push(flagNote(fresh))
   if (fresh.length) await sb.from('bookings').update({ needs_review: true }).eq('id', cur.id)
   for (const body of notes) await sb.from('notes').insert({ booking_id: cur.id, category: 'general', body })
   return { status: fields.length ? 'updated' : 'unchanged', booking: cur.id, fields, checks: u.checks }
@@ -196,10 +196,12 @@ async function applyTraveller(sb: SupabaseClient, traveller: string, patch: Reco
   return (data as string[] | null) ?? []
 }
 
+export const flagNote = (checks: string[]) => `From Insightly, please check: ${checks.join('; ')}.`
+
 /** Marks the booking for review and adds the checks as one note. */
 export async function flag(sb: SupabaseClient, booking: string, checks: string[]) {
   await sb.from('bookings').update({ needs_review: true }).eq('id', booking)
-  await sb.from('notes').insert({ booking_id: booking, category: 'general', body: `From Insightly, please check: ${checks.join('; ')}.` })
+  await sb.from('notes').insert({ booking_id: booking, category: 'general', body: flagNote(checks) })
 }
 
 /** What goes into the audit log for one result: never client data, only ids, field names and reasons. */

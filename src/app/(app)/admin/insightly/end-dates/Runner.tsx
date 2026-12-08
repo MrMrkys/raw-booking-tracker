@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { endDatesNext, type EndCounts } from './actions'
 
-const LABELS: [keyof EndCounts, string][] = [['filled', 'filled'], ['would_fill', 'would fill'], ['blank', 'blank in Insightly'], ['before_start', 'end before start'], ['no_link', 'no Insightly link'], ['unchanged', 'already up to date'], ['failed', 'failed']]
+const LABELS: [keyof EndCounts, string][] = [['filled', 'filled'], ['would_fill', 'would fill'], ['blank', 'blank in Insightly'], ['before_start', 'end before start'], ['start_differs', 'start date differs in Insightly'], ['no_link', 'no Insightly link'], ['unchanged', 'already up to date'], ['failed', 'failed']]
 const line = (c: EndCounts) => LABELS.filter(([k]) => c[k]).map(([k, l]) => `${c[k]} ${l}`).join(', ') || 'nothing to do'
 
 /** Temporary (9 Dec 2026): fills the trip end date on existing bookings from Insightly. Check changes nothing. */

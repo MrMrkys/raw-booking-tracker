@@ -1,5 +1,5 @@
 -- Trip end date (Insightly Return/End date). Insightly owns it like trip_start_date.
-alter table bookings add column trip_end_date date;
+alter table bookings add column if not exists trip_end_date date;
 
 -- Same as 0018 with 'trip_end_date' added to owned. Same signature, so 0018's revoke still applies.
 create or replace function apply_insightly_update(p_booking uuid, p_patch jsonb, p_lead jsonb)

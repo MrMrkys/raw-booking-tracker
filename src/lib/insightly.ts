@@ -289,7 +289,7 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
 }
 
 /** What an update would change, decided before it is applied, plus anything staff must check. Pure, for tests. */
-export type Current = { status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null }
+export type Current = { status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null; trip_start_date: string | null; trip_end_date: string | null }
 export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], vtTakenElsewhere: boolean): { booking: Record<string, unknown>; checks: string[] } {
   const booking = { ...o.booking }
   const checks = [...o.checks]
@@ -307,6 +307,16 @@ export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], v
   if (cur.status === 'won' && booking.status === 'open') checks.push('Insightly moved this booking from WON back to Open; the deposit date was kept')
   // The deposit date only fills a blank (FR-012).
   if (cur.deposit_paid) delete booking.deposit_paid
+  // The end date is checked against the start the booking will have after this update, not only Insightly's.
+  const start = (booking.trip_start_date ?? cur.trip_start_date) as string | null
+  const end = booking.trip_end_date as string | undefined
+  if (end && start && end < start) {
+    const c = `the Insightly end date (${end}) is before the trip start date (${start}); not copied`
+    if (!checks.includes(c)) checks.push(c)
+    delete booking.trip_end_date
+  } else if (!end && booking.trip_start_date && cur.trip_end_date && start && cur.trip_end_date < start) {
+    checks.push(`the trip end date (${cur.trip_end_date}) is now before the new start date (${start}); please check`)
+  }
   return { booking, checks }
 }
 

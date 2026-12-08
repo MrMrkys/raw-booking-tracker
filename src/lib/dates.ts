@@ -73,11 +73,11 @@ export function tripDays(start: string | null | undefined, end: string | null | 
 
 type D = Partial<Record<string, string | null | undefined>>
 
-/** FR-022: combinations that cannot be true. */
-export function validateDates(b: D): string[] {
+/** FR-022: combinations that cannot be true. `skip` leaves out a pair the person cannot change (both fields locked). */
+export function validateDates(b: D, skip?: (a: string, z: string) => boolean): string[] {
   const out: string[] = []
   const before = (a: string, z: string) => {
-    if (b[a] && b[z] && b[a]! < b[z]!) out.push(`${DATE_LABEL[a]} is before ${DATE_LABEL[z].toLowerCase()}`)
+    if (b[a] && b[z] && b[a]! < b[z]! && !skip?.(a, z)) out.push(`${DATE_LABEL[a]} is before ${DATE_LABEL[z].toLowerCase()}`)
   }
   before('deposit_paid', 'date_booked')
   before('paid_in_full', 'date_booked')
