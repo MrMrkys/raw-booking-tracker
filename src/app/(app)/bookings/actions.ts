@@ -10,6 +10,8 @@ import type { FormResult } from '@/components/ActionForm'
 
 /** Returns to the booking, staying on the tab the person was using (the tab is in the page address). */
 async function back(id: string, kind: 'error' | 'saved', msg: string): Promise<never> {
+  // A redirect alone leaves pages reused for 30 s (next.config.ts staleTimes) showing the old data; this clears them.
+  if (kind === 'saved') revalidatePath('/bookings')
   let tab = '', ret = ''
   try { const q = new URL((await headers()).get('referer') ?? '').searchParams; tab = q.get('tab') ?? ''; ret = q.get('ret') ?? '' } catch {}
   redirect(`/bookings/${id}?${/^[a-z]+$/.test(tab) ? `tab=${tab}&` : ''}${/^\/bookings(\?[^\s#]*)?$/.test(ret) ? `ret=${encodeURIComponent(ret)}&` : ''}${kind}=${encodeURIComponent(msg)}`)

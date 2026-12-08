@@ -538,3 +538,24 @@ describe('activityGroups', () => {
     expect(activityGroups('dry_run')).toEqual(['all'])
   })
 })
+
+describe('server actions and the 30 s page reuse', () => {
+  // Pages are reused for 30 s (next.config.ts staleTimes); only revalidatePath clears them after a save, a redirect does not.
+  it('every exported action clears cached pages, directly or through a helper', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs')
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`])
+    const READ_ONLY = new Set(['scanPage', 'importBatch']) // reads only, or the caller runs router.refresh()
+    const offenders: string[] = []
+    for (const f of walk('src/app/(app)').filter((p) => p.endsWith('actions.ts'))) {
+      const src = readFileSync(f, 'utf8')
+      if (!src.startsWith("'use server'")) continue
+      const chunks = src.split(/\n(?=(?:export )?(?:async )?function |const \w+ = )/)
+      const helpers = chunks.filter((c) => !c.startsWith('export') && c.includes('revalidatePath(')).map((c) => c.match(/(?:function|const) (\w+)/)?.[1]).filter(Boolean) as string[]
+      for (const c of chunks.filter((c) => c.startsWith('export async function'))) {
+        const name = c.match(/function (\w+)/)![1]
+        if (!READ_ONLY.has(name) && !c.includes('revalidatePath(') && !helpers.some((h) => c.includes(`${h}(`))) offenders.push(`${f}: ${name}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
