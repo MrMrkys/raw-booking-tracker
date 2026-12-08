@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { beforeFirstWalk, crmUrl, fetchOpportunity, groupKey, legacyLinkAllowed, mapOpportunity, ownedFields, realChanges, startDateOf, updateChecks, type Fetched } from './insightly'
+import { beforeFirstWalk, crmUrl, fetchOpportunity, groupKey, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, realChanges, startDateOf, updateChecks, type Fetched } from './insightly'
 
 export type SyncResult =
   | { status: 'created'; booking: string }
@@ -18,6 +18,30 @@ const GROUP_WINDOW_MS = 24 * 3600e3
 const CLOSED = ['lost', 'abandoned', 'suspended']
 const BOOKING_COLS = 'id,status,deposit_paid,route_id,vt_ref,created_at'
 type Cur = { id: string; status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null }
+type Group = { id: string; route_id: string; trip_start_date: string | null; travellers: { first_name: string; surname: string }[] }
+const GROUP_COLS = 'id,route_id,trip_start_date,travellers(id,first_name,surname)'
+
+/** The booking another passenger already has: by parent opportunity, else by VT reference. Same destination and start
+ *  date only, so a rebooking (also a parent link) never joins the old trip. */
+async function relatedBooking(sb: SupabaseClient, id: number, f: Fetched['flat'], routes: Parameters<typeof sameDestination>[2]): Promise<Group | undefined> {
+  const found: Group[] = []
+  const parent = Number(f.Parent_Opportunity__c) || 0
+  if (parent && parent !== id) {
+    const { data: b } = await sb.from('bookings').select(GROUP_COLS).eq('insightly_id', parent).maybeSingle<Group>()
+    if (b) found.push(b)
+    else {
+      const { data: t } = await sb.from('travellers').select('booking_id').eq('insightly_id', parent).maybeSingle<{ booking_id: string }>()
+      const { data: tb } = t ? await sb.from('bookings').select(GROUP_COLS).eq('id', t.booking_id).maybeSingle<Group>() : { data: null }
+      if (tb) found.push(tb)
+    }
+  }
+  const vt = String(f.VT_reference__c ?? f.VT_reference___c ?? '').trim()
+  if (!found.length && vt) {
+    const { data: b } = await sb.from('bookings').select(GROUP_COLS).ilike('vt_ref', vt).not('insightly_id', 'is', null).maybeSingle<Group>()
+    if (b) found.push(b)
+  }
+  return found.find((b) => sameDestination(f, b.route_id, routes) && !!b.trip_start_date && b.trip_start_date === startDateOf(f))
+}
 const oppLink = (id: number) => `${crmUrl()}/details/Opportunity/${id}`
 
 /**
@@ -76,25 +100,28 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
     const key = groupKey(x.flat, String(m.traveller.surname ?? ''))
 
     // Another passenger of a group that already has a booking: add them as a traveller.
+    let g: Group | undefined
     if (key) {
       const since = new Date(Date.parse(String(x.flat.DATE_CREATED_UTC ?? now().toISOString())) - GROUP_WINDOW_MS).toISOString()
-      const { data: group } = await sb.from('bookings').select('id,travellers(id,first_name,surname)').eq('insightly_group', key).gte('created_at', since).order('created_at').limit(1)
-      const g = group?.[0] as { id: string; travellers: { first_name: string; surname: string }[] } | undefined
-      if (g) {
-        if (opts.dry) return { status: 'dry-run', booking: { join: g.id }, traveller: m.traveller, note: 'joins an existing booking' }
-        const checks = [`Insightly opportunity ${id} is another passenger of this booking (${oppLink(id)}); added as a traveller. Choose the lead passenger on the Travellers tab`]
-        const same = g.travellers.some((t) => t.first_name.toLowerCase() === String(m.traveller.first_name).toLowerCase() && t.surname.toLowerCase() === String(m.traveller.surname).toLowerCase())
-        if (same) checks.push(`the new traveller has the same name as another traveller (${m.traveller.first_name} ${m.traveller.surname}); the website may have saved the booker's name. Check the name in Insightly`)
-        const { data: row, error } = await sb.from('travellers')
-          .insert({ ...m.traveller, is_lead: false, position: g.travellers.length, booking_id: g.id, insightly_id: id }).select('id').single()
-        if (error) {
-          if (error.code === '23505') return { status: 'skipped', reason: 'duplicate' }
-          throw new Error(error.message)
-        }
-        await applyTraveller(sb, row.id, { ...o.lead, status: o.booking.status })
-        await flag(sb, g.id, checks)
-        return { status: 'added_traveller', booking: g.id, checks }
+      const { data: group } = await sb.from('bookings').select(GROUP_COLS).eq('insightly_group', key).gte('created_at', since).order('created_at').limit(1)
+      g = group?.[0] as Group | undefined
+    }
+    // No [group] in the name: the parent opportunity, or the same VT reference, names the booking (8 Dec 2026 backfill).
+    g ??= await relatedBooking(sb, id, x.flat, routes ?? [])
+    if (g) {
+      if (opts.dry) return { status: 'dry-run', booking: { join: g.id }, traveller: m.traveller, note: 'joins an existing booking' }
+      const checks = [`Insightly opportunity ${id} is another passenger of this booking (${oppLink(id)}); added as a traveller. Choose the lead passenger on the Travellers tab`]
+      const same = g.travellers.some((t) => t.first_name.toLowerCase() === String(m.traveller.first_name).toLowerCase() && t.surname.toLowerCase() === String(m.traveller.surname).toLowerCase())
+      if (same) checks.push(`the new traveller has the same name as another traveller (${m.traveller.first_name} ${m.traveller.surname}); the website may have saved the booker's name. Check the name in Insightly`)
+      const { data: row, error } = await sb.from('travellers')
+        .insert({ ...m.traveller, is_lead: false, position: g.travellers.length, booking_id: g.id, insightly_id: id }).select('id').single()
+      if (error) {
+        if (error.code === '23505') return { status: 'skipped', reason: 'duplicate' }
+        throw new Error(error.message)
       }
+      await applyTraveller(sb, row.id, { ...o.lead, status: o.booking.status })
+      await flag(sb, g.id, checks)
+      return { status: 'added_traveller', booking: g.id, checks }
     }
 
     if (opts.dry) return { status: 'dry-run', booking: m.booking, traveller: m.traveller, note: m.note }

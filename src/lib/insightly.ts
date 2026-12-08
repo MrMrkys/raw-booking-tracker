@@ -214,6 +214,13 @@ export function legacyLinkAllowed(f: Flat, legacyRouteId: string, routes: Route[
   return !opp || !legacy || opp.destination === legacy.destination
 }
 
+/** A passenger joins a booking found by VT reference or parent opportunity only when both routes are in one destination. */
+export function sameDestination(f: Flat, bookingRouteId: string, routes: Route[]): boolean {
+  const opp = matchRoute(tripPrefix(f), routes)
+  const booking = routes.find((r) => r.id === bookingRouteId)
+  return !!opp && !!booking && opp.destination === booking.destination
+}
+
 /** Rules that decide whether a NEW booking is made. They never apply to updates of an existing booking (owner, 28 Nov). */
 export function createGate(f: Flat, routes: Route[]): { skip: string } | { route: Route; start: string; prefix: string } {
   const id = num(f.OPPORTUNITY_ID ?? f.RECORD_ID)

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
+import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -511,5 +511,18 @@ describe('legacyLinkAllowed', () => {
   it('keeps the Camino link, and links when the trip code has no route (as before)', () => {
     expect(legacyLinkAllowed(f('POC118'), 'pc', routes)).toBe(true)
     expect(legacyLinkAllowed(f('ZZZ999'), 'pc', routes)).toBe(true)
+  })
+})
+
+describe('sameDestination', () => {
+  const routes = [
+    { id: 'pc', name: 'Camino Portugués', code_prefix: 'POC', active: true, destination: 'camino' },
+    { id: 'nz', name: 'New Zealand', code_prefix: 'NZ', active: true, destination: 'nz' },
+  ]
+  const f = (code: string) => ({ OPPORTUNITY_FIELD_23: code })
+  it('lets a passenger join a booking by VT reference or parent only in the same destination, never without a route', () => {
+    expect(sameDestination(f('NZS1AQ'), 'nz', routes)).toBe(true)
+    expect(sameDestination(f('NZS1AQ'), 'pc', routes)).toBe(false)
+    expect(sameDestination(f('ZZZ999'), 'pc', routes)).toBe(false)
   })
 })
