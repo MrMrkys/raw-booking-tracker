@@ -1,15 +1,8 @@
 import { gzipSync } from 'node:zlib'
-import { createClient } from '@supabase/supabase-js'
 import { BACKUP_ORDER, backupName, expiredBackups, takeBackup, type BackupTable } from './backup'
+import { serviceClient } from './supabase/service'
 
 export const BACKUP_BUCKET = 'backups'
-
-/** Service-key client: a backup must read every row whatever RLS says, and the bucket has no policies so only this key reaches it. */
-export function serviceClient() {
-  const key = process.env.APP_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!key || !process.env.NEXT_PUBLIC_SUPABASE_URL) throw new Error('Backups are not configured: the service key is missing')
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, key, { auth: { persistSession: false } })
-}
 
 /** Takes a backup, stores it gzipped in the private bucket as YYYY-MM-DD.json.gz, and removes files past the retention window. */
 export async function runBackup(trigger: 'schedule' | 'admin', now = new Date()) {

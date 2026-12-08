@@ -1,6 +1,6 @@
 'use server'
 import { revalidatePath } from 'next/cache'
-import { serviceClient } from '@/lib/backup-run'
+import { serviceClient } from '@/lib/supabase/service'
 import { applyRow, checkRow, type CrossRow } from '@/lib/insightly-crosscheck'
 import { requirePerm } from '@/lib/session'
 

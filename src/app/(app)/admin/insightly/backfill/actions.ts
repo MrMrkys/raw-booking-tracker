@@ -1,5 +1,5 @@
 'use server'
-import { serviceClient } from '@/lib/backup-run'
+import { serviceClient } from '@/lib/supabase/service'
 import { destinationLabel } from '@/lib/destination'
 import { insightlyGet } from '@/lib/insightly'
 import { BACKFILL_PAGE as PAGE, BACKFILL_SINCE, backfillCandidates } from '@/lib/insightly-backfill'

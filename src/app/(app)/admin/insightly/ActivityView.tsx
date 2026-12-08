@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { fmtBothZones, fmtDateTime, leadName } from '@/lib/format'
 import { fieldLabel } from '@/lib/history-text'
-import { serviceClient } from '@/lib/backup-run'
+import { serviceClient } from '@/lib/supabase/service'
 import { updatesOn } from '@/lib/insightly-sync'
 import { requirePerm } from '@/lib/session'
 
