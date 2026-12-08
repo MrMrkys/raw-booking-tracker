@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import Link from 'next/link'
-import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { DestinationBar } from '@/components/DestinationBar'
 import { FilterDateRange, FilterGroup, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { destinationName, requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, ITEM_TODO, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
@@ -21,15 +21,6 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const sp = await searchParams
   const { sb, me, perms } = await requireUser()
   const dest = await requireDestination('/bookings')
-  if (dest !== 'camino') {
-    return (
-      <div className="grid gap-4">
-        <h1 className="text-xl font-semibold">Bookings</h1>
-        <DestinationBar path="/bookings" dest={dest} />
-        <DestinationComingSoon dest={dest} what="Bookings" />
-      </div>
-    )
-  }
   const today = todayISO()
   const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
   const [everything, { routes, users }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
@@ -75,7 +66,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <FilterGroup title="Trip" className="md:col-span-2 xl:col-span-1">
-              <FilterSelect name="route" label="Route" value={sp.route} options={routes.map((r) => [r.id, r.name] as const)} />
+              <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => r.destination === dest).map((r) => [r.id, r.name] as const)} />
               <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
               <FilterDateRange label="Trip starts" from={sp.from} to={sp.to} className="col-span-2" />
             </FilterGroup>

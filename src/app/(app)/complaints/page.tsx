@@ -1,10 +1,10 @@
 import { Modal, ModalCancel } from '@/components/Modal'
 import Link from 'next/link'
-import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { VtRefField } from '@/components/VtRefField'
-import { destinationName, requireDestination } from '@/lib/destination'
+import { destinationLabel, requireDestination } from '@/lib/destination'
 import { daysBetween } from '@/lib/dates'
 import { fmtDate, todayISO } from '@/lib/format'
 import { CHANNEL_LABEL, HANDLERS, manilaToday } from '@/lib/issues'
@@ -20,7 +20,6 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/complaints')
   const today = todayISO()
-  if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Client issues</h1><DestinationBar path="/complaints" dest={dest} /><DestinationComingSoon dest={dest} what="Client issues" /></div>
   const [{ data }, { data: prefill }] = await Promise.all([
     sb.from('complaints').select('*, bookings(vt_ref,trip_code)').eq('destination', dest).order('contact_date', { ascending: false }).limit(500),
     booking ? sb.from('bookings').select('id,vt_ref').eq('id', booking).maybeSingle() : Promise.resolve({ data: null }),
@@ -89,7 +88,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="row-hover">
-                <td className="td whitespace-nowrap"><Link href={`/bookings/${r.booking_id}?tab=issues`} className="underline text-accent">{ref(r.bookings)}</Link><br /><span className="text-xs text-muted">{destinationName(r.destination as 'camino')}</span></td>
+                <td className="td whitespace-nowrap"><Link href={`/bookings/${r.booking_id}?tab=issues`} className="underline text-accent">{ref(r.bookings)}</Link><br /><span className="text-xs text-muted">{destinationLabel(r.destination)}</span></td>
                 <td className="td">{r.client_name}</td>
                 <td className="td whitespace-nowrap">{fmtDate(r.contact_date)}<br /><span className="text-muted text-xs">{CHANNEL_LABEL[r.channel]}</span></td>
                 <td className="td stack-full min-w-64">

@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { destinationName, isDestination } from '@/lib/destination'
+import { destinationLabel } from '@/lib/destination'
 import { HANDLERS, isoDate, manilaToday, str } from '@/lib/issues'
 import { pageUrl } from '@/lib/return-to'
 import { requirePerm } from '@/lib/session'
@@ -45,8 +45,7 @@ export async function createComplaint(fd: FormData) {
   const { error } = await sb.from('complaints').insert({ ...p.data!, client_name: client, booking_id: b.id, created_by: me.id, updated_by: me.id })
   if (error) return go('error', error.message, 'new=1&')
   revalidatePath('/complaints'); revalidatePath(`/bookings/${b.id}`)
-  const d = isDestination(b.destination) ? destinationName(b.destination) : b.destination
-  return go('saved', `Issue logged under ${d}`)
+  return go('saved', `Issue logged under ${destinationLabel(b.destination)}`)
 }
 
 export async function updateComplaint(id: string, fd: FormData) {

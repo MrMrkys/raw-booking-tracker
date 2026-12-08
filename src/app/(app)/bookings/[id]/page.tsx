@@ -222,7 +222,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                   {b.insightly_url && <a href={b.insightly_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-accent underline underline-offset-2">Edit in Insightly<ArrowUpRight size={14} aria-hidden /><span className="sr-only"> (opens a new tab)</span></a>}
                 </p>
               )}
-              <BookingSection b={b} routes={routes} users={users} meId={me.id} owned={owned} withOps={false} />
+              <BookingSection b={b} routes={routes.filter((r) => r.destination === b.destination || r.id === b.route_id)} users={users} meId={me.id} owned={owned} withOps={false} />
             </TabPanel>
             <TabPanel id="requests"><RequestsSection b={b} owned={owned} withCs={false} /></TabPanel>
           </fieldset>

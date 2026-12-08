@@ -5,16 +5,19 @@ import { BookingForm } from '@/components/BookingForm'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { TravellersEditor } from '@/components/TravellersEditor'
 import { fetchRefs } from '@/lib/data'
+import { destinationName, requireDestination } from '@/lib/destination'
 import { requirePerm } from '@/lib/session'
 import { createBooking } from '../../actions'
 
 export default async function NewBooking() {
   const { sb, me, perms } = await requirePerm('bookings.write')
-  const { routes, users } = await fetchRefs(sb)
+  const dest = await requireDestination('/bookings/new/camino')
+  const { routes: allRoutes, users } = await fetchRefs(sb)
+  const routes = allRoutes.filter((r) => r.destination === dest)
   return (
     <div className="max-w-5xl">
       <Link href="/bookings" className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
-      <h1 className="text-xl font-semibold mt-1">New Camino booking</h1>
+      <h1 className="text-xl font-semibold mt-1">New {destinationName(dest).replace(/ Route$/, '')} booking</h1>
       <BookingForm action={createBooking} canOverride={perms.has('admin.override_dates')} className="mt-4">
         <Tabs tabs={[{ id: 'travellers', label: 'Travellers' }, { id: 'booking', label: 'Booking details' }, { id: 'requests', label: 'Special requests' }, { id: 'notes', label: 'Notes' }]}>
           <TabPanel id="travellers"><TravellersEditor /></TabPanel>

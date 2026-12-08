@@ -2,15 +2,21 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 export const DESTINATIONS = [
-  { id: 'camino', name: 'Camino Route', live: true },
-  { id: 'uk', name: 'United Kingdom', live: false },
-  { id: 'au', name: 'Australia', live: false },
-  { id: 'nz', name: 'New Zealand', live: false },
-  { id: 'alps', name: 'ALPS', live: false },
+  { id: 'camino', name: 'Camino Route', allRoutes: 'All Camino routes' },
+  { id: 'uk', name: 'United Kingdom', allRoutes: 'All United Kingdom routes' },
+  { id: 'au', name: 'Australia', allRoutes: 'All Australia routes' },
+  { id: 'nz', name: 'New Zealand', allRoutes: 'All New Zealand routes' },
+  { id: 'alps', name: 'ALPS', allRoutes: 'All ALPS routes' },
+  { id: 'it', name: 'Italy', allRoutes: 'All Italy routes' },
+  { id: 'jp', name: 'Japan', allRoutes: 'All Japan routes' },
 ] as const
 export type DestinationId = (typeof DESTINATIONS)[number]['id']
 export const isDestination = (v: unknown): v is DestinationId => DESTINATIONS.some((d) => d.id === v)
 export const destinationName = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.name
+/** A stored destination id as people read it; anything unknown is shown as stored. */
+export const destinationLabel = (v: string) => (isDestination(v) ? destinationName(v) : v)
+/** The bulletin's default Route value: every route of this destination. */
+export const allRoutesLabel = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.allRoutes
 /** The destination chosen in this browser session, or null before they have picked one. */
 export async function getChosenDestination(): Promise<DestinationId | null> {
   const v = (await cookies()).get('dest')?.value
