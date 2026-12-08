@@ -321,3 +321,11 @@ export function realChanges(patch: Record<string, unknown>, cur: Record<string, 
     return true
   }).map(([k]) => k)
 }
+
+/** Which Activity filters a webhook or catch-up result belongs to; every row is in 'all'. */
+export function activityGroups(result: string): string[] {
+  const g = result === 'created' || result === 'added_traveller' ? 'new'
+    : result === 'updated' || result === 'would_update' || result === 'unchanged' ? 'updates'
+    : result === 'skipped' || result === 'failed' ? result : null
+  return g ? ['all', g] : ['all']
+}

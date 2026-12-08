@@ -1,5 +1,5 @@
 import { historyText, type HistRow } from '@/lib/history-text'
-import { groupKey, realChanges } from '@/lib/insightly'
+import { groupKey, realChanges, activityGroups } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
@@ -524,5 +524,17 @@ describe('sameDestination', () => {
     expect(sameDestination(f('NZS1AQ'), 'nz', routes)).toBe(true)
     expect(sameDestination(f('NZS1AQ'), 'pc', routes)).toBe(false)
     expect(sameDestination(f('ZZZ999'), 'pc', routes)).toBe(false)
+  })
+})
+
+describe('activityGroups', () => {
+  it('puts each result in all plus its own filter', () => {
+    expect(activityGroups('created')).toEqual(['all', 'new'])
+    expect(activityGroups('added_traveller')).toEqual(['all', 'new'])
+    expect(activityGroups('unchanged')).toEqual(['all', 'updates'])
+    expect(activityGroups('would_update')).toEqual(['all', 'updates'])
+    expect(activityGroups('skipped')).toEqual(['all', 'skipped'])
+    expect(activityGroups('failed')).toEqual(['all', 'failed'])
+    expect(activityGroups('dry_run')).toEqual(['all'])
   })
 })
