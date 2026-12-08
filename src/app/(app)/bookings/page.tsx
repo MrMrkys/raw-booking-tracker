@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
-import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
@@ -21,15 +21,6 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const sp = await searchParams
   const { sb, me, perms } = await requireUser()
   const dest = await requireDestination('/bookings')
-  if (dest !== 'camino') {
-    return (
-      <div className="grid gap-4">
-        <h1 className="text-xl font-semibold">Bookings</h1>
-        <DestinationBar path="/bookings" dest={dest} />
-        <DestinationComingSoon dest={dest} what="Bookings" />
-      </div>
-    )
-  }
   const today = todayISO()
   const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
   const [everything, { routes, users }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
@@ -74,7 +65,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           hidden={{ view: validView, month }}
           newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <FilterGrid>
-            <FilterSelect name="route" label="Route" value={sp.route} options={routes.map((r) => [r.id, r.name] as const)} />
+            <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => r.destination === dest).map((r) => [r.id, r.name] as const)} />
             <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
             <FilterSelect name="sales" label="Sales agent" value={sp.sales} options={users.map((u) => [u.id, u.display_name] as const)} />
             <FilterSelect name="ops" label="Ops owner" value={sp.ops} options={users.map((u) => [u.id, u.display_name] as const)} />

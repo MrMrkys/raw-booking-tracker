@@ -350,3 +350,15 @@ describe('refused sign-in log (FR-101)', () => {
     expect(refusalDetail('provider_error', { method: 'google' })).toEqual({ reason: 'provider_error', method: 'google' })
   })
 })
+
+import { allRoutesLabel, DESTINATIONS } from '@/lib/destination'
+describe('destinations', () => {
+  it('lists every destination, Italy and Japan included, all open', () => {
+    expect(DESTINATIONS.map((d) => d.id)).toEqual(['camino', 'uk', 'au', 'nz', 'alps', 'it', 'jp'])
+  })
+  it('keeps the Camino wording for the bulletin "all routes" label', () => {
+    expect(allRoutesLabel('camino')).toBe('All Camino routes')
+    expect(allRoutesLabel('jp')).toBe('All Japan routes')
+    expect(allRoutesLabel('alps')).toBe('All ALPS routes')
+  })
+})

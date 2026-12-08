@@ -19,10 +19,10 @@ export async function fetchBookings(sb: SupabaseClient): Promise<Booking[]> {
 
 export async function fetchRefs(sb: SupabaseClient) {
   const [routes, users] = await Promise.all([
-    sb.from('routes').select('id,name,code_prefix,active').order('name'),
+    sb.from('routes').select('id,name,code_prefix,active,destination').order('name'),
     sb.from('app_users').select('id,email,display_name,initials,role,active').order('display_name'),
   ])
-  return { routes: (routes.data ?? []) as { id: string; name: string; code_prefix: string | null; active: boolean }[], users: (users.data ?? []) as StaffUser[] }
+  return { routes: (routes.data ?? []) as { id: string; name: string; code_prefix: string | null; active: boolean; destination: string }[], users: (users.data ?? []) as StaffUser[] }
 }
 
 /** FR-024: admin overrides of the lead times. Items with no row use the defaults in code. */

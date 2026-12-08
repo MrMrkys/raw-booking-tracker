@@ -11,13 +11,3 @@ export function DestinationBar({ path, dest }: { path: string; dest: Destination
     </div>
   )
 }
-
-export function DestinationComingSoon({ dest, what }: { dest: DestinationId; what: string }) {
-  return (
-    <div className="card card-strong p-8 text-center">
-      <p className="chip chip-warn">Coming soon</p>
-      <p className="mt-3 font-medium">{what} for {destinationName(dest)} is coming soon.</p>
-      <p className="mt-1 text-muted">Choose Camino Route to keep working.</p>
-    </div>
-  )
-}

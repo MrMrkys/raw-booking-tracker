@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
 import { fetchRefs } from '@/lib/data'
@@ -18,7 +18,6 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const { sb, me, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/tasks')
-  if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Tasks</h1><DestinationBar path="/tasks" dest={dest} /><DestinationComingSoon dest={dest} what="Tasks" /></div>
   const { users } = await fetchRefs(sb)
   const staff = users.filter((u) => u.active && u.role)
   const name = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'

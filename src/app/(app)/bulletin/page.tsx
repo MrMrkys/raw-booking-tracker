@@ -1,7 +1,7 @@
 import { Modal, ModalCancel } from '@/components/Modal'
 import Link from 'next/link'
 import { IconLink, IconSubmit } from '@/components/IconActions'
-import { DestinationBar, DestinationComingSoon } from '@/components/DestinationBar'
+import { DestinationBar } from '@/components/DestinationBar'
 import { FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { requireDestination } from '@/lib/destination'
 import { fmtDate } from '@/lib/format'
@@ -32,7 +32,6 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
   const { sb, perms } = await requirePerm('bookings.read')
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/bulletin')
-  if (dest !== 'camino') return <div className="grid gap-4"><h1 className="text-xl font-semibold">Destination bulletin</h1><DestinationBar path="/bulletin" dest={dest} /><DestinationComingSoon dest={dest} what="The bulletin" /></div>
   const [{ data: bs }, { data: ls }] = await Promise.all([
     sb.from('bulletins').select('id,title').eq('destination', dest).order('created_at'),
     sb.from('bulletin_lines').select('id,bulletin_id,start_date,end_date,place,message,route_label,kind').order('start_date').order('end_date'),

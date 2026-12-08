@@ -1,4 +1,4 @@
-import { Castle, Footprints, Mountain, Sun, TreePine } from 'lucide-react'
+import { Castle, Flower2, Footprints, Landmark, Mountain, Sun, TreePine } from 'lucide-react'
 import { DESTINATIONS, getChosenDestination, safeBack } from '@/lib/destination'
 import { requireUser } from '@/lib/session'
 
@@ -8,6 +8,8 @@ const ART = {
   au: { Icon: Sun, line: 'Walking holidays across Australia' },
   nz: { Icon: TreePine, line: 'Walking holidays across New Zealand' },
   alps: { Icon: Mountain, line: 'Walking holidays in the Alps' },
+  it: { Icon: Landmark, line: 'Walking holidays across Italy' },
+  jp: { Icon: Flower2, line: 'Walking holidays across Japan' },
 } as const
 
 /** The landing page for Bookings, Client issues, Bulletin and Tasks: pick the destination you are working on. */
@@ -27,23 +29,19 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
           const { Icon, line } = ART[d.id]
           const inner = (
             <>
-              <span className={`grid h-14 w-14 place-items-center rounded-2xl ${d.live ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'bg-[var(--hover)] text-muted'}`}><Icon size={28} aria-hidden /></span>
+              <span className={`grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)]`}><Icon size={28} aria-hidden /></span>
               <span className="mt-4 block text-lg font-semibold">{d.name}</span>
               <span className="mt-1 block text-sm text-muted">{line}</span>
               <span className="mt-4 flex items-center gap-2">
-                {d.live ? <span className="chip chip-ok">Open</span> : <span className="chip chip-warn">Coming soon</span>}
+                <span className="chip chip-ok">Open</span>
                 {current === d.id && <span className="chip">Current</span>}
               </span>
             </>
           )
           return (
             <li key={d.id}>
-              {d.live ? (
-                <a href={`/destination?to=${d.id}&back=${encodeURIComponent(to)}`}
-                  className="card card-strong block h-full p-6 transition-transform hover:-translate-y-0.5 hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-accent">{inner}</a>
-              ) : (
-                <div aria-disabled="true" className="card block h-full p-6 opacity-70">{inner}</div>
-              )}
+              <a href={`/destination?to=${d.id}&back=${encodeURIComponent(to)}`}
+                className="card card-strong block h-full p-6 transition-transform hover:-translate-y-0.5 hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-accent">{inner}</a>
             </li>
           )
         })}
