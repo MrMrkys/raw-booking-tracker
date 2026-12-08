@@ -33,7 +33,12 @@ const security = [
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['read-excel-file'],
-  experimental: { serverActions: { bodySizeLimit: '10mb' } }, // import files
+  experimental: {
+    serverActions: { bodySizeLimit: '10mb' }, // import files
+    // Reuse a page visited in the last 30 s instead of reloading it (owner, 8 Dec 2026). Saves clear it: every server
+    // action calls revalidatePath, the long-running tools call router.refresh, and changing destination is a full page load.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       { source: '/(.*)', headers: security },
