@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { matchRoute } from '@/lib/routes'
 import { BACKUP_ORDER, BACKUP_TABLES, backupName, expiredBackups, restoreSql, takeBackup } from '@/lib/backup'
 
 // Supabase provides auth.users, auth.uid() and the roles; this stub stands in for them.
@@ -209,6 +210,46 @@ describe('notes and deletion (FR-016, FR-040)', () => {
     expect(admin.rows).toHaveLength(1)
     const h = await db.query(`select 1 from change_history where booking_id = $1 and action = 'delete' and table_name = 'bookings'`, [id])
     expect(h.rows).toHaveLength(1)
+  })
+})
+
+describe('destinations come from the route', () => {
+  const routeId = async (name: string) => (await db.query<{ id: string }>(`select id from routes where name = $1`, [name])).rows[0].id
+
+  it('seeds the owner prefix mapping (2026-12-08), longest prefix wins', async () => {
+    await db.query(`update routes set code_prefix = 'FRC' where name = 'Le Puy'`)
+    const routes = (await db.query<{ name: string; code_prefix: string | null; destination: string }>(`select name, code_prefix, destination from routes`)).rows
+    const to = (code: string) => { const r = matchRoute(code, routes); return r && `${r.name}/${r.destination}` }
+    expect(to('UKW113')).toBe('United Kingdom/uk')
+    expect(to('AUC105')).toBe('Australia/au')
+    expect(to('NZS1AQ')).toBe('New Zealand/nz')
+    expect(to('ITV1LT')).toBe('Italy/it')
+    expect(to('ITP1FW')).toBe('Italy/it')
+    expect(to('ITD2CT')).toBe('Dolomites/alps')
+    expect(to('NOS110')).toBe('St Olavs Way/alps')
+    expect(to('NOL210')).toBe('NOL/alps')
+    expect(to('SLO108')).toBe('Slovenia/alps')
+    expect(to('JPK1KK')).toBe('Japan/jp')
+    expect(to('POM107')).toBe('Madeira Island (Portugal)/camino')
+    expect(to('FRC140')).toBe('Le Puy/camino')
+  })
+
+  it('a booking takes its route destination, and moves when the route changes', async () => {
+    const { id } = (await db.query<{ id: string }>(
+      `insert into bookings (vt_ref, route_id, trip_start_date, sales_agent_id) values ('D1', $1, '2027-05-01', $2) returning id`,
+      [await routeId('United Kingdom'), ids.sales])).rows[0]
+    const dest = async () => (await db.query<{ destination: string }>(`select destination from bookings where id = $1`, [id])).rows[0].destination
+    expect(await dest()).toBe('uk')
+    await db.query(`update bookings set route_id = $1 where id = $2`, [await routeId('Dolomites'), id])
+    expect(await dest()).toBe('alps')
+    await db.query(`update bookings set destination = 'nz' where id = $1`, [id])   // no route change: left alone
+    expect(await dest()).toBe('nz')
+  })
+
+  it('accepts Italy and Japan as destinations', async () => {
+    await expect(db.query(`insert into bulletins (title, destination) values ('Japan notes', 'jp')`)).resolves.toBeTruthy()
+    await expect(db.query(`insert into bulletins (title, destination) values ('Italy notes', 'it')`)).resolves.toBeTruthy()
+    await expect(db.query(`insert into bulletins (title, destination) values ('Nope', 'xx')`)).rejects.toThrow(/check/)
   })
 })
 
