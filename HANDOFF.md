@@ -148,3 +148,11 @@ Supersedes, for these points only, older lines above: migrations 0022 and 0023 a
 - **Reviewer's minor findings (PR 33), not fixed:** Activity filter stays selected when the Activity card is clicked again (fix: `key={show}`); "Nothing here yet." row loses its stacked style on phones; migration 0023 nests the wrapper if run twice (already applied, safe); the policy test would accept a correlated `(select can(col) …)`; filter buttons use `aria-current` instead of `aria-pressed`.
 - **Accepted trade-off:** another person's change, or an Insightly update, can take up to 30 s to show on a page you revisit.
 - **Housekeeping:** `graphify-out/` and `.design-preview/` are untracked; add to `.gitignore` or commit.
+
+## 9 Dec 2026: Trip end date (branch feat/booking-end-date)
+
+- **What was added.** Column `bookings.trip_end_date` (migration 0024), filled from Insightly `OPPORTUNITY_FIELD_24` (Return / End date). It is the last day of the walk. It shows on the booking page, and the Insightly webhook and the daily sweep keep it in step. Trip length = end − start + 1 days, via `tripDays` in `src/lib/dates.ts`.
+- **Rollout, in this order.**
+  1. Apply `supabase/migrations/0024_trip_end_date.sql` in the Supabase SQL editor **before** deploying. Without it the Insightly sync rejects every update that includes the end date.
+  2. Deploy.
+  3. Admin > Insightly > End dates: run "Check (dry run)", review the counts, then run "Fill end dates".
