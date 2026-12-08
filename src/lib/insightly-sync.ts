@@ -197,7 +197,7 @@ async function applyTraveller(sb: SupabaseClient, traveller: string, patch: Reco
 }
 
 /** Marks the booking for review and adds the checks as one note. */
-async function flag(sb: SupabaseClient, booking: string, checks: string[]) {
+export async function flag(sb: SupabaseClient, booking: string, checks: string[]) {
   await sb.from('bookings').update({ needs_review: true }).eq('id', booking)
   await sb.from('notes').insert({ booking_id: booking, category: 'general', body: `From Insightly, please check: ${checks.join('; ')}.` })
 }

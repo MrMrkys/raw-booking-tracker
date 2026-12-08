@@ -1,6 +1,7 @@
 import { historyText, type HistRow } from '@/lib/history-text'
 import { groupKey, realChanges, activityGroups, INSIGHTLY_BOOKING_FIELDS } from '@/lib/insightly'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { backfillRow, endDateFor, pickOpportunity } from '@/lib/end-date-backfill'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
@@ -580,5 +581,26 @@ describe('server actions and the 30 s page reuse', () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+})
+
+describe('end date backfill', () => {
+  const fx = (v: unknown) => ({ flat: { OPPORTUNITY_FIELD_24: v, OPPORTUNITY_FIELD_3: '2027-03-31' }, contact: null, ownerEmail: null, agency: null })
+  it('endDateFor', () => {
+    expect(endDateFor(fx('2027-04-09T00:00:00Z'), '2027-03-31')).toEqual({ end: '2027-04-09', check: null })
+    expect(endDateFor(fx(null), '2027-03-31')).toEqual({ end: null, check: null })
+    expect(endDateFor(fx('2027-03-01'), '2027-03-31').end).toBeNull()
+    expect(endDateFor(fx('2027-03-01'), '2027-03-31').check).toMatch(/before the trip start date/)
+  })
+  it("uses lead traveller's opportunity when booking has none", () => {
+    expect(pickOpportunity({ insightly_id: 5, travellers: [{ is_lead: true, insightly_id: 9 }] })).toBe(5)
+    expect(pickOpportunity({ insightly_id: null, travellers: [{ is_lead: false, insightly_id: 3 }, { is_lead: true, insightly_id: 9 }] })).toBe(9)
+    expect(pickOpportunity({ insightly_id: null, travellers: [] })).toBeNull()
+  })
+  it('backfillRow dry run writes nothing', async () => {
+    const rpc = vi.fn(), from = vi.fn()
+    const r = await backfillRow({ rpc, from } as never, { booking_id: 'b', opportunity_id: 1, trip_start_date: '2027-03-31' }, true, async () => fx('2027-04-09') as never)
+    expect(r).toBe('would_fill')
+    expect(rpc).not.toHaveBeenCalled(); expect(from).not.toHaveBeenCalled()
   })
 })
