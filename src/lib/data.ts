@@ -5,10 +5,13 @@ import type { Booking, StaffUser } from './types'
 export const BOOKING_SELECT = '*, travellers(*), checklist_items(item,status,note,updated_at,updated_by), addons(*)'
 
 /** PostgREST returns at most 1,000 rows per request, so page until the list is complete. */
-export async function fetchBookings(sb: SupabaseClient): Promise<Booking[]> {
+/** With a destination, only that destination's bookings are read; without, every booking (CSV export). */
+export async function fetchBookings(sb: SupabaseClient, destination?: string): Promise<Booking[]> {
   const out: Booking[] = []
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('bookings').select(BOOKING_SELECT).order('id').range(from, from + 999)
+    let q = sb.from('bookings').select(BOOKING_SELECT)
+    if (destination) q = q.eq('destination', destination)
+    const { data, error } = await q.order('id').range(from, from + 999)
     if (error) throw new Error(error.message)
     out.push(...((data ?? []) as Booking[]))
     if (!data || data.length < 1000) break

@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { fmtBothZones, fmtDateTime, leadName } from '@/lib/format'
 import { fieldLabel } from '@/lib/history-text'
 import { serviceClient } from '@/lib/supabase/service'
+import { activityGroups } from '@/lib/insightly'
 import { updatesOn } from '@/lib/insightly-sync'
 import { requirePerm } from '@/lib/session'
+import { ActivityFilter } from './ActivityFilter'
 
 /**
  * Activity view of the Insightly page. Temporary check page while the Insightly sync settles in (owner, 29 Nov 2026): every opportunity the webhook or the
@@ -23,9 +25,6 @@ const RESULT: Record<string, { label: string; tone: string }> = {
   failed: { label: 'Failed', tone: 'chip-bad' },
 }
 const SHOW = [['all', 'All'], ['new', 'New bookings'], ['updates', 'Updates'], ['skipped', 'Skipped'], ['failed', 'Failed']] as const
-const inShow = (show: string, r: string) =>
-  show === 'all' || (show === 'new' && (r === 'created' || r === 'added_traveller')) || (show === 'updates' && (r === 'updated' || r === 'would_update' || r === 'unchanged'))
-  || show === r
 
 export async function ActivityView({ show: asked }: { show?: string }) {
   const { sb } = await requirePerm('bookings.read')
@@ -37,16 +36,20 @@ export async function ActivityView({ show: asked }: { show?: string }) {
   type Bk = { id: string; trip_code: string | null; travellers: { first_name: string; surname: string; is_lead: boolean; position: number }[] }
   const SEL = 'id,trip_code,travellers(first_name,surname,is_lead,position)'
   const ids = [...new Set(intake.map((e) => e.detail.booking).filter((v): v is string => typeof v === 'string'))]
-  const { data: bks } = ids.length ? await sb.from('bookings').select(SEL).in('id', ids) : { data: [] }
+  const opps = [...new Set(intake.filter((e) => typeof e.detail.booking === 'string' && e.detail.opportunity != null).map((e) => Number(e.detail.opportunity)))]
+  // Bookings and the travellers' current bookings load together; the travellers answer where a gone booking's passenger went.
+  const [{ data: bks }, { data: moved }] = await Promise.all([
+    ids.length ? sb.from('bookings').select(SEL).in('id', ids) : Promise.resolve({ data: [] }),
+    opps.length ? sb.from('travellers').select('insightly_id,booking_id').in('insightly_id', opps) : Promise.resolve({ data: [] }),
+  ])
   const booking = new Map(((bks ?? []) as Bk[]).map((b) => [b.id, b]))
   // A booking that is gone was either merged (its passenger now sits on another booking) or deleted in the app.
-  const gone = [...new Set(intake.filter((e) => typeof e.detail.booking === 'string' && !booking.has(e.detail.booking as string) && e.detail.opportunity != null).map((e) => Number(e.detail.opportunity)))]
-  const { data: moved } = gone.length ? await sb.from('travellers').select('insightly_id,booking_id').in('insightly_id', gone) : { data: [] }
-  const mergedInto = new Map(((moved ?? []) as { insightly_id: number; booking_id: string }[]).map((t) => [Number(t.insightly_id), t.booking_id]))
+  const gone = new Set(intake.filter((e) => typeof e.detail.booking === 'string' && !booking.has(e.detail.booking as string) && e.detail.opportunity != null).map((e) => Number(e.detail.opportunity)))
+  const mergedInto = new Map(((moved ?? []) as { insightly_id: number; booking_id: string }[]).filter((t) => gone.has(Number(t.insightly_id))).map((t) => [Number(t.insightly_id), t.booking_id]))
   const more = [...new Set([...mergedInto.values()])].filter((id) => !booking.has(id))
   if (more.length) { const { data } = await sb.from('bookings').select(SEL).in('id', more); for (const b of (data ?? []) as Bk[]) booking.set(b.id, b) }
-  const rows = intake.filter((e) => inShow(show, String(e.detail.result ?? '')))
-  const count = (k: string) => intake.filter((e) => inShow(k, String(e.detail.result ?? ''))).length
+  const rows = intake
+  const counts = Object.fromEntries(SHOW.map(([k]) => [k, intake.filter((e) => activityGroups(String(e.detail.result ?? '')).includes(k)).length]))
   const lastSweep = sweeps[0]
 
   return (
@@ -59,13 +62,7 @@ export async function ActivityView({ show: asked }: { show?: string }) {
         <div><p className="tile-label">Last daily catch-up</p>
           <p className="font-medium">{lastSweep ? (lastSweep.detail.failed ? `Failed ${fmtDateTime(lastSweep.at)}` : `${fmtDateTime(lastSweep.at)}: ${Number(lastSweep.detail.handled ?? 0)} handled`) : 'Not run yet'}</p></div>
       </section>
-      <nav aria-label="Show" className="seg glass flex-wrap max-sm:grid max-sm:grid-cols-2">
-        {SHOW.map(([k, label]) => (
-          <Link key={k} href={k === 'all' ? '/admin/insightly' : `/admin/insightly?show=${k}`} aria-current={show === k ? 'page' : undefined} className="seg-item max-sm:justify-between">
-            {label}<span className="seg-count">{count(k)}</span>
-          </Link>
-        ))}
-      </nav>
+      <ActivityFilter items={SHOW} counts={counts} initial={show}>
       <div className="tile !p-0 overflow-x-auto">
         <table className="stack-table w-full">
           <thead><tr><th className="th">When</th><th className="th">Result</th><th className="th">Booking</th><th className="th">Details</th><th className="th">Opportunity</th></tr></thead>
@@ -77,7 +74,7 @@ export async function ActivityView({ show: asked }: { show?: string }) {
               const into = !b && d.opportunity != null && mergedInto.has(Number(d.opportunity)) ? booking.get(mergedInto.get(Number(d.opportunity))!) : undefined
               const fields = Array.isArray(d.fields) ? (d.fields as string[]) : []
               return (
-                <tr key={e.id} className="row-hover">
+                <tr key={e.id} className="row-hover" data-g={activityGroups(String(d.result ?? '')).join(' ')}>
                   <td className="td whitespace-nowrap text-sm" title={fmtBothZones(e.at)}>{fmtDateTime(e.at)}<span className="block text-xs text-muted">{d.via === 'sweep' ? 'Daily catch-up' : 'Webhook'}</span></td>
                   <td className="td"><span className={`chip ${r.tone}`}>{r.label}</span></td>
                   <td className="td stack-full">{b
@@ -97,10 +94,11 @@ export async function ActivityView({ show: asked }: { show?: string }) {
                 </tr>
               )
             })}
-            {!rows.length && <tr><td className="td text-muted" colSpan={5}>Nothing here yet.</td></tr>}
+            <tr data-empty=""><td className="td text-muted" colSpan={5}>Nothing here yet.</td></tr>
           </tbody>
         </table>
       </div>
+      </ActivityFilter>
     </div>
   )
 }
