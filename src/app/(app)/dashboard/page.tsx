@@ -37,12 +37,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const today = todayISO()
   // Counts and links match the lists they open, which show the chosen destination only.
   const dest = await getDestination()
-  const [everything, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
+  const [bookings, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb, dest), fetchRefs(sb), fetchLeads(sb),
     perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     sb.from('tasks').select('assigned_to,due_date,status').eq('destination', dest).neq('status', 'done').limit(2000),
     sb.from('complaints').select('contact_date,resolved_date,handled_by').eq('destination', dest).is('resolved_date', null).limit(2000),
   ])
-  const bookings = everything.filter((b) => b.destination === dest)
   const routes = allRoutes.filter((r) => r.destination === dest)
   const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'done')

@@ -23,8 +23,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const dest = await requireDestination('/bookings')
   const today = todayISO()
   const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
-  const [everything, { routes, users }, leads] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb)])
-  const all = everything.filter((b) => b.destination === dest)
+  const [all, { routes, users }, leads] = await Promise.all([fetchBookings(sb, dest), fetchRefs(sb), fetchLeads(sb)])
   const ctx = { today, userId: me.id, leads }
 
   // Month quick filter: ?month=YYYY-MM shows every booking starting in that month, whatever the view tab.
