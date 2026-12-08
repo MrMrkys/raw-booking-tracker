@@ -437,6 +437,13 @@ describe('Insightly sync (spec 004)', () => {
     await expect(apply(id, {}, { is_lead: false })).rejects.toThrow(/not owned by Insightly/)
   })
 
+  it('syncs trip_end_date like other owned fields', async () => {
+    const { id } = (await newBooking('S105')).rows[0]
+    expect(await apply(id, { trip_end_date: '2027-04-09' })).toContain('trip_end_date')
+    expect(await val(id, 'trip_end_date')).toBe('2027-04-09')
+    expect(await apply(id, { trip_end_date: '2027-04-09' })).toEqual([]) // unchanged
+  })
+
   it('cannot be called by signed-in users', async () => {
     const { id } = (await newBooking('S104')).rows[0]
     await expect(as('admin', () => apply(id, { special_requests: 'x' }))).rejects.toThrow(/permission denied/)

@@ -148,3 +148,14 @@ Supersedes, for these points only, older lines above: migrations 0022 and 0023 a
 - **Reviewer's minor findings (PR 33), not fixed:** Activity filter stays selected when the Activity card is clicked again (fix: `key={show}`); "Nothing here yet." row loses its stacked style on phones; migration 0023 nests the wrapper if run twice (already applied, safe); the policy test would accept a correlated `(select can(col) …)`; filter buttons use `aria-current` instead of `aria-pressed`.
 - **Accepted trade-off:** another person's change, or an Insightly update, can take up to 30 s to show on a page you revisit.
 - **Housekeeping:** `graphify-out/` and `.design-preview/` are untracked; add to `.gitignore` or commit.
+- **Run End dates fill after 0024 + deploy** (see "9 Dec 2026: Trip end date" below).
+
+## 9 Dec 2026: Trip end date (branch feat/booking-end-date)
+
+- **What was added.** Column `bookings.trip_end_date` (migration 0024), filled from Insightly `OPPORTUNITY_FIELD_24` (Return / End date). It is the last day of the walk. It shows on the booking page, and the Insightly webhook and the daily sweep keep it in step. Trip length = end − start + 1 days, via `tripDays` in `src/lib/dates.ts`.
+- **Rollout, in this order.**
+  1. Apply `supabase/migrations/0024_trip_end_date.sql` in the Supabase SQL editor **before merging to `main`** (`main` deploys itself). Without it every booking save, every booking Insightly creates and every sync update with an end date fails. The migration is safe to run twice.
+  2. Merge to `main` (deploys).
+  3. Straight after the deploy: Admin > Insightly > End dates, run "Check (dry run)", review the counts, then run "Fill end dates". Do it at once: sync updates that arrive in between post their standing checks again.
+- **Rules.** A blank end date in Insightly never clears the tracker's end date. The app never writes to Insightly. An Insightly end date before the trip start (the start the booking will have after the update) is not copied and is flagged; a new start after the stored end date is flagged too. Staff who cannot edit Insightly fields are not blocked by a date rule between two Insightly fields (for example end before start); admins still are.
+- **End dates fill.** Uses the booking's own opportunity, else the lead traveller's. A lead traveller's opportunity is used only when its start date matches the tracker's ("start date differs in Insightly" otherwise; nothing written). An "end before start" flag is added once per booking, not again on a re-run. Limitation: an end date filled from a lead traveller's opportunity is not kept in step by the sync afterwards (the sync follows the booking's own opportunity only).

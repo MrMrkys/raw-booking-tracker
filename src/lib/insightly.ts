@@ -96,6 +96,10 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 export const FIRST_WALK_DATE = '2027-01-01'
 /** Trip Start Date as given by Insightly ('yyyy-mm-dd'), or null when blank. The name date is not used: no guessing. */
 export const startDateOf = (f: Flat) => day(f.OPPORTUNITY_FIELD_3)
+/** Return / End date (the last day of the walk) as given by Insightly, or null when blank. */
+export const endDateOf = (f: Flat) => day(f.OPPORTUNITY_FIELD_24)
+/** The one wording for an end date that is not copied; the sync and the backfill compare notes by it. */
+export const endBeforeStart = (end: string, start: string) => `the Insightly end date (${end}) is before the trip start date (${start}); not copied`
 /** Skip reason when the walk starts before FIRST_WALK_DATE, else null. */
 export function beforeFirstWalk(start: string | null | undefined): string | null {
   return start && start < FIRST_WALK_DATE ? `Walk starts ${start}, before ${FIRST_WALK_DATE.slice(0, 4)}` : null
@@ -103,7 +107,7 @@ export function beforeFirstWalk(start: string | null | undefined): string | null
 
 /** Booking fields Insightly owns (spec 004 mapping table). The sync may only write these. */
 export const INSIGHTLY_BOOKING_FIELDS = [
-  'trip_code', 'vt_ref', 'trip_start_date', 'trip_description', 'opportunity_name', 'status', 'date_booked', 'deposit_paid',
+  'trip_code', 'vt_ref', 'trip_start_date', 'trip_end_date', 'trip_description', 'opportunity_name', 'status', 'date_booked', 'deposit_paid',
   'price_pp', 'discount_pp', 'pax_count', 'date_leaving_aus', 'travel_agent_name', 'sales_agent_id', 'special_requests', 'client_expectations',
 ] as const
 /** Lead-traveller fields Insightly owns. */
@@ -167,6 +171,9 @@ export function ownedFields(x: Fetched, users: Agent[]): Owned {
   const prefix = tripPrefix(f)
   const start = day(f.OPPORTUNITY_FIELD_3)
   put('trip_start_date', start)
+  const end = endDateOf(f)
+  if (end && start && end < start) checks.push(endBeforeStart(end, start))
+  else put('trip_end_date', end)
   if (prefix && start) put('trip_code', `${prefix}_${start.replace(/-/g, '.')}`)
   put('vt_ref', text(f.VT_reference__c) ?? text(f.VT_reference___c))
   put('trip_description', text(f.OPPORTUNITY_DETAILS))
@@ -286,7 +293,7 @@ export function mapOpportunity(f: Flat, contact: Contact, ownerEmail: string | n
 }
 
 /** What an update would change, decided before it is applied, plus anything staff must check. Pure, for tests. */
-export type Current = { status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null }
+export type Current = { status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null; trip_start_date: string | null; trip_end_date: string | null; insightly_values?: Record<string, unknown> | null }
 export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], vtTakenElsewhere: boolean): { booking: Record<string, unknown>; checks: string[] } {
   const booking = { ...o.booking }
   const checks = [...o.checks]
@@ -304,6 +311,18 @@ export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], v
   if (cur.status === 'won' && booking.status === 'open') checks.push('Insightly moved this booking from WON back to Open; the deposit date was kept')
   // The deposit date only fills a blank (FR-012).
   if (cur.deposit_paid) delete booking.deposit_paid
+  // The end date is checked against the start the booking will have after this update. Like apply_insightly_update,
+  // Insightly's start only replaces the tracker's when Insightly itself changed it since the last value received.
+  const sent = booking.trip_start_date as string | undefined
+  const start = sent && sent !== cur.insightly_values?.trip_start_date ? sent : cur.trip_start_date
+  const end = booking.trip_end_date as string | undefined
+  if (end && start && end < start) {
+    const c = endBeforeStart(end, start)
+    if (!checks.includes(c)) checks.push(c)
+    delete booking.trip_end_date
+  } else if (!end && start !== cur.trip_start_date && cur.trip_end_date && start && cur.trip_end_date < start) {
+    checks.push(`the trip end date (${cur.trip_end_date}) is now before the new start date (${start}); please check`)
+  }
   return { booking, checks }
 }
 

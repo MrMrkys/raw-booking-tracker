@@ -60,6 +60,7 @@ export function BookingSection({ b = {}, routes, users, meId, owned = NONE, with
       </Field>
       <Field label="Passenger count" name="pax_count" owned={f('pax_count')}>{txt(o, 'pax_count', b.pax_count, { type: 'number', min: 1, max: 99, step: 1, inputMode: 'numeric' })}</Field>
       <Field label="Trip start date" name="trip_start_date" owned={f('trip_start_date')}>{txt(o, 'trip_start_date', b.trip_start_date, { type: 'date', required: true })}</Field>
+      <Field label="Trip end date" name="trip_end_date" owned={f('trip_end_date')}>{txt(o, 'trip_end_date', b.trip_end_date, { type: 'date' })}</Field>
       <Field label="Trip description" name="trip_description" wide owned={f('trip_description')}>{txt(o, 'trip_description', b.trip_description)}</Field>
       {b.opportunity_name && <div className="sm:col-span-2"><p className="label">Opportunity name<InsightlyBadge /></p><p className="min-h-9 flex items-center text-sm break-words">{b.opportunity_name}</p></div>}
       {!!b.extra_vt_refs?.length && <Kept label="Other VT references" value={b.extra_vt_refs.join(', ')} />}

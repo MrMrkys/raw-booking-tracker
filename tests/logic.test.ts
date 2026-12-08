@@ -1,10 +1,11 @@
 import { historyText, type HistRow } from '@/lib/history-text'
-import { groupKey, realChanges, activityGroups } from '@/lib/insightly'
-import { describe, expect, it } from 'vitest'
+import { groupKey, realChanges, activityGroups, INSIGHTLY_BOOKING_FIELDS } from '@/lib/insightly'
+import { describe, expect, it, vi } from 'vitest'
+import { backfillRow, endDateFor, pickOpportunity } from '@/lib/end-date-backfill'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
-import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
+import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
+import { beforeFirstWalk, endBeforeStart, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -44,14 +45,31 @@ describe('findDateInText (Ops and PI log cells)', () => {
 })
 
 describe('date rules (FR-022, FR-093)', () => {
+  it('end date before start is refused', () => {
+    expect(validateDates({ trip_start_date: '2027-04-09', trip_end_date: '2027-03-31' })).toContain('Trip end is before trip start')
+  })
   it('rejects impossible combinations', () => {
     const e = validateDates({ date_booked: '2026-07-10', deposit_paid: '2026-07-01', paid_in_full: '2026-06-01', trip_start_date: '2027-04-01' })
     expect(e).toEqual(expect.arrayContaining(['Deposit paid is before booked', 'Paid in full is before booked', 'Paid in full is before deposit paid']))
     expect(validateDates({ date_booked: '2026-07-10', deposit_paid: '2026-07-12' })).toEqual([])
   })
+  it('validateDates skips a pair whose two fields are both locked', () => {
+    const b = { trip_start_date: '2027-04-09', trip_end_date: '2027-03-31', date_booked: '2026-07-10', deposit_paid: '2026-07-01' }
+    const locked = new Set(['trip_start_date', 'trip_end_date'])
+    const e = validateDates(b, (a, z) => locked.has(a) && locked.has(z))
+    expect(e.join()).not.toMatch(/Trip end/)
+    expect(e.join()).toMatch(/Deposit/)
+  })
   it('flags the wrong-year typo seen in the sheets', () => {
     const w = suspiciousDates({ date_booked: '2026-07-13', welcome_letter_sent: '2027-07-13', trip_start_date: '2027-04-10' })
     expect(w).toHaveLength(1)
+  })
+  it('tripDays counts both ends', () => {
+    expect(tripDays('2027-03-31', '2027-04-09')).toBe(10)
+    expect(tripDays('2027-03-31', '2027-03-31')).toBe(1) // same day is 1
+    expect(tripDays('2027-03-31', null)).toBeNull()
+    expect(tripDays(null, '2027-04-09')).toBeNull()
+    expect(tripDays('2027-04-09', '2027-03-31')).toBeNull() // end before start
   })
 })
 
@@ -75,7 +93,7 @@ describe('numbers', () => {
 
 const base = (o: Partial<Booking> = {}): Booking => ({
   id: 'b1', vt_ref: 'A100', extra_vt_refs: [], route_id: 'r1', trip_code: 'ESC1FL_2027.04.17', insightly_url: null, insightly_id: null, source: 'manual', needs_review: false, trip_description: null,
-  trip_start_date: '2027-04-17', pax_count: null, status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
+  trip_start_date: '2027-04-17', trip_end_date: null, pax_count: null, status: 'won', sales_agent_id: 'u1', ops_owner_id: null, travel_agent_name: null,
   special_requests: null, client_expectations: null, may_contact: 'unrecorded', destination: 'camino', cs_followup: null,
   date_booked: '2026-07-01', welcome_letter_sent: '2026-07-02', deposit_paid: '2026-07-03', paid_in_full: null,
   pack_mailed: null, app_pdf_sent: null, date_leaving_aus: null, accommodation_requested: null,
@@ -422,6 +440,19 @@ describe('Insightly sync: owned fields (spec 004)', () => {
   it('only sets the deposit date for WON', () => {
     expect(ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN' } }, users).booking).not.toHaveProperty('deposit_paid')
   })
+  it('maps the Return / End date', () => {
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: '2027-09-11T00:00:00Z' } }, users)
+    expect(o.booking.trip_end_date).toBe('2027-09-11')
+    expect(INSIGHTLY_BOOKING_FIELDS).toContain('trip_end_date')
+  })
+  it('blank end date is left out', () => {
+    expect('trip_end_date' in ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: null } }, users).booking).toBe(false)
+  })
+  it('end before start is flagged, not copied', () => {
+    const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_FIELD_24: '2027-08-30' } }, users)
+    expect('trip_end_date' in o.booking).toBe(false)
+    expect(o.checks).toContain('the Insightly end date (2027-08-30) is before the trip start date (2027-09-02); not copied')
+  })
   it('formats dietary and medical details from the contact, one line each', () => {
     expect(formatHealth({ CONTACT_FIELD_12: 'Vegetarian', CONTACT_FIELD_43: 'no mushrooms', CONTACT_FIELD_31: 'Yes', CONTACT_FIELD_40: 'penicillin', CONTACT_FIELD_32: 'Yes', CONTACT_FIELD_33: 'No' }))
       .toBe('Dietary: Vegetarian, no mushrooms\nAllergies: penicillin\nRegular medication: Yes (no details given)')
@@ -430,12 +461,33 @@ describe('Insightly sync: owned fields (spec 004)', () => {
   it('flags route changes, VT clashes and WON back to Open, and keeps an existing deposit date', () => {
     const routes = [{ id: 'r-fr', name: 'Camino Francés', code_prefix: 'ESC' }, { id: 'r-pt', name: 'Camino Portugués', code_prefix: 'POC' }]
     const o = ownedFields({ ...x, flat: { ...f, OPPORTUNITY_STATE: 'OPEN', OPPORTUNITY_FIELD_23: 'POC1' } }, users)
-    const u = updateChecks({ ...f, OPPORTUNITY_FIELD_23: 'POC1' }, o, { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT1' }, routes, true)
+    const u = updateChecks({ ...f, OPPORTUNITY_FIELD_23: 'POC1' }, o, { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT1', trip_start_date: '2027-09-02', trip_end_date: null }, routes, true)
     expect(u.booking).not.toHaveProperty('vt_ref')
     expect(u.booking).not.toHaveProperty('route_id')
     expect(u.checks.join(' | ')).toMatch(/belongs to Camino Portugués.*already on another booking.*WON back to Open/)
-    const w = updateChecks(f, ownedFields(x, users), { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT9' }, routes, false)
+    const w = updateChecks(f, ownedFields(x, users), { status: 'won', deposit_paid: '2026-11-01', route_id: 'r-fr', vt_ref: 'VT9', trip_start_date: '2027-09-02', trip_end_date: null }, routes, false)
     expect(w.booking).not.toHaveProperty('deposit_paid')
+  })
+  const cur = { status: 'open', deposit_paid: null, route_id: 'r-fr', vt_ref: 'VT9', trip_start_date: '2027-09-02', trip_end_date: null }
+  it('updateChecks drops an Insightly end date before the tracker start', () => {
+    const g = { ...f, OPPORTUNITY_FIELD_3: null, OPPORTUNITY_FIELD_24: '2027-08-30' }
+    const u = updateChecks(g, ownedFields({ ...x, flat: g }, users), cur, [], false)
+    expect(u.booking).not.toHaveProperty('trip_end_date')
+    expect(u.checks.filter(c => /end date/.test(c))).toEqual(['the Insightly end date (2027-08-30) is before the trip start date (2027-09-02); not copied'])
+  })
+  it('updateChecks flags when the new start passes the stored end', () => {
+    const g = { ...f, OPPORTUNITY_FIELD_3: '2027-09-20' }
+    const u = updateChecks(g, ownedFields({ ...x, flat: g }, users), { ...cur, trip_end_date: '2027-09-11' }, [], false)
+    expect(u.checks).toContain('the trip end date (2027-09-11) is now before the new start date (2027-09-20); please check')
+    const ok = updateChecks(f, ownedFields(x, users), { ...cur, trip_end_date: '2027-09-11' }, [], false)
+    expect(ok.checks.join()).not.toMatch(/end date/)
+  })
+  it('updateChecks uses the tracker start when Insightly did not change it', () => {
+    // An admin moved the start to 5 Sep; Insightly still says 2 Sep (already received), so the RPC keeps 5 Sep.
+    const g = { ...f, OPPORTUNITY_FIELD_24: '2027-09-03' }
+    const u = updateChecks(g, ownedFields({ ...x, flat: g }, users), { ...cur, trip_start_date: '2027-09-05', insightly_values: { trip_start_date: '2027-09-02' } }, [], false)
+    expect(u.booking).not.toHaveProperty('trip_end_date')
+    expect(u.checks).toContain(endBeforeStart('2027-09-03', '2027-09-05'))
   })
 })
 
@@ -557,5 +609,50 @@ describe('server actions and the 30 s page reuse', () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+})
+
+describe('end date backfill', () => {
+  const fx = (v: unknown) => ({ flat: { OPPORTUNITY_FIELD_24: v, OPPORTUNITY_FIELD_3: '2027-03-31' }, contact: null, ownerEmail: null, agency: null })
+  it('endDateFor', () => {
+    expect(endDateFor(fx('2027-04-09T00:00:00Z'), '2027-03-31')).toEqual({ end: '2027-04-09', check: null })
+    expect(endDateFor(fx(null), '2027-03-31')).toEqual({ end: null, check: null })
+    expect(endDateFor(fx('2027-03-01'), '2027-03-31').end).toBeNull()
+    expect(endDateFor(fx('2027-03-01'), '2027-03-31').check).toMatch(/before the trip start date/)
+  })
+  it("uses lead traveller's opportunity when booking has none", () => {
+    expect(pickOpportunity({ insightly_id: 5, travellers: [{ is_lead: true, insightly_id: 9 }] })).toEqual({ id: 5, via: 'booking' })
+    expect(pickOpportunity({ insightly_id: null, travellers: [{ is_lead: false, insightly_id: 3 }, { is_lead: true, insightly_id: 9 }] })).toEqual({ id: 9, via: 'traveller' })
+    expect(pickOpportunity({ insightly_id: null, travellers: [] })).toBeNull()
+  })
+  it('backfillRow dry run writes nothing', async () => {
+    const rpc = vi.fn(), from = vi.fn()
+    const r = await backfillRow({ rpc, from } as never, { booking_id: 'b', opportunity_id: 1, trip_start_date: '2027-03-31', via: 'booking' }, true, async () => fx('2027-04-09') as never)
+    expect(r).toBe('would_fill')
+    expect(rpc).not.toHaveBeenCalled(); expect(from).not.toHaveBeenCalled()
+  })
+  const mockSb = (existing: boolean) => {
+    const insert = vi.fn(async () => ({ error: null })), rpc = vi.fn()
+    const chain: Record<string, unknown> = {}
+    Object.assign(chain, { select: () => chain, eq: () => chain, update: () => chain, insert, limit: async () => ({ data: existing ? [{ id: 'n' }] : [] }) })
+    return { sb: { from: () => chain, rpc } as never, insert, rpc }
+  }
+  const row = { booking_id: 'b', opportunity_id: 1, trip_start_date: '2027-03-31', via: 'booking' as const }
+  it('backfillRow flags an end before start once', async () => {
+    const fresh = mockSb(false)
+    expect(await backfillRow(fresh.sb, row, false, async () => fx('2027-03-01') as never)).toBe('before_start')
+    expect(fresh.insert).toHaveBeenCalledWith(expect.objectContaining({ booking_id: 'b', body: expect.stringMatching(/^From Insightly, please check: the Insightly end date \(2027-03-01\)/) }))
+    expect(fresh.rpc).not.toHaveBeenCalled()
+    const again = mockSb(true)
+    expect(await backfillRow(again.sb, row, false, async () => fx('2027-03-01') as never)).toBe('before_start')
+    expect(again.insert).not.toHaveBeenCalled()
+    expect(again.rpc).not.toHaveBeenCalled()
+  })
+  it("backfillRow skips a lead traveller's opportunity with another start date", async () => {
+    const m = mockSb(false)
+    const other = { ...fx('2027-04-09'), flat: { OPPORTUNITY_FIELD_24: '2027-04-09', OPPORTUNITY_FIELD_3: '2027-03-30' } }
+    expect(await backfillRow(m.sb, { ...row, via: 'traveller' }, false, async () => other as never)).toBe('start_differs')
+    expect(m.rpc).not.toHaveBeenCalled(); expect(m.insert).not.toHaveBeenCalled()
+    expect(await backfillRow(m.sb, { ...row, via: 'traveller' }, true, async () => fx('2027-04-09') as never)).toBe('would_fill')
   })
 })

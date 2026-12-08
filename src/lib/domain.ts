@@ -63,7 +63,7 @@ export const ITEM_TODO: Record<string, string> = {
 
 export const DATE_FIELDS = [...MILESTONES, ...OTHER_DATES].map((d) => d.key)
 export const DATE_LABEL: Record<string, string> = Object.fromEntries(
-  [...MILESTONES, ...OTHER_DATES, { key: 'trip_start_date', label: 'Trip start' }].map((d) => [d.key, d.label]),
+  [...MILESTONES, ...OTHER_DATES, { key: 'trip_start_date', label: 'Trip start' }, { key: 'trip_end_date', label: 'Trip end' }].map((d) => [d.key, d.label]),
 )
 
 // FR-014: statuses follow the Insightly Current State. WON is used only once the deposit is paid.

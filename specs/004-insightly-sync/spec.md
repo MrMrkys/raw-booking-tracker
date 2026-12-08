@@ -165,6 +165,7 @@ Insightly-owned (synced on create **and** update):
 | Trip code | Trip Code (`OPPORTUNITY_FIELD_23`), else first part of Opportunity Name | Opportunity | As today |
 | VT reference | VT reference (`VT_reference__c`, then `VT_reference___c`) | Opportunity | Must stay unique |
 | Trip start date | Trip Start Date (`OPPORTUNITY_FIELD_3`) | Opportunity | Flag if it differs from the date in the name |
+| Trip end date *(new)* | Return / End date (`OPPORTUNITY_FIELD_24`) | Opportunity | Not copied if before the start date; flagged |
 | Trip description | Description (`OPPORTUNITY_DETAILS`) | Opportunity | `[Decided]` replaces today's rule (route part of the name) |
 | Opportunity name *(new)* | Opportunity Name (`OPPORTUNITY_NAME`) | Opportunity | Stored and searchable |
 | Status | Current State (`OPPORTUNITY_STATE`) | Opportunity | FR-011 |

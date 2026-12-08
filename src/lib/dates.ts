@@ -64,13 +64,20 @@ export function findDateInText(text: string, defaultYear: number): string | null
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5)
 
+/** Inclusive trip length in days; null when a date is missing or the end is before the start. */
+export function tripDays(start: string | null | undefined, end: string | null | undefined): number | null {
+  if (!start || !end) return null
+  const n = daysBetween(start, end) + 1
+  return n >= 1 ? n : null
+}
+
 type D = Partial<Record<string, string | null | undefined>>
 
-/** FR-022: combinations that cannot be true. */
-export function validateDates(b: D): string[] {
+/** FR-022: combinations that cannot be true. `skip` leaves out a pair the person cannot change (both fields locked). */
+export function validateDates(b: D, skip?: (a: string, z: string) => boolean): string[] {
   const out: string[] = []
   const before = (a: string, z: string) => {
-    if (b[a] && b[z] && b[a]! < b[z]!) out.push(`${DATE_LABEL[a]} is before ${DATE_LABEL[z].toLowerCase()}`)
+    if (b[a] && b[z] && b[a]! < b[z]! && !skip?.(a, z)) out.push(`${DATE_LABEL[a]} is before ${DATE_LABEL[z].toLowerCase()}`)
   }
   before('deposit_paid', 'date_booked')
   before('paid_in_full', 'date_booked')
@@ -78,6 +85,7 @@ export function validateDates(b: D): string[] {
   before('welcome_letter_sent', 'date_booked')
   before('trip_start_date', 'date_booked')
   before('trip_start_date', 'date_leaving_aus')
+  before('trip_end_date', 'trip_start_date')
   return out
 }
 
