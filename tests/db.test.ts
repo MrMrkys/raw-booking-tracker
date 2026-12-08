@@ -466,3 +466,13 @@ describe('One booking per group of passengers (0020)', () => {
     await expect(as('admin', () => applyT(t, { surname: 'X' }))).rejects.toThrow(/permission denied/)
   })
 })
+
+describe('access rules', () => {
+  it('evaluate can() once per statement, never per row', async () => {
+    const r = await db.query<{ name: string; expr: string }>(
+      `select tablename || '.' || policyname as name, coalesce(qual, '') || ' ' || coalesce(with_check, '') as expr from pg_policies where schemaname = 'public'`)
+    expect(r.rows.length).toBeGreaterThan(40)
+    const bare = r.rows.filter((p) => /can\(/i.test(p.expr.replace(/SELECT can\(/gi, '')))
+    expect(bare.map((p) => p.name)).toEqual([])
+  })
+})
