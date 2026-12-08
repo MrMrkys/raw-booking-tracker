@@ -21,7 +21,7 @@ Sample 45757330: start `2027-03-31`, end `2027-04-09`, Insightly trip length `OP
 - **UI:** "Trip end date" next to Trip start date in `BookingFields.tsx`, with the Insightly badge; read-only for non-admins, editable by admins (same as start date).
 - **Sync:** `ownedFields` puts `trip_end_date` from `day(f.OPPORTUNITY_FIELD_24)`; add to `INSIGHTLY_BOOKING_FIELDS`. Existing rules apply: blank never clears, changes only when Insightly changed it (`insightly_values`).
 - **Duration:** derived, not stored: `end − start + 1` days (matches Insightly's 10 for the sample). One helper in `dates.ts`; returns null when either date is missing.
-- **Backfill:** one-off admin run, dry run first, over every Insightly-linked booking: the booking's own opportunity (`bookings.insightly_id`), else its lead traveller's (`travellers.insightly_id`). Writes only `trip_end_date`, only when blank or different from Insightly. Reports counts: filled, blank in Insightly, end before start, failed.
+- **Backfill:** one-off admin run, dry run first, over every Insightly-linked booking: the booking's own opportunity (`bookings.insightly_id`), else its lead traveller's (`travellers.insightly_id`). Writes only `trip_end_date`, only where the tracker's end date is blank (later changes are kept in step by the sync). Reports counts: filled, blank in Insightly, end before start, failed.
 
 ## Edge cases
 - Blank in Insightly: stays blank, no note.
