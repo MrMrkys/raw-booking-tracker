@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { endDatesNext, type EndCounts } from './actions'
 
-const LABELS: [keyof EndCounts, string][] = [['filled', 'filled'], ['would_fill', 'would fill'], ['blank', 'blank in Insightly'], ['before_start', 'end before start'], ['no_link', 'no Insightly link'], ['failed', 'failed']]
+const LABELS: [keyof EndCounts, string][] = [['filled', 'filled'], ['would_fill', 'would fill'], ['blank', 'blank in Insightly'], ['before_start', 'end before start'], ['no_link', 'no Insightly link'], ['unchanged', 'already up to date'], ['failed', 'failed']]
 const line = (c: EndCounts) => LABELS.filter(([k]) => c[k]).map(([k, l]) => `${c[k]} ${l}`).join(', ') || 'nothing to do'
 
 /** Temporary (9 Dec 2026): fills the trip end date on existing bookings from Insightly. Check changes nothing. */
@@ -22,13 +22,17 @@ export function Runner() {
     start(async () => {
       const total: EndCounts = {}
       let cursor: string | null = null
-      do {
-        const r = await endDatesNext(cursor, dry)
-        for (const [k, v] of Object.entries(r.counts)) total[k as keyof EndCounts] = (total[k as keyof EndCounts] ?? 0) + v
-        if (r.error) { setMsg({ text: `Stopped: ${r.error}. So far: ${line(total)}`, error: true }); break }
-        cursor = r.cursor
-        setMsg({ text: `${cursor ? 'Working… ' : 'Done. '}${line(total)}`, error: false })
-      } while (cursor)
+      try {
+        do {
+          const r = await endDatesNext(cursor, dry)
+          for (const [k, v] of Object.entries(r.counts)) total[k as keyof EndCounts] = (total[k as keyof EndCounts] ?? 0) + v
+          if (r.error) { setMsg({ text: `Stopped: ${r.error}. So far: ${line(total)}`, error: true }); break }
+          cursor = r.cursor
+          setMsg({ text: `${cursor ? 'Working… ' : 'Done. '}${line(total)}`, error: false })
+        } while (cursor)
+      } catch (e) {
+        setMsg({ text: `Stopped: ${e instanceof Error ? e.message : 'the request failed'}. So far: ${line(total)}`, error: true })
+      }
       router.refresh()
     })
   }
