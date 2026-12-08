@@ -5,7 +5,7 @@ import { backfillRow, endDateFor, pickOpportunity } from '@/lib/end-date-backfil
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
+import { beforeFirstWalk, endBeforeStart, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -481,6 +481,13 @@ describe('Insightly sync: owned fields (spec 004)', () => {
     expect(u.checks).toContain('the trip end date (2027-09-11) is now before the new start date (2027-09-20); please check')
     const ok = updateChecks(f, ownedFields(x, users), { ...cur, trip_end_date: '2027-09-11' }, [], false)
     expect(ok.checks.join()).not.toMatch(/end date/)
+  })
+  it('updateChecks uses the tracker start when Insightly did not change it', () => {
+    // An admin moved the start to 5 Sep; Insightly still says 2 Sep (already received), so the RPC keeps 5 Sep.
+    const g = { ...f, OPPORTUNITY_FIELD_24: '2027-09-03' }
+    const u = updateChecks(g, ownedFields({ ...x, flat: g }, users), { ...cur, trip_start_date: '2027-09-05', insightly_values: { trip_start_date: '2027-09-02' } }, [], false)
+    expect(u.booking).not.toHaveProperty('trip_end_date')
+    expect(u.checks).toContain(endBeforeStart('2027-09-03', '2027-09-05'))
   })
 })
 

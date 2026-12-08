@@ -22,13 +22,16 @@ export function Runner() {
     start(async () => {
       const total: EndCounts = {}
       let cursor: string | null = null
+      let firstError: string | undefined
       try {
         do {
           const r = await endDatesNext(cursor, dry)
           for (const [k, v] of Object.entries(r.counts)) total[k as keyof EndCounts] = (total[k as keyof EndCounts] ?? 0) + v
           if (r.error) { setMsg({ text: `Stopped: ${r.error}. So far: ${line(total)}`, error: true }); break }
+          firstError ??= r.firstError
           cursor = r.cursor
-          setMsg({ text: `${cursor ? 'Working… ' : 'Done. '}${line(total)}`, error: false })
+          // A run with failures keeps its message on screen, with the first reason, like other errors.
+          setMsg({ text: `${cursor ? 'Working… ' : 'Done. '}${line(total)}${firstError ? `. First failure: ${firstError}` : ''}`, error: !cursor && !!firstError })
         } while (cursor)
       } catch (e) {
         setMsg({ text: `Stopped: ${e instanceof Error ? e.message : 'the request failed'}. So far: ${line(total)}`, error: true })

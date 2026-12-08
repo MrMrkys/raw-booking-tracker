@@ -16,8 +16,8 @@ const now = () => new Date()
 /** Passengers of one group book within this time of each other. */
 const GROUP_WINDOW_MS = 24 * 3600e3
 const CLOSED = ['lost', 'abandoned', 'suspended']
-const BOOKING_COLS = 'id,status,deposit_paid,route_id,vt_ref,trip_start_date,trip_end_date,created_at'
-type Cur = { id: string; status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null; trip_start_date: string | null; trip_end_date: string | null }
+const BOOKING_COLS = 'id,status,deposit_paid,route_id,vt_ref,trip_start_date,trip_end_date,insightly_values,created_at'
+type Cur = { id: string; status: string; deposit_paid: string | null; route_id: string; vt_ref: string | null; trip_start_date: string | null; trip_end_date: string | null; insightly_values: Record<string, unknown> | null }
 type Group = { id: string; route_id: string; trip_start_date: string | null; travellers: { first_name: string; surname: string }[] }
 const GROUP_COLS = 'id,route_id,trip_start_date,travellers(id,first_name,surname)'
 
