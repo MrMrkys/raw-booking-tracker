@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
-import { beforeFirstWalk, flattenOpportunity, formatHealth, mapOpportunity, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
+import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
 import { matchRoute } from '@/lib/routes'
@@ -496,5 +496,20 @@ describe('backfillCandidates', () => {
   it('takes new-destination and Madeira opportunities that would make a booking, never Camino or linked ones', () => {
     const page = [opp(1, 'JPK1KK'), opp(2, 'ESC1TM'), opp(3, 'POM107'), opp(4, 'JPN1W7', 'LOST'), opp(5, 'JPN1W7', 'OPEN', '2026-05-01T00:00:00Z'), opp(6, 'UKW113'), opp(7, 'JPS3NS')]
     expect(backfillCandidates(page, routes, new Set([7]))).toEqual([{ id: 1, destination: 'jp' }, { id: 3, destination: 'camino' }])
+  })
+})
+
+describe('legacyLinkAllowed', () => {
+  const routes = [
+    { id: 'pc', name: 'Camino Portugués', code_prefix: 'POC', active: true, destination: 'camino' },
+    { id: 'uk', name: 'United Kingdom', code_prefix: 'UK', active: true, destination: 'uk' },
+  ]
+  const f = (code: string) => ({ OPPORTUNITY_FIELD_23: code })
+  it('never links an opportunity to an old-sheet booking of another destination by VT reference', () => {
+    expect(legacyLinkAllowed(f('UKC2EG'), 'pc', routes)).toBe(false)
+  })
+  it('keeps the Camino link, and links when the trip code has no route (as before)', () => {
+    expect(legacyLinkAllowed(f('POC118'), 'pc', routes)).toBe(true)
+    expect(legacyLinkAllowed(f('ZZZ999'), 'pc', routes)).toBe(true)
   })
 })

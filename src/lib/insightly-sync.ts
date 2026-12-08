@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { beforeFirstWalk, crmUrl, fetchOpportunity, groupKey, mapOpportunity, ownedFields, realChanges, startDateOf, updateChecks, type Fetched } from './insightly'
+import { beforeFirstWalk, crmUrl, fetchOpportunity, groupKey, legacyLinkAllowed, mapOpportunity, ownedFields, realChanges, startDateOf, updateChecks, type Fetched } from './insightly'
 
 export type SyncResult =
   | { status: 'created'; booking: string }
@@ -30,7 +30,7 @@ const oppLink = (id: number) => `${crmUrl()}/details/Opportunity/${id}`
  */
 export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dry?: boolean; fetched?: Fetched } = {}): Promise<SyncResult> {
   const [{ data: routes }, { data: users }, x] = await Promise.all([
-    sb.from('routes').select('id,name,code_prefix,active'),
+    sb.from('routes').select('id,name,code_prefix,active,destination'),
     sb.from('app_users').select('id,email,role,active'),
     opts.fetched ? Promise.resolve(opts.fetched) : fetchOpportunity(id),
   ])
@@ -66,7 +66,7 @@ export async function syncOpportunity(sb: SupabaseClient, id: number, opts: { dr
     const vt = String(x.flat.VT_reference__c ?? x.flat.VT_reference___c ?? '').trim()
     if (vt) {
       const { data: legacy } = await sb.from('bookings').select(BOOKING_COLS).ilike('vt_ref', vt).is('insightly_id', null).maybeSingle<Cur>()
-      if (legacy) { cur = legacy; linked = true }
+      if (legacy && legacyLinkAllowed(x.flat, legacy.route_id, routes ?? [])) { cur = legacy; linked = true }
     }
   }
 

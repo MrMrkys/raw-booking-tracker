@@ -4,7 +4,7 @@ import { matchRoute } from './routes'
 export type Flat = Record<string, unknown>
 /** The linked Insightly contact: the lead traveller. `dietary_medical` is already formatted, one line per item. */
 export type Contact = { first_name: string; last_name: string; dietary_medical?: string | null; id?: number } | null
-type Route = { id: string; name: string; code_prefix: string | null; active?: boolean }
+type Route = { id: string; name: string; code_prefix: string | null; active?: boolean; destination?: string }
 type Agent = { id: string; email: string; role: string | null; active: boolean }
 /** Everything the mapping reads from Insightly for one opportunity. */
 export type Fetched = { flat: Flat; contact: Contact; ownerEmail: string | null; agency: string | null }
@@ -205,6 +205,14 @@ export function ownedFields(x: Fetched, users: Agent[]): Owned {
 export type Mapped =
   | { skip: string }
   | { booking: Record<string, unknown>; traveller: Record<string, unknown>; note: string }
+
+/** An old-sheet booking found by VT reference is linked only when the opportunity's route is in the same destination:
+ *  VT references repeat across products (8 Dec 2026, two Camino bookings matched UK/NZ trips). No route: linked as before. */
+export function legacyLinkAllowed(f: Flat, legacyRouteId: string, routes: Route[]): boolean {
+  const opp = matchRoute(tripPrefix(f), routes)
+  const legacy = routes.find((r) => r.id === legacyRouteId)
+  return !opp || !legacy || opp.destination === legacy.destination
+}
 
 /** Rules that decide whether a NEW booking is made. They never apply to updates of an existing booking (owner, 28 Nov). */
 export function createGate(f: Flat, routes: Route[]): { skip: string } | { route: Route; start: string; prefix: string } {
