@@ -2,7 +2,7 @@ import { historyText, type HistRow } from '@/lib/history-text'
 import { groupKey, realChanges, activityGroups } from '@/lib/insightly'
 import { describe, expect, it } from 'vitest'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
-import { findDateInText, parseDate, suspiciousDates, validateDates } from '@/lib/dates'
+import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
 import { filterBookings } from '@/lib/list'
 import { beforeFirstWalk, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
@@ -52,6 +52,13 @@ describe('date rules (FR-022, FR-093)', () => {
   it('flags the wrong-year typo seen in the sheets', () => {
     const w = suspiciousDates({ date_booked: '2026-07-13', welcome_letter_sent: '2027-07-13', trip_start_date: '2027-04-10' })
     expect(w).toHaveLength(1)
+  })
+  it('tripDays counts both ends', () => {
+    expect(tripDays('2027-03-31', '2027-04-09')).toBe(10)
+    expect(tripDays('2027-03-31', '2027-03-31')).toBe(1) // same day is 1
+    expect(tripDays('2027-03-31', null)).toBeNull()
+    expect(tripDays(null, '2027-04-09')).toBeNull()
+    expect(tripDays('2027-04-09', '2027-03-31')).toBeNull() // end before start
   })
 })
 
