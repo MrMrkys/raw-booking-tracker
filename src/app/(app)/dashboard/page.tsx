@@ -1,15 +1,16 @@
 import { ClientMap } from '@/components/ClientMap'
+import { DashboardScopeBar } from '@/components/DashboardScopeBar'
 import { HelpLink } from '@/components/HelpLink'
-import { AlertTriangle, Banknote, CalendarClock, Check, ChevronDown, ClipboardList, Compass, ListTodo, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
+import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { parseMapParams } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
-import { DESTINATIONS, destinationName, getDestination } from '@/lib/destination'
+import { destinationName, getDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
-import { linked, listHref, parseScope } from '@/lib/dashboard'
+import { dashHref, linked, listHref, parseScope } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
 
@@ -146,32 +147,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-[var(--gap-bento)]">
-      {/* Page header: the title, then the destination every tile follows. The map below always covers all destinations. */}
+      {/* Page header: the title. The scope bar below says which destination the tiles follow; the map always covers all destinations. */}
       <header className="grid gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
           {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <span id="dest-label" className="text-muted">Dashboard tiles show</span>
-          <details className="group relative">
-            <summary aria-describedby="dest-label" className="seg-item glass !min-h-9 !px-3 !gap-2 !text-ink font-semibold list-none [&::-webkit-details-marker]:hidden">
-              <Compass size={16} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
-            </summary>
-            <ul className="card raised card-strong absolute left-0 top-full z-30 mt-2 w-60 p-1.5 grid" aria-label="Change destination">
-              {DESTINATIONS.map((d) => (
-                <li key={d.id}>
-                  <a href={`/destination?to=${d.id}&back=/dashboard`} aria-current={d.id === dest ? 'true' : undefined}
-                    className={`flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 row-hover ${d.id === dest ? 'font-semibold text-accent' : ''}`}>
-                    {d.name}{d.id === dest && <Check size={15} aria-hidden />}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
       </header>
-      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} q={q} canFixEndDates={perms.has('admin.settings')} />
+      <DashboardScopeBar dest={dest} scope={scope} hrefs={{ one: dashHref({ range, map: mapParams.view === 'onroute' ? 'onroute' : undefined, region: mapParams.region ?? undefined, q }), all: dashHref({ range, map: mapParams.view === 'onroute' ? 'onroute' : undefined, region: mapParams.region ?? undefined, q, scope: 'all' }) }} />
+      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
 
       <div className="bento">
         {/* 1. At a glance: five numbers, each opening the list behind it. */}
@@ -314,7 +298,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 id="dep" className="tile-title !text-base"><TileIcon i={PlaneTakeoff} />Departures by month</h2><p className="mt-1 text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
             <div className="flex gap-1" role="group" aria-label="Time range">
-              {[6, 12].map((n) => <Link key={n} href={`/dashboard?${new URLSearchParams({ range: String(n), ...(mapParams.view === 'onroute' && { map: 'onroute' }), ...(mapParams.region && { region: mapParams.region }), ...(q && { q }) })}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
+              {[6, 12].map((n) => <Link key={n} href={dashHref({ range: String(n), map: mapParams.view === 'onroute' ? 'onroute' : undefined, region: mapParams.region ?? undefined, q, scope })} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
             </div>
           </div>
           <div className="mt-5 flex items-end gap-2 h-56 border-b border-line" role="list" aria-label="Departures per month">

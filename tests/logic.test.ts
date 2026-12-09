@@ -15,7 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
-import { assignSeries, linked, listHref, parseScope } from '@/lib/dashboard'
+import { assignSeries, dashHref, linked, listHref, parseScope } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -747,5 +747,10 @@ describe('dashboard links', () => {
     const p = { view: 'all' as const, from: ctx.today, fix: 'noops' }
     expect(linked(rows, p, ctx, 'one').n).toBe(filterBookings(rows, p, ctx).length)
     expect(linked(rows, p, ctx, 'one').n).toBe(1)
+  })
+
+  it('dashHref keeps map state and scope', () => {
+    expect(dashHref({ range: '6', map: 'onroute', region: 'jp', q: 'smith', scope: 'all' })).toBe('/dashboard?range=6&map=onroute&region=jp&q=smith&scope=all')
+    expect(dashHref({ scope: 'one' })).toBe('/dashboard')
   })
 })

@@ -22,6 +22,15 @@ export type Scope = 'all' | 'one'
 /** Junk values fall back to the one chosen destination. */
 export const parseScope = (v: string | undefined): Scope => (v === 'all' ? 'all' : 'one')
 
+/** A dashboard link carrying only the state that is set, so the scope survives every click on the page. */
+export function dashHref(p: { range?: string; map?: string; region?: string; q?: string; scope?: Scope }): string {
+  const q = new URLSearchParams()
+  for (const k of ['range', 'map', 'region', 'q'] as const) if (p[k]) q.set(k, p[k])
+  if (p.scope === 'all') q.set('scope', 'all')
+  const s = q.toString()
+  return s ? `/dashboard?${s}` : '/dashboard'
+}
+
 const LINK_KEYS = ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix'] as const
 
 export function listHref(params: ListParams, scope: Scope): string {
