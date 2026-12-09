@@ -1,3 +1,7 @@
+import type { Leads } from './domain'
+import { filterBookings, type ListParams } from './list'
+import type { Booking } from './types'
+
 export const SERIES: readonly string[] = [
   'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c8)',
 ]
@@ -11,4 +15,23 @@ export function assignSeries<T extends { key: string; n: number }>(
   const rest = ranked.slice(SERIES.length)
   const other = rest.length ? { n: rest.reduce((sum, i) => sum + i.n, 0), count: rest.length } : null
   return { shown, other }
+}
+
+export type Scope = 'all' | 'one'
+
+/** Junk values fall back to the one chosen destination. */
+export const parseScope = (v: string | undefined): Scope => (v === 'all' ? 'all' : 'one')
+
+const LINK_KEYS = ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix'] as const
+
+export function listHref(params: ListParams, scope: Scope): string {
+  const q = new URLSearchParams()
+  for (const k of LINK_KEYS) if (params[k]) q.set(k, params[k])
+  if (scope === 'all') q.set('dest', 'all')
+  return `/bookings?${q}`
+}
+
+/** A dashboard number and the list it opens, counted with the list's own filter so they always agree. */
+export function linked(rows: Booking[], params: ListParams, ctx: { today: string; userId: string; leads?: Leads }, scope: Scope): { n: number; href: string } {
+  return { n: filterBookings(rows, params, ctx).length, href: listHref(params, scope) }
 }

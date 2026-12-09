@@ -6,9 +6,10 @@ import { parseMapParams } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
-import { isUrgent, outstandingItems, paxWarning, paymentState, URGENT_DAYS } from '@/lib/outstanding'
+import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
 import { DESTINATIONS, destinationName, getDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
+import { linked, listHref, parseScope } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
 
@@ -31,22 +32,26 @@ function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
   return <span className={`grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] ${warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><I size={17} aria-hidden /></span>
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string; q?: string }> }) {
-  const { range, map, region, q } = await searchParams
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string; q?: string; scope?: string }> }) {
+  const { range, map, region, q, scope: scopeParam } = await searchParams
+  const scope = parseScope(scopeParam)
+  const all = scope === 'all'
   const mapParams = parseMapParams(map, region)
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
-  // Counts and links match the lists they open, which show the chosen destination only.
+  // Counts and links match the lists they open: the chosen destination, or every destination when scope=all (read-only, the cookie is untouched).
   const dest = await getDestination()
+  const taskQ = sb.from('tasks').select('assigned_to,due_date,status')
+  const issueQ = sb.from('complaints').select('contact_date,resolved_date,handled_by')
   const [allBookings, { routes: allRoutes }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
     perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from('tasks').select('assigned_to,due_date,status').eq('destination', dest).neq('status', 'done').limit(2000),
-    sb.from('complaints').select('contact_date,resolved_date,handled_by').eq('destination', dest).is('resolved_date', null).limit(2000),
+    (all ? taskQ : taskQ.eq('destination', dest)).neq('status', 'done').limit(2000),
+    (all ? issueQ : issueQ.eq('destination', dest)).is('resolved_date', null).limit(2000),
   ])
-  // One fetch for all destinations feeds the client map; every other tile keeps to the chosen one.
-  const bookings = allBookings.filter((b) => b.destination === dest)
-  const routes = allRoutes.filter((r) => r.destination === dest)
+  // One fetch for all destinations feeds the client map and the All view; otherwise the tiles keep to the chosen destination.
+  const bookings = all ? allBookings : allBookings.filter((b) => b.destination === dest)
+  const routes = all ? allRoutes : allRoutes.filter((r) => r.destination === dest)
   const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'done')
   const issues = ((issueRes.data ?? []) as Issue[]).filter((i) => !i.resolved_date)
@@ -61,22 +66,28 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const withDue = attention.map((b) => ({ b, due: (open.get(b.id) ?? outstandingItems(b, today, leads)).filter((o) => o.due), urgent: isUrgent(b.trip_start_date, today) })).filter((x) => x.due.length)
   // Two groups, so the work that cannot wait is not mixed with the work that can: trips starting within 14 days, then the rest.
   const groups = [
-    { id: 'urgent', title: `Starting within ${URGENT_DAYS} days`, empty: `Nothing due on trips starting in the next ${URGENT_DAYS} days.`, rows: withDue.filter((x) => x.urgent), href: `/bookings?view=attention&from=${today}&to=${addDays(today, URGENT_DAYS)}` },
-    { id: 'later', title: 'Coming up', empty: 'Nothing due on later trips.', rows: withDue.filter((x) => !x.urgent), href: `/bookings?view=attention&from=${addDays(today, URGENT_DAYS + 1)}` },
+    { id: 'urgent', title: `Starting within ${URGENT_DAYS} days`, empty: `Nothing due on trips starting in the next ${URGENT_DAYS} days.`, rows: withDue.filter((x) => x.urgent), href: listHref({ view: 'attention', from: today, to: addDays(today, URGENT_DAYS) }, scope) },
+    { id: 'later', title: 'Coming up', empty: 'Nothing due on later trips.', rows: withDue.filter((x) => !x.urgent), href: listHref({ view: 'attention', from: addDays(today, URGENT_DAYS + 1) }, scope) },
   ]
   const PER_GROUP = 5
 
   // At a glance
   const in30 = forward.filter((b) => b.trip_start_date <= addDays(today, 30))
   const unpaid = forward.filter((b) => paymentState(b) !== 'paid_in_full')
+  const link = (p: Parameters<typeof linked>[1]) => linked(bookings, p, ctx, scope)
+  const departing = link({ view: 'next30' })
+  const paymentsDue = link({ view: 'awaiting', from: today })
+  const needs = link({ view: 'attention' })
+  // Tasks and issues have no list across destinations, so in the All view they are counts without a link.
+  const allSub = 'Across all destinations. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
-  const kpis: { label: string; n: number; sub: string; href: string; icon: IconT; warn?: boolean }[] = [
-    { label: 'Departing in 30 days', n: in30.length, sub: `${in30.reduce((s, b) => s + pax(b), 0)} travellers`, href: '/bookings?view=next30', icon: PlaneTakeoff },
-    { label: 'Needs attention', n: attention.length, sub: `${attention.filter((b) => isUrgent(b.trip_start_date, today)).length} start within ${URGENT_DAYS} days`, href: '/bookings?view=attention', icon: AlertTriangle, warn: true },
-    { label: 'Awaiting payment', n: unpaid.length, sub: `${money(unpaid.reduce((s, b) => s + value(b), 0))} in those bookings`, href: '/bookings?view=awaiting', icon: Banknote },
-    { label: 'Open client issues', n: issues.length, sub: `${staleIssues.length} open over 7 days`, href: '/complaints', icon: MessageSquareWarning, warn: staleIssues.length > 0 },
-    { label: 'Overdue tasks', n: overdueTasks.length, sub: `${tasks.length} open in all`, href: '/tasks', icon: ListTodo, warn: true },
+  const kpis: { label: string; n: number; sub: string; href?: string; icon: IconT; warn?: boolean }[] = [
+    { label: 'Departing in 30 days', ...departing, sub: `${in30.reduce((s, b) => s + pax(b), 0)} travellers`, icon: PlaneTakeoff },
+    { label: 'Needs attention', ...needs, sub: `${attention.filter((b) => isUrgent(b.trip_start_date, today)).length} start within ${URGENT_DAYS} days`, icon: AlertTriangle, warn: true },
+    { label: 'Awaiting payment', ...paymentsDue, sub: `${money(unpaid.reduce((s, b) => s + value(b), 0))} in those bookings`, icon: Banknote },
+    { label: 'Open client issues', n: issues.length, sub: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, warn: staleIssues.length > 0 },
+    { label: 'Overdue tasks', n: overdueTasks.length, sub: all ? allSub : `${tasks.length} open in all`, href: all ? undefined : '/tasks', icon: ListTodo, warn: true },
   ]
 
   // Departing soon: the next 14 days, with how ready each trip is (share of checklist items closed).
@@ -115,10 +126,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   // Data to fix: records that make the other numbers wrong.
   const fixes = [
-    { label: ITEM_TODO.vt_ref, n: forward.filter((b) => !b.vt_ref).length, href: '/bookings?view=all&checklist=vt_ref' },
-    { label: 'From Insightly: check', n: forward.filter((b) => b.needs_review).length, href: '/bookings?view=all' },
-    { label: 'No Ops owner', n: forward.filter((b) => !b.ops_owner_id).length, href: '/bookings?view=all' },
-    { label: 'Passenger count differs from travellers', n: forward.filter((b) => paxWarning(b)).length, href: '/bookings?view=all' },
+    { label: ITEM_TODO.vt_ref, ...link({ view: 'all', from: today, checklist: 'vt_ref' }) },
+    { label: 'From Insightly: check', ...link({ view: 'all', from: today, fix: 'review' }) },
+    { label: 'No Ops owner', ...link({ view: 'all', from: today, fix: 'noops' }) },
+    { label: 'Passenger count differs from travellers', ...link({ view: 'all', from: today, fix: 'pax' }) },
   ]
 
   // Departures per month for active bookings, split by route.
@@ -131,7 +142,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const peak = Math.max(1, ...slots.map((s) => s.rows.length))
   const used = routes.filter((r) => slots.some((s) => s.rows.some((b) => b.route_id === r.id)))
   const total = slots.reduce((n, s) => n + s.rows.length, 0)
-  const href = (s: (typeof slots)[number], route?: string) => `/bookings?view=all&from=${s.from}&to=${s.to}${route ? `&route=${route}` : ''}`
+  const href = (s: (typeof slots)[number], route?: string) => listHref({ view: 'all', from: s.from, to: s.to, route }, scope)
 
   return (
     <div className="grid gap-[var(--gap-bento)]">
@@ -167,13 +178,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section aria-label="At a glance" className="tile !p-2 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-1">
           {kpis.map((k) => {
             const hot = k.warn && k.n > 0
-            return (
-              <Link key={k.label} href={k.href} className="row-hover rounded-[var(--radius-lg)] p-3 grid gap-1 content-start">
-                <span className="flex items-center gap-2 text-sm text-muted"><k.icon size={16} aria-hidden className={hot ? 'text-warn' : 'text-accent'} />{k.label}</span>
-                <span className={`text-3xl font-bold tabular-nums leading-none ${hot ? 'text-warn' : ''}`}>{k.n}</span>
-                <span className="text-xs text-muted">{k.sub}</span>
-              </Link>
-            )
+            const body = <>
+              <span className="flex items-center gap-2 text-sm text-muted"><k.icon size={16} aria-hidden className={hot ? 'text-warn' : 'text-accent'} />{k.label}</span>
+              <span className={`text-3xl font-bold tabular-nums leading-none ${hot ? 'text-warn' : ''}`}>{k.n}</span>
+              <span className="text-xs text-muted">{k.sub}</span>
+            </>
+            const cls = 'rounded-[var(--radius-lg)] p-3 grid gap-1 content-start'
+            return k.href ? <Link key={k.label} href={k.href} className={`row-hover ${cls}`}>{body}</Link> : <div key={k.label} className={cls}>{body}</div>
           })}
         </section>
 
@@ -181,7 +192,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section aria-labelledby="att" className="tile lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="att" className="tile-title !text-base"><TileIcon i={AlertTriangle} warn />Needs attention</h2>
-            <Link href="/bookings?view=attention" className="text-sm underline text-accent">See all {attention.length}</Link>
+            <Link href={needs.href} className="text-sm underline text-accent">See all {needs.n}</Link>
           </div>
           <p className="mt-1 text-xs text-muted">Trips not yet started with something due. Orange: the trip starts within {URGENT_DAYS} days.</p>
           {groups.map((g) => (
@@ -237,7 +248,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {types.map(([key, t]) => {
               const row = <><span className="flex items-baseline justify-between gap-3"><span className="truncate">{t.label}</span><span className="tabular-nums font-semibold">{t.n}</span></span><span aria-hidden className="h-1.5 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / typePeak) * 100}%` }} /></span></>
               const cls = 'grid gap-1 text-sm -mx-1.5 px-1.5 py-1.5 rounded-[var(--radius-sm)]'
-              return <li key={key}>{listFilter.has(key) ? <Link href={`/bookings?view=all&checklist=${key}`} className={`${cls} row-hover`}>{row}</Link> : <span className={cls}>{row}</span>}</li>
+              return <li key={key}>{listFilter.has(key) ? <Link href={listHref({ view: 'all', checklist: key }, scope)} className={`${cls} row-hover`}>{row}</Link> : <span className={cls}>{row}</span>}</li>
             })}
             {!types.length && <li className="text-muted">Nothing due.</li>}
           </ul>
@@ -287,7 +298,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <ul className="mt-3 grid gap-2">
             {sales.map((x) => (
               <li key={x.r.id}>
-                <Link href={`/bookings?view=all&route=${x.r.id}`} className="row-hover -mx-1.5 px-1.5 py-1 rounded-[var(--radius-sm)] grid gap-1.5">
+                <Link href={listHref({ view: 'all', route: x.r.id }, scope)} className="row-hover -mx-1.5 px-1.5 py-1 rounded-[var(--radius-sm)] grid gap-1.5">
                   <span className="flex items-baseline justify-between gap-3 text-sm"><span className="inline-flex items-center gap-2 font-medium min-w-0"><span className="size-2.5 shrink-0 rounded-sm" style={{ background: colour.get(x.r.id) }} /><span className="truncate">{x.r.name}</span></span><span className="tabular-nums font-semibold">{money(x.value)}</span></span>
                   <span aria-hidden className="h-2 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${(x.value / salesPeak) * 100}%`, background: colour.get(x.r.id) }} /></span>
                   <span className="text-xs text-muted tabular-nums">{x.bookings} bookings · {x.pax} travellers{x.margin != null && ` · ${x.margin.toFixed(1)}% avg margin`}</span>
@@ -322,7 +333,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex gap-2 mt-1" aria-hidden>{slots.map((s) => <span key={s.from} className="flex-1 min-w-0 text-center text-[11px] text-muted truncate">{s.label}</span>)}</div>
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {used.map((r) => <li key={r.id}><Link href={`/bookings?view=all&route=${r.id}`} className="inline-flex items-center gap-2 hover:underline"><span className="inline-block size-3 rounded-sm" style={{ background: colour.get(r.id) }} />{r.name}</Link></li>)}
+            {used.map((r) => <li key={r.id}><Link href={listHref({ view: 'all', route: r.id }, scope)} className="inline-flex items-center gap-2 hover:underline"><span className="inline-block size-3 rounded-sm" style={{ background: colour.get(r.id) }} />{r.name}</Link></li>)}
           </ul>
         </section>
       </div>

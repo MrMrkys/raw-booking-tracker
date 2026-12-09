@@ -15,7 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
-import { assignSeries } from '@/lib/dashboard'
+import { assignSeries, linked, listHref, parseScope } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -733,4 +733,19 @@ describe('assignSeries', () => {
     expect(other).toEqual({ n: 3, count: 2 })
   })
   it('has no other group with 8 or fewer', () => expect(assignSeries([{ key: 'a', n: 1 }]).other).toBeNull())
+})
+
+describe('dashboard links', () => {
+  const ctx = { today: '2026-11-22', userId: 'u' }
+  it('parseScope', () => { expect(parseScope('all')).toBe('all'); expect(parseScope('ALL')).toBe('one'); expect(parseScope(undefined)).toBe('one') })
+  it('listHref adds dest=all only for the all scope', () => {
+    expect(listHref({ view: 'all', from: '2026-11-22', fix: 'noops' }, 'one')).toBe('/bookings?view=all&from=2026-11-22&fix=noops')
+    expect(listHref({ view: 'all', fix: 'noops' }, 'all')).toBe('/bookings?view=all&fix=noops&dest=all')
+  })
+  it('a linked count equals the list it opens', () => {
+    const rows = [base({ id: 'a', ops_owner_id: null }), base({ id: 'b', ops_owner_id: 'o' })]
+    const p = { view: 'all' as const, from: ctx.today, fix: 'noops' }
+    expect(linked(rows, p, ctx, 'one').n).toBe(filterBookings(rows, p, ctx).length)
+    expect(linked(rows, p, ctx, 'one').n).toBe(1)
+  })
 })
