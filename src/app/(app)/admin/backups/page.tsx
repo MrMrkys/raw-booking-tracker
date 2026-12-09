@@ -15,7 +15,7 @@ export default async function Backups() {
   return (
     <div className="max-w-3xl grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Backups</h1>
+        <h1 className="page-title">Backups</h1>
         <form action={backupNow}><button className="btn btn-primary" disabled={!!problem} aria-describedby={problem ? "backup-problem" : undefined}>Back up now</button></form>
       </div>
       <p className="text-muted">A copy of all app data is saved every night at about 3 AM Sydney time and kept for {BACKUP_KEEP_DAYS} days. {last ? `Last backup: ${fmtDateTime(last.at)}.` : 'No backup has run yet.'}</p>
@@ -35,7 +35,7 @@ export default async function Backups() {
                 </td>
               </tr>
             ))}
-            {!files.length && <tr><td className="td text-muted" colSpan={3}>No backups saved yet.</td></tr>}
+            {!files.length && <tr><td className="td empty" colSpan={3}>No backups saved yet. Use Back up now to make the first one.</td></tr>}
           </tbody>
         </table>
       </section>

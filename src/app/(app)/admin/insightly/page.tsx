@@ -24,7 +24,7 @@ export default async function Insightly({ searchParams }: { searchParams: Promis
   ]
   return (
     <div className="grid gap-4">
-      <h1 className="text-xl font-semibold">Insightly</h1>
+      <h1 className="page-title">Insightly</h1>
       {cards.length > 1 && (
         <nav aria-label="Insightly report" className="grid sm:grid-cols-4 gap-3">
           {cards.map((c) => (

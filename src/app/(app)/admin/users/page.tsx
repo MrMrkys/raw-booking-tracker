@@ -27,7 +27,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Users and roles <HelpLink topic="admin" label="Admin" /></h1>
+        <h1 className="page-title">Users and roles <HelpLink topic="admin" label="Admin" /></h1>
         <span className="flex gap-2">
           <button form="users-all" className="btn">Save all</button>
           <a href="/admin/users?add=1" className="btn btn-primary">Add user</a>

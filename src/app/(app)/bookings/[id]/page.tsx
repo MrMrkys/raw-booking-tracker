@@ -102,7 +102,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <header className="bento">
         <section className="tile lg:col-span-8 grid content-start gap-4" aria-label="Booking">
           <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-bold leading-tight">{leadName(b)}{b.travellers.length > 1 && <span className="text-muted font-semibold"> and {b.travellers.length - 1} more</span>} <HelpLink topic="booking" label="A booking" /></h1>
+            <h1 className="page-title">{leadName(b)}{b.travellers.length > 1 && <span className="text-muted font-semibold"> and {b.travellers.length - 1} more</span>} <HelpLink topic="booking" label="A booking" /></h1>
             <div className="flex flex-wrap items-center gap-2 md:ml-auto">
               <span className={`chip ${b.status === 'won' ? 'chip-ok' : ''}`}>{STATUS_LABEL[b.status]}</span>
               {b.trip_start_date < today && <span className="chip">Departed</span>}

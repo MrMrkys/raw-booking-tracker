@@ -146,7 +146,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <div className="grid gap-[var(--gap-bento)]">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
+        <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
         {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
       </div>
       <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} canFixEndDates={perms.has('admin.settings')} />
