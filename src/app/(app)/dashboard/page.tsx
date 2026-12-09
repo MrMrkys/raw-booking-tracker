@@ -83,11 +83,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const allSub = 'Across all destinations. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
-  const subLink = 'underline hover:text-accent'
+  const subLink = 'underline hover:text-accent max-sm:flex max-sm:min-h-11 max-sm:items-center' // stacked, 44px tall on phones
   // links: the sub-line holds its own links, so the card cannot be one big link (no <a> inside <a>).
   const kpis: { label: string; n: number; sub: ReactNode; href?: string; links?: boolean; icon: IconT; warn?: boolean }[] = [
     { label: 'Departing in 30 days', ...departing, sub: `${in30.reduce((s, b) => s + pax(b), 0)} travellers`, icon: PlaneTakeoff },
-    { label: 'Payments due', ...paymentsDue, links: true, sub: <><Link href={deposits.href} className={subLink}>{deposits.n} deposits due</Link> · <Link href={balances.href} className={subLink}>{balances.n} balances due</Link></>, icon: Banknote },
+    { label: 'Payments due', ...paymentsDue, links: true, sub: <><Link href={deposits.href} className={subLink}>{deposits.n} deposits due</Link><span className="max-sm:hidden"> · </span><Link href={balances.href} className={subLink}>{balances.n} balances due</Link></>, icon: Banknote },
     { label: 'Open client issues', n: issues.length, sub: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, warn: staleIssues.length > 0 },
     { label: 'Overdue tasks', n: overdueTasks.length, sub: all ? allSub : `${tasks.length} open in all`, href: all ? undefined : '/tasks', icon: ListTodo, warn: true },
   ]
@@ -149,7 +149,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   })
   const peak = Math.max(1, ...slots.map((s) => s.rows.length))
   const total = slots.reduce((n, s) => n + s.rows.length, 0)
-  const href = (s: (typeof slots)[number], route?: string) => listHref({ view: 'all', from: s.from, to: s.to, route }, scope)
+  const href = (s: (typeof slots)[number]) => listHref({ view: 'all', from: s.from, to: s.to }, scope)
 
   return (
     <div className="grid gap-[var(--gap-bento)]">
@@ -310,7 +310,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex gap-2 mt-1" aria-hidden>{slots.map((s) => <span key={s.from} className="flex-1 min-w-0 text-center text-[11px] text-muted truncate">{s.label}</span>)}</div>
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {series.shown.map((x) => <li key={x.key}><Link href={groupHref(x.key)} className="inline-flex items-center gap-2 hover:underline"><span className="inline-block size-3 rounded-sm" style={{ background: x.colour }} />{groupName(x.key)} · {money(x.value)} · {x.n} bookings</Link></li>)}
+            {series.shown.map((x) => <li key={x.key}><Link href={groupHref(x.key)} className="inline-flex items-center gap-2 hover:underline max-sm:min-h-11"><span className="inline-block size-3 rounded-sm" style={{ background: x.colour }} />{groupName(x.key)} · {money(x.value)} · {x.n} bookings</Link></li>)}
             {series.other && <li className="inline-flex items-center gap-2 text-muted"><span className="inline-block size-3 rounded-sm" style={{ background: 'var(--c-other)' }} />Other routes · {series.other.n} bookings</li>}
           </ul>
         </section>
