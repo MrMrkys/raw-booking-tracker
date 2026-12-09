@@ -26,9 +26,9 @@ export default async function Backups() {
           <tbody>
             {files.map((f) => (
               <tr key={f.name}>
-                <td className="td">{f.name.slice(0, 10)}</td>
-                <td className="td text-muted">{f.bytes ? kb(f.bytes) : ''}</td>
-                <td className="td text-right whitespace-nowrap">
+                <td className="td whitespace-nowrap tabular-nums">{f.name.slice(0, 10)}</td>
+                <td className="td text-muted whitespace-nowrap">{f.bytes ? kb(f.bytes) : ''}</td>
+                <td className="td text-right sm:whitespace-nowrap">
                   <a href={`/admin/backups/file?name=${f.name}`} className="underline text-accent">Data (.json.gz)</a>
                   <span className="text-muted"> · </span>
                   <a href={`/admin/backups/file?name=${f.name}&as=sql`} className="underline text-accent">Restore SQL</a>

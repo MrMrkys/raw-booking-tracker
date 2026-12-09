@@ -307,7 +307,7 @@ export function updateChecks(f: Flat, o: Owned, cur: Current, routes: Route[], v
     checks.push(`Insightly VT reference ${booking.vt_ref} is already on another booking; not copied`)
     delete booking.vt_ref
   }
-  if (!startDateOf(f)) checks.push('Trip Start Date is blank in Insightly; the start date in the tracker was kept')
+  if (!startDateOf(f)) checks.push('Trip Start Date is blank in Insightly; the start date in the app was kept')
   if (cur.status === 'won' && booking.status === 'open') checks.push('Insightly moved this booking from WON back to Open; the deposit date was kept')
   // The deposit date only fills a blank (FR-012).
   if (cur.deposit_paid) delete booking.deposit_paid
