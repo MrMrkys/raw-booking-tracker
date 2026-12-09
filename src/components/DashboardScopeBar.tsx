@@ -7,7 +7,7 @@ import type { Scope } from '@/lib/dashboard'
 export function DashboardScopeBar({ dest, scope, hrefs, back }: { dest: DestinationId; scope: Scope; hrefs: { one: string; all: string }; back: string }) {
   const all = scope === 'all'
   return (
-    <div className="glass relative flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-pill)] max-sm:rounded-[var(--radius-xl)] px-4 py-2">
+    <div className="glass relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-pill)] max-sm:rounded-[var(--radius-xl)] px-4 py-2">
       <Compass size={18} aria-hidden className="shrink-0 text-accent" />
       <p className="text-sm">
         {all && <span className="font-semibold">All destinations · </span>}
