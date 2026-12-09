@@ -314,7 +314,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 id="dep" className="tile-title !text-base"><TileIcon i={PlaneTakeoff} />Departures by month</h2><p className="mt-1 text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
             <div className="flex gap-1" role="group" aria-label="Time range">
-              {[6, 12].map((n) => <Link key={n} href={`/dashboard?range=${n}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
+              {[6, 12].map((n) => <Link key={n} href={`/dashboard?${new URLSearchParams({ range: String(n), ...(mapParams.view === 'onroute' && { map: 'onroute' }), ...(mapParams.region && { region: mapParams.region }) })}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
             </div>
           </div>
           <div className="mt-5 flex items-end gap-2 h-56 border-b border-line" role="list" aria-label="Departures per month">

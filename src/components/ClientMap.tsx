@@ -58,7 +58,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
     return { ...c, x, y, r, below: c.id === 'it', tip: { x: tx, y: ty, w, line2 } }
   })
   const missing = missingEndCount(bookings, today)
-  const note = `${missing} WON trips have started but have no usable end date. The map may be missing them.`
+  const note = missing === 1 ? '1 WON trip has started but has no usable end date. The map may be missing it.' : `${missing} WON trips have started but have no usable end date. The map may be missing them.`
   const name = region && destinationName(region)
   const sel = region ? rows.filter((b) => b.destination === region) : []
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
@@ -89,12 +89,13 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
             <text x={INSET.x + INSET.w - 6} y={INSET.y + 12} textAnchor="end" fontSize={10} style={{ fill: 'var(--muted)' }} aria-hidden>Europe</text>
             {circles.map((c) => {
               const on = c.id === region, label = summary(c.name, c.clients, c.bookings)
+              // Inline outline: none, because the global :focus-visible outline is unlayered and beats Tailwind's outline-none; the dashed ring shows focus.
               return (
-                <Link key={c.id} href={pick(c.id)} scroll={false} aria-label={label} aria-current={on ? 'true' : undefined} className={`group ${PEER[c.id][0]} outline-none`}>
+                <Link key={c.id} href={pick(c.id)} scroll={false} aria-label={label} aria-current={on ? 'true' : undefined} className={`group ${PEER[c.id][0]}`} style={{ outline: 'none' }}>
                   <title>{label}</title>
                   <circle cx={c.x} cy={c.y} r={c.r + 5} className="opacity-0 group-focus-visible:opacity-100" style={{ fill: 'none', stroke: 'var(--focus)', strokeWidth: 2, strokeDasharray: '3 2' }} />
                   <circle cx={c.x} cy={c.y} r={c.r} style={{ fill: 'var(--accent)', opacity: on ? 1 : 0.78, stroke: on ? 'var(--ink)' : 'none', strokeWidth: 2.5 }} />
-                  <text x={c.x} y={c.y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={700} style={{ fill: 'var(--accent-ink)' }}>{c.clients}</text>
+                  <text x={c.x} y={c.y} dy="0.35em" textAnchor="middle" fontSize={c.clients >= 100 ? 9 : 11} fontWeight={700} style={{ fill: 'var(--accent-ink)' }}>{c.clients}</text>
                   <text x={c.x} y={c.below ? c.y + c.r + 11 : c.y - c.r - 4} textAnchor="middle" fontSize={11} fontWeight={on ? 700 : 500} style={{ fill: 'var(--ink)' }}>{SHORT[c.id]}</text>
                 </Link>
               )
@@ -128,7 +129,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
         </table>
       </div>
 
-      {missing > 0 && <p className="mt-2 text-xs text-warn">{canFixEndDates ? <Link href="/admin/insightly/end-dates" className="underline">{note}</Link> : note}</p>}
+      {missing > 0 && <p className="mt-2 text-xs text-warn">{canFixEndDates ? <Link href="/admin/insightly?view=end-dates" className="underline">{note}</Link> : note}</p>}
 
       {region && selCount && (
         <div className="mt-4 border-t border-line pt-3" role="region" aria-label={`${name} clients`}>

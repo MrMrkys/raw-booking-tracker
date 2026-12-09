@@ -20,7 +20,7 @@
 - Today = `todayISO()` (Sydney).
 - URL: `?map=won|onroute&region=<DestinationId>`. Unknown values fall back to `won` and no region. Keep `range` when building map links.
 - Tile title "Where our clients are", label "All destinations". No link out to the Bookings list.
-- Missing-end note: "N WON trips have started but have no usable end date. The map may be missing them." Links to `/admin/insightly/end-dates` only for users with `admin.settings`.
+- Missing-end note: "N WON trips have started but have no usable end date. The map may be missing them." Links to `/admin/insightly?view=end-dates` only for users with `admin.settings`.
 - Work on branch `feat/client-map`, cut from `feat/booking-end-date` (needs `trip_end_date`). No push or deploy without the owner.
 
 ## Review Focus
