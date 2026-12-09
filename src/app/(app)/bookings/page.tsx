@@ -48,7 +48,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   }
   const counts = Object.fromEntries(VIEWS.map((v) => [v.key, filterBookings(all, { view: v.key }, ctx).length]))
   const viewHref = (k: string) => `/bookings?view=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`
-  const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to'].filter((k) => sp[k]).length
+  const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to', 'fix'].filter((k) => sp[k]).length
 
   const upcoming = all.filter((b) => isCurrent(b.status) && b.trip_start_date >= today).map((b) => b.trip_start_date).sort()[0]
   const year = Number(/^\d{4}$/.test(sp.year ?? '') ? sp.year : month ? month.slice(0, 4) : (upcoming ?? today).slice(0, 4))

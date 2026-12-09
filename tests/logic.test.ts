@@ -181,6 +181,16 @@ describe('list filters (FR-070..FR-072)', () => {
     expect(filterBookings([a, b], { q: 'a36907' }, ctx).map((x) => x.id)).toEqual(['a'])
     expect(filterBookings([a, b], { q: 'frc140 pedro' }, ctx).map((x) => x.id)).toEqual(['b'])
   })
+  it('fix filters match the Data to fix rows', () => {
+    const r = base({ id: 'r', needs_review: true, ops_owner_id: 'o' })
+    const n = base({ id: 'n', ops_owner_id: null })
+    const p = base({ id: 'p', ops_owner_id: 'o', pax_count: 3 }) // base has 1 traveller
+    const ids = (fix: string) => filterBookings([r, n, p], { view: 'all', fix }, ctx).map((x) => x.id).sort()
+    expect(ids('review')).toEqual(['r'])
+    expect(ids('noops')).toEqual(['n'])
+    expect(ids('pax')).toEqual(['p'])
+    expect(ids('junk')).toEqual(['n', 'p', 'r'])
+  })
   it('saved views', () => {
     expect(filterBookings([a, b], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
     // My bookings starts at today: a departed trip is folded away unless asked for.

@@ -1,11 +1,13 @@
 import { daysBetween } from './dates'
 import { isCurrent, type Leads, type ViewKey } from './domain'
-import { needsAttention, outstandingItems, paymentState } from './outstanding'
+import { needsAttention, outstandingItems, paxWarning, paymentState } from './outstanding'
 import type { Booking } from './types'
 
 export type ListParams = {
   q?: string; view?: ViewKey; route?: string; status?: string; sales?: string; ops?: string
   from?: string; to?: string; checklist?: string; payment?: string
+  /** Data to fix rows on the dashboard: review, noops or pax. */
+  fix?: string
   /** My bookings starts at today; "1" also lists trips that have already departed. */
   past?: string
 }
@@ -27,6 +29,9 @@ export function filterBookings(rows: Booking[], p: ListParams, ctx: { today: str
       if (p.from && b.trip_start_date < p.from) return false
       if (p.to && b.trip_start_date > p.to) return false
       if (p.payment && paymentState(b) !== p.payment) return false
+      if (p.fix === 'review' && !b.needs_review) return false
+      if (p.fix === 'noops' && b.ops_owner_id) return false
+      if (p.fix === 'pax' && paxWarning(b) === null) return false
       if (p.checklist) {
         const open = outstandingItems(b, ctx.today, ctx.leads)
         if (p.checklist === 'outstanding' ? !open.length : !open.some((o) => o.key === p.checklist)) return false
