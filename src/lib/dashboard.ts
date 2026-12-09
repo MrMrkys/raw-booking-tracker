@@ -19,6 +19,9 @@ export function assignSeries<T extends { key: string; n: number }>(
 
 export type Scope = 'all' | 'one'
 
+/** What a chart series stands for: destinations in the All view, routes within one destination. */
+export const groupKeyOf = (b: Booking, scope: Scope): string => (scope === 'all' ? b.destination : b.route_id)
+
 /** Junk values fall back to the one chosen destination. */
 export const parseScope = (v: string | undefined): Scope => (v === 'all' ? 'all' : 'one')
 

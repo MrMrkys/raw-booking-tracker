@@ -15,7 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
-import { assignSeries, dashHref, linked, listHref, parseScope } from '@/lib/dashboard'
+import { assignSeries, dashHref, groupKeyOf, linked, listHref, parseScope } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -733,6 +733,12 @@ describe('assignSeries', () => {
     expect(other).toEqual({ n: 3, count: 2 })
   })
   it('has no other group with 8 or fewer', () => expect(assignSeries([{ key: 'a', n: 1 }]).other).toBeNull())
+  it('series for the all scope skip empty groups', () => {
+    const rows = [base({ id: 'a', destination: 'it' }), base({ id: 'b', destination: 'it' }), base({ id: 'c', destination: 'jp' })]
+    const counts = ['camino', 'it', 'jp'].map((key) => ({ key, n: rows.filter((b) => groupKeyOf(b, 'all') === key).length }))
+    expect(assignSeries(counts).shown.map((s) => s.key)).toEqual(['it', 'jp'])
+  })
+  it('groupKeyOf groups by route within one destination', () => expect(groupKeyOf(base({ route_id: 'r9' }), 'one')).toBe('r9'))
 })
 
 describe('dashboard links', () => {
@@ -747,6 +753,9 @@ describe('dashboard links', () => {
     const p = { view: 'all' as const, from: ctx.today, fix: 'noops' }
     expect(linked(rows, p, ctx, 'one').n).toBe(filterBookings(rows, p, ctx).length)
     expect(linked(rows, p, ctx, 'one').n).toBe(1)
+  })
+  it('a linked href in the all scope ends with dest=all', () => {
+    expect(linked([base()], { view: 'all', from: ctx.today, payment: 'deposit_paid' }, ctx, 'all').href.endsWith('&dest=all')).toBe(true)
   })
 
   it('dashHref keeps map state and scope', () => {
