@@ -1,3 +1,4 @@
+import type { DestinationId } from './destination'
 import type { Leads } from './domain'
 import { filterBookings, type ListParams } from './list'
 import type { Booking } from './types'
@@ -36,10 +37,12 @@ export function dashHref(p: { range?: string; map?: string; region?: string; q?:
 
 const LINK_KEYS = ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix'] as const
 
-export function listHref(params: ListParams, scope: Scope): string {
+/** dest opens the list on that one destination (and takes the place of dest=all). */
+export function listHref(params: ListParams, scope: Scope, dest?: DestinationId): string {
   const q = new URLSearchParams()
   for (const k of LINK_KEYS) if (params[k]) q.set(k, params[k])
-  if (scope === 'all') q.set('dest', 'all')
+  if (dest) q.set('dest', dest)
+  else if (scope === 'all') q.set('dest', 'all')
   return `/bookings?${q}`
 }
 

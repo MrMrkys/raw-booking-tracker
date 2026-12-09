@@ -63,7 +63,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   return (
     <div>
       <ListToolbar title="Bookings" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
-          hidden={{ view: validView, month, dest: sp.dest }}
+          hidden={{ view: validView, month, dest: sp.dest, fix: sp.fix }}
           newButton={perms.has('bookings.write') && !view ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <FilterGroup title="Trip" className="md:col-span-2 xl:col-span-1">
@@ -81,7 +81,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             </FilterGroup>
           </div>
           <div className="mt-4 pt-3 border-t border-line flex items-center justify-end gap-2">
-            {filterCount > 0 && <span className="mr-auto text-sm text-muted">{filterCount} filter{filterCount === 1 ? '' : 's'} on</span>}
+            {filterCount > 0 && <span className="mr-auto text-sm text-muted">{filterCount} filter{filterCount === 1 ? '' : 's'} on · <span className="tabular-nums">{rows.length}</span> booking{rows.length === 1 ? '' : 's'}</span>}
             <Link href={keep('/bookings')} className="btn">Clear</Link><button className="btn btn-primary">Apply</button>
           </div>
         </ListToolbar>

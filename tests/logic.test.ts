@@ -754,6 +754,21 @@ describe('dashboard links', () => {
     expect(linked(rows, p, ctx, 'one').n).toBe(filterBookings(rows, p, ctx).length)
     expect(linked(rows, p, ctx, 'one').n).toBe(1)
   })
+  it('every linked href opens a list with exactly the counted rows', () => {
+    const rows = [base({ id: 'a', ops_owner_id: null, route_id: 'r1' }), base({ id: 'b', ops_owner_id: 'o', route_id: 'r2', trip_start_date: '2026-12-01' }), base({ id: 'c', route_id: 'r1', destination: 'it' })]
+    const sets = [{ view: 'all' as const, from: ctx.today }, { view: 'all' as const, from: ctx.today, fix: 'noops' }, { view: 'all' as const, from: ctx.today, route: 'r1' }, { view: 'next30' as const }, { view: 'attention' as const }]
+    const hrefs = [...sets.map((p) => ({ p, ...linked(rows, p, ctx, 'one') })), ...sets.map((p) => ({ p, ...linked(rows, p, ctx, 'all') })), ...sets.map((p) => ({ p, n: linked(rows, p, ctx, 'all').n, href: listHref(p, 'all', 'it') }))]
+    for (const { p, n, href } of hrefs) {
+      const sp = new URLSearchParams(href.split('?')[1])
+      const back: Record<string, string> = {}
+      for (const k of ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix']) if (sp.get(k)) back[k] = sp.get(k)!
+      expect(filterBookings(rows, back as Parameters<typeof filterBookings>[1], ctx).length).toBe(n)
+    }
+  })
+  it('listHref dest replaces dest=all and goes last', () => {
+    expect(listHref({ view: 'all', fix: 'noops' }, 'all', 'it')).toBe('/bookings?view=all&fix=noops&dest=it')
+    expect(listHref({ view: 'all' }, 'one', 'it')).toBe('/bookings?view=all&dest=it')
+  })
   it('a linked href in the all scope ends with dest=all', () => {
     expect(linked([base()], { view: 'all', from: ctx.today, payment: 'deposit_paid' }, ctx, 'all').href.endsWith('&dest=all')).toBe(true)
   })
