@@ -8,11 +8,22 @@ import { EUROPE_PATH, EUROPE_VIEWBOX, REGION_POINTS, WORLD_PATH, WORLD_VIEWBOX }
 
 const SHORT: Record<DestinationId, string> = { camino: 'Camino', uk: 'UK', au: 'Australia', nz: 'NZ', alps: 'ALPS', it: 'Italy', jp: 'Japan' }
 const VIEWS: { id: MapView; label: string }[] = [{ id: 'won', label: 'All WON' }, { id: 'onroute', label: 'On route today' }]
-const [, , WORLD_W] = WORLD_VIEWBOX.split(' ').map(Number)
+const [, , WORLD_W, WORLD_H] = WORLD_VIEWBOX.split(' ').map(Number)
 const [, , EU_W, EU_H] = EUROPE_VIEWBOX.split(' ').map(Number)
 // Europe inset sits in the empty South Pacific, bottom left, at 1 world unit per inset unit.
 const INSET = { x: 4, y: 130, w: 150, h: 150 }
 const R_MIN = 9, R_MAX = 20
+// Hover/focus labels are drawn after every circle so none is covered; each link is a named peer (static classes so Tailwind sees them).
+const PEER: Record<DestinationId, [string, string]> = {
+  camino: ['peer/camino', 'peer-hover/camino:opacity-100 peer-focus-visible/camino:opacity-100'],
+  uk: ['peer/uk', 'peer-hover/uk:opacity-100 peer-focus-visible/uk:opacity-100'],
+  au: ['peer/au', 'peer-hover/au:opacity-100 peer-focus-visible/au:opacity-100'],
+  nz: ['peer/nz', 'peer-hover/nz:opacity-100 peer-focus-visible/nz:opacity-100'],
+  alps: ['peer/alps', 'peer-hover/alps:opacity-100 peer-focus-visible/alps:opacity-100'],
+  it: ['peer/it', 'peer-hover/it:opacity-100 peer-focus-visible/it:opacity-100'],
+  jp: ['peer/jp', 'peer-hover/jp:opacity-100 peer-focus-visible/jp:opacity-100'],
+}
+const TIP_FONT = 9, TIP_CHAR = 5, TIP_H = 28 // shortcut: width estimated per character, not measured
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const summary = (name: string, clients: number, bookings: number) => `${name}: ${plural(clients, 'client')} on ${plural(bookings, 'booking')}`
 
@@ -37,7 +48,14 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
     const p = REGION_POINTS[c.id], r = Math.max(R_MIN, R_MAX * Math.sqrt(c.clients / peak))
     const x = p.inset ? INSET.x + (p.x * INSET.w) / EU_W : Math.min(WORLD_W - r - 2, p.x)
     const y = p.inset ? INSET.y + (p.y * INSET.h) / EU_H : p.y
-    return { ...c, x, y, r, below: c.id === 'it' }
+    // Label box: two lines, kept inside the frame the circle is in; above the circle unless that leaves the frame.
+    const f = p.inset ? INSET : { x: 0, y: 0, w: WORLD_W, h: WORLD_H }
+    const line2 = `${plural(c.clients, 'client')} on ${plural(c.bookings, 'booking')}`
+    const w = Math.max(c.name.length, line2.length) * TIP_CHAR + 10
+    const tx = Math.max(f.x + 2, Math.min(f.x + f.w - 2 - w, x - w / 2))
+    const above = y - r - 6 - TIP_H
+    const ty = above >= f.y + 2 ? above : Math.min(y + r + 6, f.y + f.h - 2 - TIP_H)
+    return { ...c, x, y, r, below: c.id === 'it', tip: { x: tx, y: ty, w, line2 } }
   })
   const missing = missingEndCount(bookings, today)
   const note = `${missing} WON trips have started but have no usable end date. The map may be missing them.`
@@ -72,7 +90,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
             {circles.map((c) => {
               const on = c.id === region, label = summary(c.name, c.clients, c.bookings)
               return (
-                <Link key={c.id} href={pick(c.id)} scroll={false} aria-label={label} aria-current={on ? 'true' : undefined} className="group outline-none">
+                <Link key={c.id} href={pick(c.id)} scroll={false} aria-label={label} aria-current={on ? 'true' : undefined} className={`group ${PEER[c.id][0]} outline-none`}>
                   <title>{label}</title>
                   <circle cx={c.x} cy={c.y} r={c.r + 5} className="opacity-0 group-focus-visible:opacity-100" style={{ fill: 'none', stroke: 'var(--focus)', strokeWidth: 2, strokeDasharray: '3 2' }} />
                   <circle cx={c.x} cy={c.y} r={c.r} style={{ fill: 'var(--accent)', opacity: on ? 1 : 0.78, stroke: on ? 'var(--ink)' : 'none', strokeWidth: 2.5 }} />
@@ -81,6 +99,13 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
                 </Link>
               )
             })}
+            {circles.map((c) => (
+              <g key={c.id} aria-hidden className={`pointer-events-none opacity-0 ${PEER[c.id][1]}`}>
+                <rect x={c.tip.x} y={c.tip.y} width={c.tip.w} height={TIP_H} rx={4} style={{ fill: 'var(--surface)', stroke: 'var(--line-strong)' }} />
+                <text x={c.tip.x + 5} y={c.tip.y + 11} fontSize={TIP_FONT} fontWeight={700} style={{ fill: 'var(--ink)' }}>{c.name}</text>
+                <text x={c.tip.x + 5} y={c.tip.y + 22} fontSize={TIP_FONT} style={{ fill: 'var(--ink)' }}>{c.tip.line2}</text>
+              </g>
+            ))}
           </svg>
         </div>
 
