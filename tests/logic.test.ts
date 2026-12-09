@@ -15,6 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
+import { assignSeries, dashHref, groupKeyOf, linked, listHref, parseScope } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -180,6 +181,16 @@ describe('list filters (FR-070..FR-072)', () => {
     expect(filterBookings([a, b], { q: "o'brien" }, ctx).map((x) => x.id)).toEqual(['b'])
     expect(filterBookings([a, b], { q: 'a36907' }, ctx).map((x) => x.id)).toEqual(['a'])
     expect(filterBookings([a, b], { q: 'frc140 pedro' }, ctx).map((x) => x.id)).toEqual(['b'])
+  })
+  it('fix filters match the Data to fix rows', () => {
+    const r = base({ id: 'r', needs_review: true, ops_owner_id: 'o' })
+    const n = base({ id: 'n', ops_owner_id: null })
+    const p = base({ id: 'p', ops_owner_id: 'o', pax_count: 3 }) // base has 1 traveller
+    const ids = (fix: string) => filterBookings([r, n, p], { view: 'all', fix }, ctx).map((x) => x.id).sort()
+    expect(ids('review')).toEqual(['r'])
+    expect(ids('noops')).toEqual(['n'])
+    expect(ids('pax')).toEqual(['p'])
+    expect(ids('junk')).toEqual(['n', 'p', 'r'])
   })
   it('saved views', () => {
     expect(filterBookings([a, b], { view: 'mine' }, ctx).map((x) => x.id)).toEqual(['b'])
@@ -389,7 +400,7 @@ describe('refused sign-in log (FR-101)', () => {
   })
 })
 
-import { allRoutesLabel, destinationLabel, DESTINATIONS } from '@/lib/destination'
+import { allRoutesLabel, destinationLabel, DESTINATIONS, parseListDest } from '@/lib/destination'
 describe('destinations', () => {
   it('lists every destination, Italy and Japan included, all open', () => {
     expect(DESTINATIONS.map((d) => d.id)).toEqual(['camino', 'uk', 'au', 'nz', 'alps', 'it', 'jp'])
@@ -705,5 +716,66 @@ describe('client map', () => {
   it('tripDay counts from 1', () => {
     expect(tripDay(bk({}), T)).toEqual({ day: 9, of: 12 })
     expect(tripDay(bk({ trip_end_date: null }), T)).toBeNull()
+  })
+})
+
+describe('parseListDest', () => {
+  it.each([['all', 'all'], ['it', 'it'], ['ALL', null], ['xx', null], [undefined, null]])('%s', (v, want) =>
+    expect(parseListDest(v as string | undefined)).toBe(want))
+})
+
+describe('assignSeries', () => {
+  it('colours the 8 largest, groups the rest, drops empties', () => {
+    const items = [...Array.from({ length: 10 }, (_, i) => ({ key: `r${i}`, n: 10 - i })), { key: 'z', n: 0 }]
+    const { shown, other } = assignSeries(items)
+    expect(shown.map((s) => s.key)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'])
+    expect(new Set(shown.map((s) => s.colour)).size).toBe(8)
+    expect(other).toEqual({ n: 3, count: 2 })
+  })
+  it('has no other group with 8 or fewer', () => expect(assignSeries([{ key: 'a', n: 1 }]).other).toBeNull())
+  it('series for the all scope skip empty groups', () => {
+    const rows = [base({ id: 'a', destination: 'it' }), base({ id: 'b', destination: 'it' }), base({ id: 'c', destination: 'jp' })]
+    const counts = ['camino', 'it', 'jp'].map((key) => ({ key, n: rows.filter((b) => groupKeyOf(b, 'all') === key).length }))
+    expect(assignSeries(counts).shown.map((s) => s.key)).toEqual(['it', 'jp'])
+  })
+  it('groupKeyOf groups by route within one destination', () => expect(groupKeyOf(base({ route_id: 'r9' }), 'one')).toBe('r9'))
+})
+
+describe('dashboard links', () => {
+  const ctx = { today: '2026-11-22', userId: 'u' }
+  it('parseScope', () => { expect(parseScope('all')).toBe('all'); expect(parseScope('ALL')).toBe('one'); expect(parseScope(undefined)).toBe('one') })
+  it('listHref adds dest=all only for the all scope', () => {
+    expect(listHref({ view: 'all', from: '2026-11-22', fix: 'noops' }, 'one')).toBe('/bookings?view=all&from=2026-11-22&fix=noops')
+    expect(listHref({ view: 'all', fix: 'noops' }, 'all')).toBe('/bookings?view=all&fix=noops&dest=all')
+  })
+  it('a linked count equals the list it opens', () => {
+    const rows = [base({ id: 'a', ops_owner_id: null }), base({ id: 'b', ops_owner_id: 'o' })]
+    const p = { view: 'all' as const, from: ctx.today, fix: 'noops' }
+    expect(linked(rows, p, ctx, 'one').n).toBe(filterBookings(rows, p, ctx).length)
+    expect(linked(rows, p, ctx, 'one').n).toBe(1)
+  })
+  it('every linked href opens a list with exactly the counted rows', () => {
+    const rows = [base({ id: 'a', ops_owner_id: null, route_id: 'r1' }), base({ id: 'b', ops_owner_id: 'o', route_id: 'r2', trip_start_date: '2026-12-01' }), base({ id: 'c', route_id: 'r1', destination: 'it' })]
+    const itRows = rows.filter((b) => b.destination === 'it') // a one-destination link opens only that destination's rows
+    const sets = [{ view: 'all' as const, from: ctx.today }, { view: 'all' as const, from: ctx.today, fix: 'noops' }, { view: 'all' as const, from: ctx.today, route: 'r1' }, { view: 'next30' as const }, { view: 'attention' as const }]
+    const hrefs = [...sets.map((p) => ({ p, rs: rows, ...linked(rows, p, ctx, 'one') })), ...sets.map((p) => ({ p, rs: rows, ...linked(rows, p, ctx, 'all') })), ...sets.map((p) => ({ p, rs: itRows, n: filterBookings(itRows, p, ctx).length, href: listHref(p, 'all', 'it') }))]
+    for (const { p, n, href, rs } of hrefs) {
+      const sp = new URLSearchParams(href.split('?')[1])
+      const back: Record<string, string> = {}
+      for (const k of ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix']) if (sp.get(k)) back[k] = sp.get(k)!
+      expect(filterBookings(rs, back as Parameters<typeof filterBookings>[1], ctx).length).toBe(n)
+    }
+  })
+  it('listHref dest replaces dest=all and goes last', () => {
+    expect(listHref({ view: 'all', fix: 'noops' }, 'all', 'it')).toBe('/bookings?view=all&fix=noops&dest=it')
+    expect(listHref({ view: 'all' }, 'one', 'it')).toBe('/bookings?view=all&dest=it')
+  })
+  it('a linked href in the all scope ends with dest=all', () => {
+    expect(linked([base()], { view: 'all', from: ctx.today, payment: 'deposit_paid' }, ctx, 'all').href.endsWith('&dest=all')).toBe(true)
+  })
+
+  it('dashHref keeps map state and scope', () => {
+    expect(dashHref({ range: '6', map: 'onroute', region: 'jp', q: 'smith', scope: 'all' })).toBe('/dashboard?range=6&map=onroute&region=jp&q=smith&scope=all')
+    expect(dashHref({ scope: 'one' })).toBe('/dashboard')
   })
 })

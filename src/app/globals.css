@@ -62,6 +62,9 @@
   --c4: light-dark(#6b46a8, #c3a6f0);
   --c5: light-dark(#0e7490, #67d0e6);
   --c6: light-dark(#5b6474, #c9d1df);
+  --c7: light-dark(#9a3412, #fdba74);
+  --c8: light-dark(#be185d, #f9a8d4);
+  --c-other: var(--line-strong);
 
   /* depth: navy-tinted shadows */
   --shadow-ink-sm: light-dark(rgba(17, 35, 105, 0.06), rgba(0, 0, 0, 0.35));

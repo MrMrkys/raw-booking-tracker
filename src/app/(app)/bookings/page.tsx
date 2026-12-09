@@ -2,7 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import Link from 'next/link'
 import { DestinationBar } from '@/components/DestinationBar'
 import { FilterDateRange, FilterGroup, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
-import { destinationName, requireDestination } from '@/lib/destination'
+import { destinationLabel, destinationName, parseListDest, requireDestination } from '@/lib/destination'
 import { CHECKLIST, isCurrent, ITEM_TODO, STATUS_LABEL, VIEWS, type ViewKey } from '@/lib/domain'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { fmtDate, fmtDateTime, leadName, todayISO } from '@/lib/format'
@@ -21,9 +21,11 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const sp = await searchParams
   const { sb, me, perms } = await requireUser()
   const dest = await requireDestination('/bookings')
+  const view = parseListDest(sp.dest) // read-only look at all destinations or one other; never touches the dest cookie
+  const keep = (href: string) => (view ? `${href}${href.includes('?') ? '&' : '?'}dest=${view}` : href)
   const today = todayISO()
   const here = '/bookings' + (Object.entries(sp).filter(([, v]) => v).length ? '?' + new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString() : '')
-  const [all, { routes, users }, leads] = await Promise.all([fetchBookings(sb, dest), fetchRefs(sb), fetchLeads(sb)])
+  const [all, { routes, users }, leads] = await Promise.all([fetchBookings(sb, view === 'all' ? undefined : view ?? dest), fetchRefs(sb), fetchLeads(sb)])
   const ctx = { today, userId: me.id, leads }
 
   // Month quick filter: ?month=YYYY-MM shows every booking starting in that month, whatever the view tab.
@@ -39,7 +41,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const shown = rows.slice((page - 1) * PAGE, page * PAGE)
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
   const userName = new Map(users.map((u) => [u.id, u.display_name]))
-  const canBulk = perms.has('admin.reassign')
+  const canBulk = perms.has('admin.reassign') && !view
   const people = users.filter((u) => u.active && u.role).map((u) => ({ id: u.id, name: u.display_name }))
   const link = (p: number) => {
     const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== 'page') as [string, string][])
@@ -47,8 +49,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     return `/bookings?${qs}`
   }
   const counts = Object.fromEntries(VIEWS.map((v) => [v.key, filterBookings(all, { view: v.key }, ctx).length]))
-  const viewHref = (k: string) => `/bookings?view=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`
-  const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to'].filter((k) => sp[k]).length
+  const viewHref = (k: string) => keep(`/bookings?view=${k}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
+  const filterCount = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to', 'fix'].filter((k) => sp[k]).length
 
   const upcoming = all.filter((b) => isCurrent(b.status) && b.trip_start_date >= today).map((b) => b.trip_start_date).sort()[0]
   const year = Number(/^\d{4}$/.test(sp.year ?? '') ? sp.year : month ? month.slice(0, 4) : (upcoming ?? today).slice(0, 4))
@@ -61,11 +63,11 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   return (
     <div>
       <ListToolbar title="Bookings" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
-          hidden={{ view: validView, month }}
-          newButton={perms.has('bookings.write') ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
+          hidden={{ view: validView, month, dest: sp.dest, fix: sp.fix }}
+          newButton={perms.has('bookings.write') && !view ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <FilterGroup title="Trip" className="md:col-span-2 xl:col-span-1">
-              <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => r.destination === dest).map((r) => [r.id, r.name] as const)} />
+              <FilterSelect name="route" label="Route" value={sp.route} options={routes.filter((r) => view === 'all' || r.destination === (view ?? dest)).map((r) => [r.id, view === 'all' ? `${r.name} · ${destinationLabel(r.destination)}` : r.name] as const)} />
               <FilterSelect name="status" label="Status" value={sp.status} blank="Open and WON" options={[...Object.entries(STATUS_LABEL), ['any', 'Any']] as [string, string][]} />
               <FilterDateRange label="Trip starts" from={sp.from} to={sp.to} className="col-span-2" />
             </FilterGroup>
@@ -79,29 +81,30 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             </FilterGroup>
           </div>
           <div className="mt-4 pt-3 border-t border-line flex items-center justify-end gap-2">
-            {filterCount > 0 && <span className="mr-auto text-sm text-muted">{filterCount} filter{filterCount === 1 ? '' : 's'} on</span>}
-            <Link href="/bookings" className="btn">Clear</Link><button className="btn btn-primary">Apply</button>
+            {filterCount > 0 && <span className="mr-auto text-sm text-muted">{filterCount} filter{filterCount === 1 ? '' : 's'} on · <span className="tabular-nums">{rows.length}</span> booking{rows.length === 1 ? '' : 's'}</span>}
+            <Link href={keep('/bookings')} className="btn">Clear</Link><button className="btn btn-primary">Apply</button>
           </div>
         </ListToolbar>
+        {filterCount > 0 && <p className="mt-2 text-sm text-muted"><span className="tabular-nums">{rows.length}</span> booking{rows.length === 1 ? '' : 's'} match these filters</p>}
 
 
       {/* One line: which destination, which year, which month. The whole year is always visible, so the chosen month is never scrolled out of sight. */}
       <div className="seg glass mt-3 flex-col xl:flex-row xl:items-stretch" role="group" aria-label="Destination and departures by month">
         <div className="flex shrink-0 items-center justify-between gap-1 xl:pr-2 xl:border-r xl:border-[var(--glass-border)]">
-          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`Working on ${destinationName(dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
-            <Compass size={17} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted" />
+          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`${view ? 'Viewing' : 'Working on'} ${view === 'all' ? 'all destinations' : destinationName(view ?? dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
+            <Compass size={17} aria-hidden className="text-accent" />{view === 'all' ? 'All destinations' : destinationName(view ?? dest)}{view && <span className="font-normal text-muted">(view only)</span>}<ChevronDown size={15} aria-hidden className="text-muted" />
           </a>
           <span className="flex items-center gap-1 pl-2 border-l border-[var(--glass-border)]">
-            <Link href={`/bookings?year=${year - 1}`} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
+            <Link href={keep(`/bookings?year=${year - 1}`)} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>
             <span className="px-1 text-base font-semibold tabular-nums" aria-live="polite">{year}</span>
-            <Link href={`/bookings?year=${year + 1}`} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
+            <Link href={keep(`/bookings?year=${year + 1}`)} aria-label={`Show ${year + 1}`} className="seg-item !px-2.5"><ChevronRight size={16} aria-hidden /></Link>
           </span>
         </div>
         <nav aria-label={`Months of ${year}`} className="grid grow grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1">
           {perMonth.map((m) => {
             const on = m.key === month
             return (
-              <Link key={m.key} href={`/bookings?month=${m.key}`} aria-current={on ? 'page' : undefined} title={`${m.n} departing in ${m.label} ${year}`}
+              <Link key={m.key} href={keep(`/bookings?month=${m.key}`)} aria-current={on ? 'page' : undefined} title={`${m.n} departing in ${m.label} ${year}`}
                 data-strong={m.key >= thisMonth && m.n > 0 ? '' : undefined} data-today={m.key === thisMonth ? '' : undefined}
                 className="seg-item !px-1 !gap-1.5 text-[13px] tracking-wide">
                 {m.label.toUpperCase()}{m.n > 0 && <span className="seg-count">{m.n}</span>}
@@ -125,7 +128,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       {active === 'mine' && (() => {
         // My bookings starts at today. Trips that already departed are folded away behind one link, not mixed into the work.
         const departed = filterBookings(all, { view: 'mine', past: '1' }, ctx).length - filterBookings(all, { view: 'mine' }, ctx).length
-        const qs = (past: boolean) => `/bookings?view=mine${past ? '&past=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+        const qs = (past: boolean) => keep(`/bookings?view=mine${past ? '&past=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
         if (sp.past) return <p className="mt-3 text-sm text-muted">Showing trips that have already departed too. <Link href={qs(false)} className="underline text-accent">Hide departed trips</Link></p>
         return departed > 0 ? <p className="mt-3 text-sm text-muted">Showing trips from today. <Link href={qs(true)} className="underline text-accent">Show {departed} departed trip{departed === 1 ? '' : 's'}</Link></p> : null
       })()}
@@ -164,7 +167,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                 </tr>
               )
             })}
-            {!shown.length && <tr><td className="td empty" colSpan={canBulk ? 8 : 7}>{all.length === 0 ? 'No bookings yet. Add one with New booking.' : <>No bookings match this view. <Link href="/bookings?view=all" className="underline text-accent">Show all bookings</Link></>}</td></tr>}
+            {!shown.length && <tr><td className="td empty" colSpan={canBulk ? 8 : 7}>{all.length === 0 ? 'No bookings yet. Add one with New booking.' : <>No bookings match this view. <Link href={keep('/bookings?view=all')} className="underline text-accent">Show all bookings</Link></>}</td></tr>}
           </tbody>
         </table>
       </div>

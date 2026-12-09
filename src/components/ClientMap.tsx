@@ -1,6 +1,7 @@
 import { MapPinned, Search } from 'lucide-react'
 import Link from 'next/link'
 import { clientsOf, mapBookings, missingEndCount, regionCounts, tripDay, type MapView } from '@/lib/client-map'
+import { dashHref, type Scope } from '@/lib/dashboard'
 import { DESTINATIONS, destinationName, type DestinationId } from '@/lib/destination'
 import { fmtDate, leadName } from '@/lib/format'
 import type { Booking } from '@/lib/types'
@@ -27,19 +28,12 @@ const TIP_FONT = 9, TIP_CHAR = 5, TIP_H = 28 // shortcut: width estimated per ch
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const summary = (name: string, clients: number, bookings: number) => `${name}: ${plural(clients, 'client')} on ${plural(bookings, 'booking')}`
 
-export function ClientMap({ bookings, routes, today, view, region, range, q, canFixEndDates }: {
-  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; region: DestinationId | null; range?: string; q?: string; canFixEndDates: boolean
+export function ClientMap({ bookings, routes, today, view, region, range, q, scope, canFixEndDates }: {
+  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; region: DestinationId | null; range?: string; q?: string; scope: Scope; canFixEndDates: boolean
 }) {
   const find = q?.trim() ?? ''
-  const href = (v: MapView, r: DestinationId | null, keepFind = true) => {
-    const p = new URLSearchParams()
-    if (range) p.set('range', range)
-    if (v !== 'won') p.set('map', v)
-    if (r) p.set('region', r)
-    if (find && keepFind) p.set('q', find)
-    const s = p.toString()
-    return s ? `/dashboard?${s}` : '/dashboard'
-  }
+  const href = (v: MapView, r: DestinationId | null, keepFind = true) =>
+    dashHref({ range, map: v !== 'won' ? v : undefined, region: r ?? undefined, q: find && keepFind ? find : undefined, scope })
   const pick = (id: DestinationId) => href(view, region === id ? null : id)
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
   // A search narrows the whole map, so the circles show where the matching clients are.
@@ -85,6 +79,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, q, can
       <form action="/dashboard" role="search" aria-label="Find clients on the map" className="mt-3 flex flex-wrap items-center gap-2">
         {range && <input type="hidden" name="range" value={range} />}
         {view !== 'won' && <input type="hidden" name="map" value={view} />}
+        {scope === 'all' && <input type="hidden" name="scope" value="all" />}
         <label className="relative grow basis-56">
           <span className="sr-only">Client, route or VT reference</span>
           <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
