@@ -135,30 +135,32 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-[var(--gap-bento)]">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
-        {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
-      </div>
+      {/* Page header: the title, then the destination every tile follows. The map below always covers all destinations. */}
+      <header className="grid gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
+          {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span id="dest-label" className="text-muted">Dashboard tiles show</span>
+          <details className="group relative">
+            <summary aria-describedby="dest-label" className="seg-item glass !min-h-9 !px-3 !gap-2 !text-ink font-semibold list-none [&::-webkit-details-marker]:hidden">
+              <Compass size={16} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="card raised card-strong absolute left-0 top-full z-30 mt-2 w-60 p-1.5 grid" aria-label="Change destination">
+              {DESTINATIONS.map((d) => (
+                <li key={d.id}>
+                  <a href={`/destination?to=${d.id}&back=/dashboard`} aria-current={d.id === dest ? 'true' : undefined}
+                    className={`flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 row-hover ${d.id === dest ? 'font-semibold text-accent' : ''}`}>
+                    {d.name}{d.id === dest && <Check size={15} aria-hidden />}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </header>
       <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} q={q} canFixEndDates={perms.has('admin.settings')} />
-      {/* The map covers every destination; the tiles below follow this one. A small menu, not a full-width bar. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span id="dest-label" className="text-muted">Tiles below show</span>
-        <details className="group relative">
-          <summary aria-describedby="dest-label" className="seg-item glass !min-h-9 !px-3 !gap-2 !text-ink font-semibold list-none [&::-webkit-details-marker]:hidden">
-            <Compass size={16} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
-          </summary>
-          <ul className="card raised card-strong absolute left-0 top-full z-30 mt-2 w-60 p-1.5 grid" aria-label="Change destination">
-            {DESTINATIONS.map((d) => (
-              <li key={d.id}>
-                <a href={`/destination?to=${d.id}&back=/dashboard`} aria-current={d.id === dest ? 'true' : undefined}
-                  className={`flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 row-hover ${d.id === dest ? 'font-semibold text-accent' : ''}`}>
-                  {d.name}{d.id === dest && <Check size={15} aria-hidden />}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      </div>
 
       <div className="bento">
         {/* 1. At a glance: five numbers, each opening the list behind it. */}
