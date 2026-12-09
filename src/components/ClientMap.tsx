@@ -1,0 +1,140 @@
+import { MapPinned } from 'lucide-react'
+import Link from 'next/link'
+import { clientsOf, mapBookings, missingEndCount, regionCounts, tripDay, type MapView } from '@/lib/client-map'
+import { destinationName, type DestinationId } from '@/lib/destination'
+import { fmtDate, leadName } from '@/lib/format'
+import type { Booking } from '@/lib/types'
+import { EUROPE_PATH, EUROPE_VIEWBOX, REGION_POINTS, WORLD_PATH, WORLD_VIEWBOX } from '@/lib/world-map'
+
+const SHORT: Record<DestinationId, string> = { camino: 'Camino', uk: 'UK', au: 'Australia', nz: 'NZ', alps: 'ALPS', it: 'Italy', jp: 'Japan' }
+const VIEWS: { id: MapView; label: string }[] = [{ id: 'won', label: 'All WON' }, { id: 'onroute', label: 'On route today' }]
+const [, , WORLD_W] = WORLD_VIEWBOX.split(' ').map(Number)
+const [, , EU_W, EU_H] = EUROPE_VIEWBOX.split(' ').map(Number)
+// Europe inset sits in the empty South Pacific, bottom left, at 1 world unit per inset unit.
+const INSET = { x: 4, y: 130, w: 150, h: 150 }
+const R_MIN = 9, R_MAX = 20
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+const summary = (name: string, clients: number, bookings: number) => `${name}: ${plural(clients, 'client')} on ${plural(bookings, 'booking')}`
+
+export function ClientMap({ bookings, routes, today, view, region, range, canFixEndDates }: {
+  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; region: DestinationId | null; range?: string; canFixEndDates: boolean
+}) {
+  const href = (v: MapView, r: DestinationId | null) => {
+    const q = new URLSearchParams()
+    if (range) q.set('range', range)
+    if (v !== 'won') q.set('map', v)
+    if (r) q.set('region', r)
+    const s = q.toString()
+    return s ? `/dashboard?${s}` : '/dashboard'
+  }
+  const pick = (id: DestinationId) => href(view, region === id ? null : id)
+  const rows = mapBookings(bookings, view, today)
+  const counts = regionCounts(rows)
+  const total = { clients: counts.reduce((n, c) => n + c.clients, 0), bookings: counts.reduce((n, c) => n + c.bookings, 0) }
+  const peak = Math.max(1, ...counts.map((c) => c.clients))
+  // Area tracks the count; the floor keeps the number inside readable.
+  const circles = counts.filter((c) => c.clients > 0).map((c) => {
+    const p = REGION_POINTS[c.id], r = Math.max(R_MIN, R_MAX * Math.sqrt(c.clients / peak))
+    const x = p.inset ? INSET.x + (p.x * INSET.w) / EU_W : Math.min(WORLD_W - r - 2, p.x)
+    const y = p.inset ? INSET.y + (p.y * INSET.h) / EU_H : p.y
+    return { ...c, x, y, r, below: c.id === 'it' }
+  })
+  const missing = missingEndCount(bookings, today)
+  const note = `${missing} WON trips have started but have no usable end date. The map may be missing them.`
+  const name = region && destinationName(region)
+  const sel = region ? rows.filter((b) => b.destination === region) : []
+  const routeName = new Map(routes.map((r) => [r.id, r.name]))
+  const perRoute = [...sel.reduce((m, b) => m.set(b.route_id, (m.get(b.route_id) ?? 0) + clientsOf(b)), new Map<string, number>())].sort((a, z) => z[1] - a[1])
+  const selCount = counts.find((c) => c.id === region)
+
+  return (
+    <section aria-labelledby="map" className="tile min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="map" className="tile-title !text-base">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><MapPinned size={17} aria-hidden /></span>
+          Where our clients are <span className="text-xs font-normal text-muted">All destinations</span>
+        </h2>
+        <div className="flex gap-1" role="group" aria-label="Map view">
+          {VIEWS.map((v) => <Link key={v.id} href={href(v.id, region)} scroll={false} aria-current={view === v.id ? 'true' : undefined} className={`chip ${view === v.id ? 'chip-accent' : ''}`}>{v.label}</Link>)}
+        </div>
+      </div>
+
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] items-start">
+        <div className="overflow-x-auto">
+          <svg viewBox={WORLD_VIEWBOX} className="w-full min-w-[34rem] h-auto" role="group" aria-label={`Map: ${plural(total.clients, 'client')} on ${plural(total.bookings, 'booking')} across all destinations`}>
+            <path d={WORLD_PATH} style={{ fill: 'var(--line-strong)' }} aria-hidden />
+            <svg x={INSET.x} y={INSET.y} width={INSET.w} height={INSET.h} viewBox={EUROPE_VIEWBOX} aria-hidden>
+              <rect width={EU_W} height={EU_H} rx={6} style={{ fill: 'var(--surface)' }} />
+              <path d={EUROPE_PATH} style={{ fill: 'var(--line-strong)' }} />
+            </svg>
+            <rect x={INSET.x} y={INSET.y} width={INSET.w} height={INSET.h} rx={6} style={{ fill: 'none', stroke: 'var(--line-input)' }} aria-hidden />
+            <text x={INSET.x + INSET.w - 6} y={INSET.y + 12} textAnchor="end" fontSize={10} style={{ fill: 'var(--muted)' }} aria-hidden>Europe</text>
+            {circles.map((c) => {
+              const on = c.id === region, label = summary(c.name, c.clients, c.bookings)
+              return (
+                <Link key={c.id} href={pick(c.id)} scroll={false} aria-label={label} aria-current={on ? 'true' : undefined} className="group outline-none">
+                  <title>{label}</title>
+                  <circle cx={c.x} cy={c.y} r={c.r + 5} className="opacity-0 group-focus-visible:opacity-100" style={{ fill: 'none', stroke: 'var(--focus)', strokeWidth: 2, strokeDasharray: '3 2' }} />
+                  <circle cx={c.x} cy={c.y} r={c.r} style={{ fill: 'var(--accent)', opacity: on ? 1 : 0.78, stroke: on ? 'var(--ink)' : 'none', strokeWidth: 2.5 }} />
+                  <text x={c.x} y={c.y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={700} style={{ fill: 'var(--accent-ink)' }}>{c.clients}</text>
+                  <text x={c.x} y={c.below ? c.y + c.r + 11 : c.y - c.r - 4} textAnchor="middle" fontSize={11} fontWeight={on ? 700 : 500} style={{ fill: 'var(--ink)' }}>{SHORT[c.id]}</text>
+                </Link>
+              )
+            })}
+          </svg>
+        </div>
+
+        <table className="w-full text-sm">
+          <caption className="sr-only">Clients and bookings per region</caption>
+          <thead><tr><th className="th !px-2">Region</th><th className="th !px-2 text-right">Clients</th><th className="th !px-2 text-right">Bookings</th></tr></thead>
+          <tbody>
+            {counts.map((c) => {
+              const on = c.id === region
+              return (
+                <tr key={c.id} aria-current={on ? 'true' : undefined} className={on ? 'bg-accent-soft font-semibold' : 'row-hover'}>
+                  <td className="td !px-2 !py-1.5"><Link href={pick(c.id)} scroll={false} className={`underline-offset-2 hover:underline ${on ? 'text-accent' : ''}`}>{c.name}</Link></td>
+                  <td className={`td !px-2 !py-1.5 text-right tabular-nums ${c.clients ? '' : 'text-muted'}`}>{c.clients}</td>
+                  <td className={`td !px-2 !py-1.5 text-right tabular-nums ${c.bookings ? '' : 'text-muted'}`}>{c.bookings}</td>
+                </tr>
+              )
+            })}
+            <tr className="font-semibold"><td className="td !px-2 !py-1.5 !border-b-0">Total</td><td className="td !px-2 !py-1.5 !border-b-0 text-right tabular-nums">{total.clients}</td><td className="td !px-2 !py-1.5 !border-b-0 text-right tabular-nums">{total.bookings}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      {missing > 0 && <p className="mt-2 text-xs text-warn">{canFixEndDates ? <Link href="/admin/insightly/end-dates" className="underline">{note}</Link> : note}</p>}
+
+      {region && selCount && (
+        <div className="mt-4 border-t border-line pt-3" role="region" aria-label={`${name} clients`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="font-semibold">{name} · {plural(selCount.clients, 'client')} on {plural(selCount.bookings, 'booking')}</h3>
+            <Link href={href(view, null)} scroll={false} className="text-sm underline text-accent">Clear</Link>
+          </div>
+          {perRoute.length > 0 && <p className="mt-1 text-sm text-muted">{perRoute.map(([id, n]) => `${routeName.get(id) ?? 'Unknown route'} ${n}`).join(' · ')}</p>}
+          {sel.length ? (
+            <div className="mt-2 max-h-96 overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-surface"><tr><th className="th !px-2">Lead client</th><th className="th !px-2">Route</th><th className="th !px-2">Start – End</th><th className="th !px-2 text-right">Clients</th>{view === 'onroute' && <th className="th !px-2">Day</th>}</tr></thead>
+                <tbody>
+                  {sel.map((b) => {
+                    const d = view === 'onroute' ? tripDay(b, today) : null
+                    return (
+                      <tr key={b.id} className="row-hover">
+                        <td className="td !px-2"><Link href={`/bookings/${b.id}`} className="font-medium hover:underline">{leadName(b)}</Link></td>
+                        <td className="td !px-2">{routeName.get(b.route_id) ?? ''}</td>
+                        <td className="td !px-2 whitespace-nowrap tabular-nums">{fmtDate(b.trip_start_date)}{b.trip_end_date ? ` – ${fmtDate(b.trip_end_date)}` : ''}</td>
+                        <td className="td !px-2 text-right tabular-nums">{clientsOf(b)}</td>
+                        {view === 'onroute' && <td className="td !px-2 whitespace-nowrap">{d ? `Day ${d.day} of ${d.of}` : ''}</td>}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="mt-2 text-sm text-muted">No clients in {name} for this view.</p>}
+        </div>
+      )}
+    </section>
+  )
+}

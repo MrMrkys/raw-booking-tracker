@@ -1,7 +1,9 @@
+import { ClientMap } from '@/components/ClientMap'
 import { DestinationBar } from '@/components/DestinationBar'
 import { HelpLink } from '@/components/HelpLink'
 import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, UsersRound, Wrench } from 'lucide-react'
 import Link from 'next/link'
+import { parseMapParams } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
@@ -30,18 +32,21 @@ function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
   return <span className={`grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] ${warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><I size={17} aria-hidden /></span>
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
-  const { range } = await searchParams
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string }> }) {
+  const { range, map, region } = await searchParams
+  const mapParams = parseMapParams(map, region)
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
   // Counts and links match the lists they open, which show the chosen destination only.
   const dest = await getDestination()
-  const [bookings, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb, dest), fetchRefs(sb), fetchLeads(sb),
+  const [allBookings, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
     perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     sb.from('tasks').select('assigned_to,due_date,status').eq('destination', dest).neq('status', 'done').limit(2000),
     sb.from('complaints').select('contact_date,resolved_date,handled_by').eq('destination', dest).is('resolved_date', null).limit(2000),
   ])
+  // One fetch for all destinations feeds the client map; every other tile keeps to the chosen one.
+  const bookings = allBookings.filter((b) => b.destination === dest)
   const routes = allRoutes.filter((r) => r.destination === dest)
   const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'done')
@@ -144,6 +149,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <h1 className="text-2xl font-bold">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
         {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
       </div>
+      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} canFixEndDates={perms.has('admin.settings')} />
       <DestinationBar path="/dashboard" dest={dest} />
 
       <div className="bento">
