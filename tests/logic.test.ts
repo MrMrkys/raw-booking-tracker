@@ -399,7 +399,7 @@ describe('refused sign-in log (FR-101)', () => {
   })
 })
 
-import { allRoutesLabel, destinationLabel, DESTINATIONS } from '@/lib/destination'
+import { allRoutesLabel, destinationLabel, DESTINATIONS, parseListDest } from '@/lib/destination'
 describe('destinations', () => {
   it('lists every destination, Italy and Japan included, all open', () => {
     expect(DESTINATIONS.map((d) => d.id)).toEqual(['camino', 'uk', 'au', 'nz', 'alps', 'it', 'jp'])
@@ -716,4 +716,9 @@ describe('client map', () => {
     expect(tripDay(bk({}), T)).toEqual({ day: 9, of: 12 })
     expect(tripDay(bk({ trip_end_date: null }), T)).toBeNull()
   })
+})
+
+describe('parseListDest', () => {
+  it.each([['all', 'all'], ['it', 'it'], ['ALL', null], ['xx', null], [undefined, null]])('%s', (v, want) =>
+    expect(parseListDest(v as string | undefined)).toBe(want))
 })

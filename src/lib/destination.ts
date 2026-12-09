@@ -15,6 +15,8 @@ export const isDestination = (v: unknown): v is DestinationId => DESTINATIONS.so
 export const destinationName = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.name
 /** A stored destination id as people read it; anything unknown is shown as stored. */
 export const destinationLabel = (v: string) => (isDestination(v) ? destinationName(v) : v)
+/** A list's read-only `dest` param: 'all', a destination id, or null to use the chosen-destination cookie. */
+export const parseListDest = (v: string | undefined): DestinationId | 'all' | null => (v === 'all' ? 'all' : isDestination(v) ? v : null)
 /** The bulletin's default Route value: every route of this destination. */
 export const allRoutesLabel = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.allRoutes
 /** The destination chosen in this browser session, or null before they have picked one. */
