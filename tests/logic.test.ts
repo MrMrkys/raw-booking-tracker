@@ -13,7 +13,8 @@ import { backfillCandidates } from '@/lib/insightly-backfill'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
-import type { Booking } from '@/lib/types'
+import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
+import type { Booking, Traveller } from '@/lib/types'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -654,5 +655,55 @@ describe('end date backfill', () => {
     expect(await backfillRow(m.sb, { ...row, via: 'traveller' }, false, async () => other as never)).toBe('start_differs')
     expect(m.rpc).not.toHaveBeenCalled(); expect(m.insert).not.toHaveBeenCalled()
     expect(await backfillRow(m.sb, { ...row, via: 'traveller' }, true, async () => fx('2027-04-09') as never)).toBe('would_fill')
+  })
+})
+
+describe('client map', () => {
+  const bk = (o: Partial<Booking>) => ({ status: 'won', destination: 'camino', trip_start_date: '2026-12-01', trip_end_date: '2026-12-12', pax_count: 2, travellers: [], route_id: 'r1', ...o }) as Booking
+  const T = '2026-12-09'
+  it('only WON bookings are counted', () => {
+    expect(mapBookings([bk({}), bk({ status: 'open' })], 'won', T)).toHaveLength(1)
+  })
+  it('All WON leaves out finished trips and keeps future ones', () => {
+    const rows = mapBookings([bk({ trip_end_date: '2026-12-08' }), bk({ trip_start_date: '2027-03-01', trip_end_date: '2027-03-10' })], 'won', T)
+    expect(rows.map((b) => b.trip_start_date)).toEqual(['2027-03-01'])
+  })
+  it('All WON keeps a no-end trip until its start passes', () => {
+    expect(mapBookings([bk({ trip_start_date: T, trip_end_date: null })], 'won', T)).toHaveLength(1)
+    expect(mapBookings([bk({ trip_start_date: '2026-12-08', trip_end_date: null })], 'won', T)).toHaveLength(0)
+  })
+  it('On route includes both ends and drops missing or bad end dates', () => {
+    const rows = [bk({ trip_start_date: T, trip_end_date: '2026-12-20' }), bk({ trip_start_date: '2026-12-01', trip_end_date: T }),
+      bk({ trip_end_date: null }), bk({ trip_end_date: '2026-11-30' }), bk({ trip_start_date: '2026-12-10', trip_end_date: '2026-12-20' })]
+    expect(mapBookings(rows, 'onroute', T)).toHaveLength(2)
+  })
+  it('clientsOf falls back', () => {
+    expect(clientsOf({ pax_count: 3, travellers: [] })).toBe(3)
+    expect(clientsOf({ pax_count: 0, travellers: [{} as Traveller, {} as Traveller] })).toBe(2)
+    expect(clientsOf({ pax_count: null, travellers: [] })).toBe(1)
+  })
+  it('regionCounts lists all 7 regions with zeros', () => {
+    const c = regionCounts([bk({}), bk({ destination: 'jp', pax_count: 4 })])
+    expect(c.map((r) => r.id)).toEqual(['camino', 'uk', 'au', 'nz', 'alps', 'it', 'jp'])
+    expect(c[0]).toMatchObject({ clients: 2, bookings: 1 })
+    expect(c[6]).toMatchObject({ clients: 4, bookings: 1 })
+    expect(c[1]).toMatchObject({ clients: 0, bookings: 0 })
+  })
+  it('ignores unknown destinations', () => {
+    expect(mapBookings([bk({ destination: 'mars' })], 'won', T)).toHaveLength(0)
+  })
+  it('parseMapParams falls back', () => {
+    expect(parseMapParams('onroute', 'uk')).toEqual({ view: 'onroute', region: 'uk' })
+    expect(parseMapParams('x', 'zz')).toEqual({ view: 'won', region: null })
+    expect(parseMapParams(undefined, undefined)).toEqual({ view: 'won', region: null })
+  })
+  it('missingEndCount counts started WON trips from the last 60 days with no usable end', () => {
+    const rows = [bk({ trip_end_date: null }), bk({ trip_end_date: '2026-11-01' }), bk({ trip_start_date: '2026-09-01', trip_end_date: null }),
+      bk({ trip_start_date: '2027-01-01', trip_end_date: null }), bk({ status: 'open', trip_end_date: null })]
+    expect(missingEndCount(rows, T)).toBe(2)
+  })
+  it('tripDay counts from 1', () => {
+    expect(tripDay(bk({}), T)).toEqual({ day: 9, of: 12 })
+    expect(tripDay(bk({ trip_end_date: null }), T)).toBeNull()
   })
 })
