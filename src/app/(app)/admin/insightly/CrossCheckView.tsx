@@ -66,7 +66,7 @@ export async function CrossCheckView({ show: asked }: { show?: string }) {
       </nav>
       <div className="tile !p-0 overflow-x-auto">
         <table className="stack-table w-full">
-          <thead><tr><th className="th">Booking</th><th className="th">Differences (tracker → Insightly)</th><th className="th">State</th></tr></thead>
+          <thead><tr><th className="th">Booking</th><th className="th">Differences (app → Insightly)</th><th className="th">State</th></tr></thead>
           <tbody>
             {list.map((g) => {
               const lead = g.b?.travellers.find((t) => t.is_lead) ?? g.b?.travellers[0]
@@ -83,7 +83,7 @@ export async function CrossCheckView({ show: asked }: { show?: string }) {
                       <div key={r.traveller_id} className="mb-2">
                         <span className="text-xs text-muted">{who(r.traveller_id)} · <a href={`${crmUrl()}/details/Opportunity/${r.opportunity_id}`} target="_blank" rel="noopener noreferrer" className="underline">{r.opportunity_id}</a>{r.booking_opp ? ' (booking fields)' : ''}</span>
                         {(r.diffs ?? []).map((d) => (
-                          <span key={d.field} className={`block ${kept(d) ? "text-muted line-through" : ""}`} title={kept(d) ? "Kept: the tracker value stays" : undefined}>{fieldLabel(d.field)}: {valueText(d.field.replace(/^traveller\./, ''), d.app, (id) => names.get(id))} → {valueText(d.field.replace(/^traveller\./, ''), d.insightly, (id) => names.get(id))}{kept(d) && " (kept)"}</span>
+                          <span key={d.field} className={`block ${kept(d) ? "text-muted line-through" : ""}`} title={kept(d) ? "Kept: the app value stays" : undefined}>{fieldLabel(d.field)}: {valueText(d.field.replace(/^traveller\./, ''), d.app, (id) => names.get(id))} → {valueText(d.field.replace(/^traveller\./, ''), d.insightly, (id) => names.get(id))}{kept(d) && " (kept)"}</span>
                         ))}
                         {r.checked_at && !r.diffs?.length && !r.hold && !r.error && <span className="block text-muted">No differences</span>}
                         {!r.checked_at && <span className="block text-muted">Not checked yet</span>}
@@ -107,7 +107,7 @@ export async function CrossCheckView({ show: asked }: { show?: string }) {
                 </tr>
               )
             })}
-            {!list.length && <tr><td className="td text-muted" colSpan={3}>Nothing here.</td></tr>}
+            {!list.length && <tr><td className="td empty" colSpan={3}>No bookings in this group.</td></tr>}
           </tbody>
         </table>
       </div>

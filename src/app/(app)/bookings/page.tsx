@@ -164,7 +164,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                 </tr>
               )
             })}
-            {!shown.length && <tr><td className="td text-muted" colSpan={canBulk ? 8 : 7}>No bookings match. {all.length === 0 && 'Add one with New booking, or ask an admin to import a sheet.'}</td></tr>}
+            {!shown.length && <tr><td className="td empty" colSpan={canBulk ? 8 : 7}>{all.length === 0 ? 'No bookings yet. Add one with New booking.' : <>No bookings match this view. <Link href="/bookings?view=all" className="underline text-accent">Show all bookings</Link></>}</td></tr>}
           </tbody>
         </table>
       </div>

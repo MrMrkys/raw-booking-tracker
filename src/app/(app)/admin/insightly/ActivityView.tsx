@@ -94,7 +94,7 @@ export async function ActivityView({ show: asked }: { show?: string }) {
                 </tr>
               )
             })}
-            <tr data-empty=""><td className="td text-muted" colSpan={5}>Nothing here yet.</td></tr>
+            <tr data-empty=""><td className="td empty" colSpan={5}>No Insightly activity to show yet.</td></tr>
           </tbody>
         </table>
       </div>

@@ -134,6 +134,10 @@ body {
 }
 h1, h2, h3 { letter-spacing: var(--tracking-title); text-wrap: balance; }
 h1 { font-weight: 700; }
+/* One title size for every app page, so moving between pages never changes the heading's weight or size. */
+.page-title { font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
+/* Empty table rows: centred and given room, so "nothing here" reads as a state, not a missing row. */
+.td.empty { flex: 1 0 100%; padding: 32px 14px; text-align: center; color: var(--muted); }
 p, li, dd { text-wrap: pretty; }
 .tabular-nums, td, .th { font-variant-numeric: tabular-nums; }
 /* Grid items may shrink below their content, so wide forms and tables scroll inside their card instead of widening the page on phones. */

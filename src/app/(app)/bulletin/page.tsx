@@ -127,7 +127,7 @@ export default async function BulletinPage({ searchParams }: { searchParams: Pro
                       </tr>
                     )
                   })}
-                  {!lines.length && <tr><td className="td text-muted" colSpan={canWrite ? 6 : 5}>{total ? 'No lines match the filter.' : 'No lines yet.'}</td></tr>}
+                  {!lines.length && <tr><td className="td empty" colSpan={canWrite ? 6 : 5}>{total ? 'No lines match the filter.' : 'No lines yet.'}</td></tr>}
                 </tbody>
               </table>
             </div>

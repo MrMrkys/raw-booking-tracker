@@ -1,13 +1,14 @@
 import { BookOpen, Clock, FileText, Keyboard, LayoutDashboard, ListChecks, ListTodo, Megaphone, MessageSquareWarning, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import { HelpSearch } from '@/components/HelpSearch'
+import { APP_NAME } from '@/components/LegalPage'
 import { URGENT_DAYS } from '@/lib/outstanding'
 
 // Same icons as the sidebar, so each help tile points back at the page it explains.
 const ICON: Record<string, LucideIcon> = { dashboard: LayoutDashboard, bookings: ListChecks, booking: FileText, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, admin: ShieldCheck }
 const SHORTCUTS: [string[], string][] = [[['?'], 'Show every shortcut, on any page'], [['/'], 'Search the list'], [['N'], 'Start a new booking or issue'], [['G', 'B'], 'Go to Bookings']]
 
-export const metadata: Metadata = { title: 'Help · RAW Booking Tracker' }
+export const metadata: Metadata = { title: `Help · ${APP_NAME}` }
 
 const GLOSSARY: [string, string][] = [
   ['VT reference', 'The booking’s number in Vuetrip, such as VT40123. Leave it blank until the booking exists in Vuetrip; the app shows “Awaiting” until then.'],
@@ -37,7 +38,7 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
 export default function Help() {
   return (
     <div className="grid gap-[var(--gap-bento)] w-full">
-      <h1 className="text-2xl font-bold">Help</h1>
+      <h1 className="page-title">Help</h1>
       <HelpSearch />
       {/* Sticky glass jump bar (like the booking tabs), so any topic is one click away while reading. */}
       <nav id="help-jump" aria-label="On this page" className="seg glass overflow-x-auto md:flex-wrap md:sticky md:top-3 md:z-20 [scrollbar-width:thin]">

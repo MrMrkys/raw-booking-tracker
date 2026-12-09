@@ -111,7 +111,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
                 )}
               </tr>
             ))}
-            {!rows.length && <tr><td className="td text-muted" colSpan={canWrite ? 7 : 6}>No issues to show.</td></tr>}
+            {!rows.length && <tr><td className="td empty" colSpan={canWrite ? 7 : 6}>No client issues in this view.</td></tr>}
           </tbody>
         </table>
       </div>

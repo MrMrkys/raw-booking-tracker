@@ -18,7 +18,7 @@ export default async function Settings() {
   const num = (k: string) => Number(r[k] ?? 0)
   return (
     <div className="max-w-3xl grid gap-6">
-      <h1 className="text-xl font-semibold">Settings</h1>
+      <h1 className="page-title">Settings</h1>
 
       <section className="card p-4 grid gap-2" aria-labelledby="sync-h">
         <h2 id="sync-h" className="font-semibold">Insightly catch-up</h2>

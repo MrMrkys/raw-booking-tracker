@@ -2,8 +2,8 @@ import Link from 'next/link'
 import logo from '@/assets/raw-travel-logo.webp'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
-export const LEGAL_UPDATED = '27 November 2026'
-export const APP_NAME = 'RAW Booking Tracker'
+export const LEGAL_UPDATED = '9 December 2026'
+export const APP_NAME = 'RAW Booking Platform'
 export const GOVERNING_LAW = 'Australia'
 
 /** The RAW Travel logo, drawn as a mask so it takes the brand colour (navy in light mode, white in dark; see .brand-logo). */

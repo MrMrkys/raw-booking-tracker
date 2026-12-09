@@ -26,7 +26,7 @@ export default async function Reassign({ searchParams }: { searchParams: Promise
   const lead = (b: Row) => { const t = b.travellers.find((x) => x.is_lead) ?? b.travellers[0]; return t ? `${t.first_name} ${t.surname}` : '' }
   return (
     <div className="max-w-4xl grid gap-6">
-      <h1 className="text-xl font-semibold">Reassign bookings</h1>
+      <h1 className="page-title">Reassign bookings</h1>
       <p className="text-muted">Move bookings from one person to another, for example when someone leaves the team. Each booking keeps the previous person in its history.</p>
       <form method="get" className="card p-4 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
         <div><label className="label" htmlFor="r_field">Reassign</label>

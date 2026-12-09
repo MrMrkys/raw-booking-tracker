@@ -126,7 +126,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
                 </tr>
               )
             })}
-            {!rows.length && <tr><td className="td text-muted" colSpan={canWrite ? 7 : 6}>No tasks to show.</td></tr>}
+            {!rows.length && <tr><td className="td empty" colSpan={canWrite ? 7 : 6}>No tasks in this view.</td></tr>}
           </tbody>
         </table>
       </div>

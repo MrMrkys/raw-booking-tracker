@@ -53,7 +53,8 @@ export function AppFrame({ items, initialCollapsed, children }: { items: NavItem
         <Link href="/dashboard" className="group relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-1.5 py-2 font-semibold tracking-tight whitespace-nowrap">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.png" alt="" width={28} height={28} className={`size-7 shrink-0 rounded-md hidden ${compact ? 'md:block' : ''}`} />
-          <span className={`${lbl} flex items-baseline gap-2`}><span className={compact ? 'md:hidden' : ''}><BrandLogo className="!h-6" /></span><span className="text-muted font-normal">Bookings</span></span>
+          {/* The product name sits under the logo: side by side it would not fit the 232px sidebar. */}
+          <span className={`${lbl} flex flex-col items-start gap-1`}><span className={compact ? 'md:hidden' : ''}><BrandLogo className="!h-6 block" /></span><span className="text-xs text-muted font-medium leading-none">Booking Platform</span></span>
         </Link>
         <nav aria-label="Main" className="md:mt-2 flex md:flex-col gap-1 md:flex-1 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:border-t max-md:border-[var(--bar-border)] max-md:bg-[var(--bar)] max-md:backdrop-blur-lg max-md:px-2 max-md:pt-1.5 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {main.map((i, n) => link(i, n))}

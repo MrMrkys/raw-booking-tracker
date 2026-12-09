@@ -20,7 +20,7 @@ export function ListToolbar({ title, action, q, searchLabel, placeholder, active
     <form method="get" action={action} role="search" aria-label={searchLabel}>
       {Object.entries(hidden).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <h1 className="text-xl font-semibold">{title} {HELP[title] && <HelpLink topic={HELP[title]} label={title} />}</h1>
+        <h1 className="page-title">{title} {HELP[title] && <HelpLink topic={HELP[title]} label={title} />}</h1>
         <div className="ml-auto flex w-full max-w-full items-center gap-2 sm:w-[26rem] lg:w-[34rem]">
           <div className="relative grow">
             <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
