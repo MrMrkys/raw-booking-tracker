@@ -1,14 +1,13 @@
 import { ClientMap } from '@/components/ClientMap'
-import { DestinationBar } from '@/components/DestinationBar'
 import { HelpLink } from '@/components/HelpLink'
-import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, UsersRound, Wrench } from 'lucide-react'
+import { AlertTriangle, Banknote, CalendarClock, Check, ChevronDown, ClipboardList, Compass, ListTodo, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { parseMapParams } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paxWarning, paymentState, URGENT_DAYS } from '@/lib/outstanding'
-import { getDestination } from '@/lib/destination'
+import { DESTINATIONS, destinationName, getDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
@@ -32,15 +31,15 @@ function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
   return <span className={`grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] ${warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><I size={17} aria-hidden /></span>
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string }> }) {
-  const { range, map, region } = await searchParams
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string; q?: string }> }) {
+  const { range, map, region, q } = await searchParams
   const mapParams = parseMapParams(map, region)
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
   // Counts and links match the lists they open, which show the chosen destination only.
   const dest = await getDestination()
-  const [allBookings, { routes: allRoutes, users }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
+  const [allBookings, { routes: allRoutes }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
     perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     sb.from('tasks').select('assigned_to,due_date,status').eq('destination', dest).neq('status', 'done').limit(2000),
     sb.from('complaints').select('contact_date,resolved_date,handled_by').eq('destination', dest).is('resolved_date', null).limit(2000),
@@ -104,15 +103,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     return { c, counts, done: counts.find((x) => x.s === 'complete')?.n ?? 0 }
   })
 
-  // Team workload: forward bookings each person owns, due items on them, their overdue tasks and open issues.
-  const team = users.filter((u) => u.active && u.role).map((u) => {
-    const mine = forward.filter((b) => b.sales_agent_id === u.id || b.ops_owner_id === u.id)
-    return { u, sales: forward.filter((b) => b.sales_agent_id === u.id).length, ops: forward.filter((b) => b.ops_owner_id === u.id).length,
-      due: mine.reduce((s, b) => s + (open.get(b.id) ?? []).filter((o) => o.due).length, 0), overdue: overdueTasks.filter((t) => t.assigned_to === u.id).length,
-      issues: issues.filter((i) => i.handled_by === u.id).length }
-  }).sort((a, z) => z.due - a.due)
-  const duePeak = Math.max(1, ...team.map((t) => t.due))
-
   // Sales by route across the forward book.
   const sales = routes.map((r) => {
     const rows = forward.filter((b) => b.route_id === r.id)
@@ -149,8 +139,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
         {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
       </div>
-      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} canFixEndDates={perms.has('admin.settings')} />
-      <DestinationBar path="/dashboard" dest={dest} />
+      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} q={q} canFixEndDates={perms.has('admin.settings')} />
+      {/* The map covers every destination; the tiles below follow this one. A small menu, not a full-width bar. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span id="dest-label" className="text-muted">Tiles below show</span>
+        <details className="group relative">
+          <summary aria-describedby="dest-label" className="seg-item glass !min-h-9 !px-3 !gap-2 !text-ink font-semibold list-none [&::-webkit-details-marker]:hidden">
+            <Compass size={16} aria-hidden className="text-accent" />{destinationName(dest)}<ChevronDown size={15} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="card raised card-strong absolute left-0 top-full z-30 mt-2 w-60 p-1.5 grid" aria-label="Change destination">
+            {DESTINATIONS.map((d) => (
+              <li key={d.id}>
+                <a href={`/destination?to=${d.id}&back=/dashboard`} aria-current={d.id === dest ? 'true' : undefined}
+                  className={`flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 row-hover ${d.id === dest ? 'font-semibold text-accent' : ''}`}>
+                  {d.name}{d.id === dest && <Check size={15} aria-hidden />}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
 
       <div className="bento">
         {/* 1. At a glance: five numbers, each opening the list behind it. */}
@@ -267,27 +275,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
         </section>
 
-        {/* 7. Team workload: who carries what. */}
-        <section aria-labelledby="team" className="tile lg:col-span-7 overflow-x-auto">
-          <h2 id="team" className="tile-title !text-base"><TileIcon i={UsersRound} />Team workload</h2>
-          <p className="mt-1 text-xs text-muted">Trips not yet started that each person owns, and what is waiting on them.</p>
-          <table className="mt-2 w-full text-sm">
-            <thead><tr><th className="th !px-2">Person</th><th className="th !px-2 text-right">Sales</th><th className="th !px-2 text-right">Ops</th><th className="th !px-2 w-[36%]">Due items on their trips</th><th className="th !px-2 text-right">Overdue tasks</th><th className="th !px-2 text-right">Open issues</th></tr></thead>
-            <tbody>
-              {team.map((t) => (
-                <tr key={t.u.id} className="row-hover">
-                  <td className="td !px-2 font-medium whitespace-nowrap">{t.u.display_name}</td>
-                  <td className="td !px-2 text-right tabular-nums">{t.sales}</td>
-                  <td className="td !px-2 text-right tabular-nums">{t.ops}</td>
-                  <td className="td !px-2"><span className="flex items-center gap-2"><span aria-hidden className="h-2 grow rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.due / duePeak) * 100}%` }} /></span><span className="tabular-nums w-6 text-right">{t.due}</span></span></td>
-                  <td className={`td !px-2 text-right tabular-nums ${t.overdue ? 'text-warn font-semibold' : 'text-muted'}`}>{t.overdue}</td>
-                  <td className={`td !px-2 text-right tabular-nums ${t.issues ? '' : 'text-muted'}`}>{t.issues}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
         {/* 8. Sales by route: the forward book's value and margin per route. */}
         <section aria-labelledby="sales" className="tile lg:col-span-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -310,11 +297,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
 
         {/* 9. Departures by month (same chart as before). */}
-        <section aria-labelledby="dep" className="tile">
+        <section aria-labelledby="dep" className="tile lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 id="dep" className="tile-title !text-base"><TileIcon i={PlaneTakeoff} />Departures by month</h2><p className="mt-1 text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
             <div className="flex gap-1" role="group" aria-label="Time range">
-              {[6, 12].map((n) => <Link key={n} href={`/dashboard?${new URLSearchParams({ range: String(n), ...(mapParams.view === 'onroute' && { map: 'onroute' }), ...(mapParams.region && { region: mapParams.region }) })}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
+              {[6, 12].map((n) => <Link key={n} href={`/dashboard?${new URLSearchParams({ range: String(n), ...(mapParams.view === 'onroute' && { map: 'onroute' }), ...(mapParams.region && { region: mapParams.region }), ...(q && { q }) })}`} aria-current={months === n ? 'true' : undefined} className={`chip ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
             </div>
           </div>
           <div className="mt-5 flex items-end gap-2 h-56 border-b border-line" role="list" aria-label="Departures per month">

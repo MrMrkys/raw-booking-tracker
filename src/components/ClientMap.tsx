@@ -1,7 +1,7 @@
-import { MapPinned } from 'lucide-react'
+import { MapPinned, Search } from 'lucide-react'
 import Link from 'next/link'
 import { clientsOf, mapBookings, missingEndCount, regionCounts, tripDay, type MapView } from '@/lib/client-map'
-import { destinationName, type DestinationId } from '@/lib/destination'
+import { DESTINATIONS, destinationName, type DestinationId } from '@/lib/destination'
 import { fmtDate, leadName } from '@/lib/format'
 import type { Booking } from '@/lib/types'
 import { EUROPE_PATH, EUROPE_VIEWBOX, REGION_POINTS, WORLD_PATH, WORLD_VIEWBOX } from '@/lib/world-map'
@@ -27,19 +27,24 @@ const TIP_FONT = 9, TIP_CHAR = 5, TIP_H = 28 // shortcut: width estimated per ch
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const summary = (name: string, clients: number, bookings: number) => `${name}: ${plural(clients, 'client')} on ${plural(bookings, 'booking')}`
 
-export function ClientMap({ bookings, routes, today, view, region, range, canFixEndDates }: {
-  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; region: DestinationId | null; range?: string; canFixEndDates: boolean
+export function ClientMap({ bookings, routes, today, view, region, range, q, canFixEndDates }: {
+  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; region: DestinationId | null; range?: string; q?: string; canFixEndDates: boolean
 }) {
-  const href = (v: MapView, r: DestinationId | null) => {
-    const q = new URLSearchParams()
-    if (range) q.set('range', range)
-    if (v !== 'won') q.set('map', v)
-    if (r) q.set('region', r)
-    const s = q.toString()
+  const find = q?.trim() ?? ''
+  const href = (v: MapView, r: DestinationId | null, keepFind = true) => {
+    const p = new URLSearchParams()
+    if (range) p.set('range', range)
+    if (v !== 'won') p.set('map', v)
+    if (r) p.set('region', r)
+    if (find && keepFind) p.set('q', find)
+    const s = p.toString()
     return s ? `/dashboard?${s}` : '/dashboard'
   }
   const pick = (id: DestinationId) => href(view, region === id ? null : id)
-  const rows = mapBookings(bookings, view, today)
+  const routeName = new Map(routes.map((r) => [r.id, r.name]))
+  // A search narrows the whole map, so the circles show where the matching clients are.
+  const needle = find.toLowerCase()
+  const rows = mapBookings(bookings, view, today).filter((b) => !needle || [leadName(b), routeName.get(b.route_id), b.vt_ref, b.trip_code].some((t) => t?.toLowerCase().includes(needle)))
   const counts = regionCounts(rows)
   const total = { clients: counts.reduce((n, c) => n + c.clients, 0), bookings: counts.reduce((n, c) => n + c.bookings, 0) }
   const peak = Math.max(1, ...counts.map((c) => c.clients))
@@ -59,11 +64,10 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
   })
   const missing = missingEndCount(bookings, today)
   const note = missing === 1 ? '1 WON trip has started but has no usable end date. The map may be missing it.' : `${missing} WON trips have started but have no usable end date. The map may be missing them.`
-  const name = region && destinationName(region)
-  const sel = region ? rows.filter((b) => b.destination === region) : []
-  const routeName = new Map(routes.map((r) => [r.id, r.name]))
+  const name = region ? destinationName(region) : 'All destinations'
+  const sel = region ? rows.filter((b) => b.destination === region) : find ? rows : []
   const perRoute = [...sel.reduce((m, b) => m.set(b.route_id, (m.get(b.route_id) ?? 0) + clientsOf(b)), new Map<string, number>())].sort((a, z) => z[1] - a[1])
-  const selCount = counts.find((c) => c.id === region)
+  const selCount = region ? counts.find((c) => c.id === region) : total
 
   return (
     <section aria-labelledby="map" className="tile min-w-0">
@@ -77,9 +81,28 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
         </div>
       </div>
 
+      {/* Look-up: one compact row instead of a list of every destination. Works without script (a GET form). */}
+      <form action="/dashboard" role="search" aria-label="Find clients on the map" className="mt-3 flex flex-wrap items-center gap-2">
+        {range && <input type="hidden" name="range" value={range} />}
+        {view !== 'won' && <input type="hidden" name="map" value={view} />}
+        <label className="relative grow basis-56">
+          <span className="sr-only">Client, route or VT reference</span>
+          <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input type="search" name="q" defaultValue={find} placeholder="Find a client, route or VT ref" className="input !pl-9" />
+        </label>
+        <label className="grow basis-44 sm:grow-0">
+          <span className="sr-only">Destination</span>
+          <select name="region" defaultValue={region ?? ''} className="input">
+            <option value="">All destinations ({total.clients})</option>
+            {DESTINATIONS.map((d) => <option key={d.id} value={d.id}>{d.name} ({counts.find((c) => c.id === d.id)?.clients ?? 0})</option>)}
+          </select>
+        </label>
+        <button className="btn">Show</button>
+      </form>
+
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] items-start">
-        <div className="overflow-x-auto">
-          <svg viewBox={WORLD_VIEWBOX} className="w-full min-w-[34rem] h-auto" role="group" aria-label={`Map: ${plural(total.clients, 'client')} on ${plural(total.bookings, 'booking')} across all destinations`}>
+        <div>
+          <svg viewBox={WORLD_VIEWBOX} className="w-full h-auto" role="group" aria-label={`Map: ${plural(total.clients, 'client')} on ${plural(total.bookings, 'booking')} across all destinations`}>
             <path d={WORLD_PATH} style={{ fill: 'var(--line-strong)' }} aria-hidden />
             <svg x={INSET.x} y={INSET.y} width={INSET.w} height={INSET.h} viewBox={EUROPE_VIEWBOX} aria-hidden>
               <rect width={EU_W} height={EU_H} rx={6} style={{ fill: 'var(--surface)' }} />
@@ -110,7 +133,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
           </svg>
         </div>
 
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-lg:hidden">
           <caption className="sr-only">Clients and bookings per region</caption>
           <thead><tr><th className="th !px-2">Region</th><th className="th !px-2 text-right">Clients</th><th className="th !px-2 text-right">Bookings</th></tr></thead>
           <tbody>
@@ -131,23 +154,24 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
 
       {missing > 0 && <p className="mt-2 text-xs text-warn">{canFixEndDates ? <Link href="/admin/insightly?view=end-dates" className="underline">{note}</Link> : note}</p>}
 
-      {region && selCount && (
-        <div className="mt-4 border-t border-line pt-3" role="region" aria-label={`${name} clients`}>
+      {(region || find) && selCount && (
+        <div className="mt-4 border-t border-line pt-3" role="region" aria-label={find ? 'Search results' : `${name} clients`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 className="font-semibold">{name} · {plural(selCount.clients, 'client')} on {plural(selCount.bookings, 'booking')}</h3>
-            <Link href={href(view, null)} scroll={false} className="text-sm underline text-accent">Clear</Link>
+            <h3 className="font-semibold">{find && <>Matching “{find}” in </>}{name} · {plural(selCount.clients, 'client')} on {plural(selCount.bookings, 'booking')}</h3>
+            <Link href={href(view, null, false)} scroll={false} className="text-sm underline text-accent">Clear</Link>
           </div>
           {perRoute.length > 0 && <p className="mt-1 text-sm text-muted">{perRoute.map(([id, n]) => `${routeName.get(id) ?? 'Unknown route'} ${n}`).join(' · ')}</p>}
           {sel.length ? (
             <div className="mt-2 max-h-96 overflow-auto">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-surface"><tr><th className="th !px-2">Lead client</th><th className="th !px-2">Route</th><th className="th !px-2">Start – End</th><th className="th !px-2 text-right">Clients</th>{view === 'onroute' && <th className="th !px-2">Day</th>}</tr></thead>
+                <thead className="sticky top-0 bg-surface"><tr><th className="th !px-2">Lead client</th>{!region && <th className="th !px-2">Destination</th>}<th className="th !px-2">Route</th><th className="th !px-2">Start – End</th><th className="th !px-2 text-right">Clients</th>{view === 'onroute' && <th className="th !px-2">Day</th>}</tr></thead>
                 <tbody>
                   {sel.map((b) => {
                     const d = view === 'onroute' ? tripDay(b, today) : null
                     return (
                       <tr key={b.id} className="row-hover">
                         <td className="td !px-2"><Link href={`/bookings/${b.id}`} className="font-medium hover:underline">{leadName(b)}</Link></td>
+                        {!region && <td className="td !px-2 whitespace-nowrap">{SHORT[b.destination as DestinationId]}</td>}
                         <td className="td !px-2">{routeName.get(b.route_id) ?? ''}</td>
                         <td className="td !px-2 whitespace-nowrap tabular-nums">{fmtDate(b.trip_start_date)}{b.trip_end_date ? ` – ${fmtDate(b.trip_end_date)}` : ''}</td>
                         <td className="td !px-2 text-right tabular-nums">{clientsOf(b)}</td>
@@ -158,7 +182,7 @@ export function ClientMap({ bookings, routes, today, view, region, range, canFix
                 </tbody>
               </table>
             </div>
-          ) : <p className="mt-2 text-sm text-muted">No clients in {name} for this view.</p>}
+          ) : <p className="mt-2 text-sm text-muted">{find ? `No clients match “${find}”${region ? ` in ${name}` : ''}.` : `No clients in ${name} for this view.`}</p>}
         </div>
       )}
     </section>
