@@ -15,6 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
+import { assignSeries } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -721,4 +722,15 @@ describe('client map', () => {
 describe('parseListDest', () => {
   it.each([['all', 'all'], ['it', 'it'], ['ALL', null], ['xx', null], [undefined, null]])('%s', (v, want) =>
     expect(parseListDest(v as string | undefined)).toBe(want))
+})
+
+describe('assignSeries', () => {
+  it('colours the 8 largest, groups the rest, drops empties', () => {
+    const items = [...Array.from({ length: 10 }, (_, i) => ({ key: `r${i}`, n: 10 - i })), { key: 'z', n: 0 }]
+    const { shown, other } = assignSeries(items)
+    expect(shown.map((s) => s.key)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'])
+    expect(new Set(shown.map((s) => s.colour)).size).toBe(8)
+    expect(other).toEqual({ n: 3, count: 2 })
+  })
+  it('has no other group with 8 or fewer', () => expect(assignSeries([{ key: 'a', n: 1 }]).other).toBeNull())
 })
