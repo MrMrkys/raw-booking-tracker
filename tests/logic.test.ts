@@ -756,13 +756,14 @@ describe('dashboard links', () => {
   })
   it('every linked href opens a list with exactly the counted rows', () => {
     const rows = [base({ id: 'a', ops_owner_id: null, route_id: 'r1' }), base({ id: 'b', ops_owner_id: 'o', route_id: 'r2', trip_start_date: '2026-12-01' }), base({ id: 'c', route_id: 'r1', destination: 'it' })]
+    const itRows = rows.filter((b) => b.destination === 'it') // a one-destination link opens only that destination's rows
     const sets = [{ view: 'all' as const, from: ctx.today }, { view: 'all' as const, from: ctx.today, fix: 'noops' }, { view: 'all' as const, from: ctx.today, route: 'r1' }, { view: 'next30' as const }, { view: 'attention' as const }]
-    const hrefs = [...sets.map((p) => ({ p, ...linked(rows, p, ctx, 'one') })), ...sets.map((p) => ({ p, ...linked(rows, p, ctx, 'all') })), ...sets.map((p) => ({ p, n: linked(rows, p, ctx, 'all').n, href: listHref(p, 'all', 'it') }))]
-    for (const { p, n, href } of hrefs) {
+    const hrefs = [...sets.map((p) => ({ p, rs: rows, ...linked(rows, p, ctx, 'one') })), ...sets.map((p) => ({ p, rs: rows, ...linked(rows, p, ctx, 'all') })), ...sets.map((p) => ({ p, rs: itRows, n: filterBookings(itRows, p, ctx).length, href: listHref(p, 'all', 'it') }))]
+    for (const { p, n, href, rs } of hrefs) {
       const sp = new URLSearchParams(href.split('?')[1])
       const back: Record<string, string> = {}
       for (const k of ['view', 'from', 'to', 'route', 'payment', 'checklist', 'fix']) if (sp.get(k)) back[k] = sp.get(k)!
-      expect(filterBookings(rows, back as Parameters<typeof filterBookings>[1], ctx).length).toBe(n)
+      expect(filterBookings(rs, back as Parameters<typeof filterBookings>[1], ctx).length).toBe(n)
     }
   })
   it('listHref dest replaces dest=all and goes last', () => {

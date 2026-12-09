@@ -85,6 +85,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             <Link href={keep('/bookings')} className="btn">Clear</Link><button className="btn btn-primary">Apply</button>
           </div>
         </ListToolbar>
+        {filterCount > 0 && <p className="mt-2 text-sm text-muted"><span className="tabular-nums">{rows.length}</span> booking{rows.length === 1 ? '' : 's'} match these filters</p>}
 
 
       {/* One line: which destination, which year, which month. The whole year is always visible, so the chosen month is never scrolled out of sight. */}
