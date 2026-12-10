@@ -61,7 +61,7 @@ test('create, work on, find and delete a booking', async ({ page }) => {
   // Note
   await page.getByRole('tab', { name: /Notes/ }).click()
   await page.getByLabel('Note', { exact: true }).fill('Note from the browser test')
-  await page.getByRole('button', { name: /Save note/ }).click()
+  await page.getByRole('button', { name: /Add note/ }).click()
   await page.getByRole('tab', { name: /Notes/ }).click()
   await expect(page.getByText('Note from the browser test')).toBeVisible()
 
@@ -84,4 +84,32 @@ test('bulk reassign and backups pages open for an admin', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Reassign bookings' })).toBeVisible()
   await page.goto('/admin/backups')
   await expect(page.getByRole('heading', { name: 'Backups' })).toBeVisible()
+})
+
+test('the bell stays on every page and keeps to one destination', async ({ page }) => {
+  const task = `E2E bell ${Date.now()}`
+  await signIn(page)
+  const bell = page.getByRole('button', { name: /^Notifications/ })
+  await page.goto('/destination?to=uk&back=/tasks')
+  await page.goto('/tasks?new=1')
+  await page.getByLabel('Assigned to').selectOption({ label: await page.getByRole('button', { name: /^Account menu for/ }).getAttribute('title') ?? '' })
+  await page.getByLabel('Due date').fill('2030-01-05')
+  await page.getByLabel('Task', { exact: true }).fill(task)
+  await page.getByRole('button', { name: 'Assign task' }).click()
+  await expect(page.getByRole('cell', { name: task })).toBeVisible()
+  const listed = page.getByRole('dialog', { name: 'Notifications' }).getByText(task)
+  await page.getByRole('link', { name: 'Help', exact: true }).first().click()
+  await expect(page).toHaveURL(/\/help/)
+  await bell.click()
+  await expect(listed).toBeVisible()
+  await page.goto('/destination?to=camino&back=/dashboard')
+  const loaded = page.waitForResponse('**/api/bell')
+  await page.reload()
+  await loaded
+  await bell.click()
+  await expect(page.getByRole('dialog', { name: 'Notifications' }).getByText(/Camino Route/)).toBeVisible()
+  await expect(listed).toHaveCount(0)
+  await page.goto('/destination?to=uk&back=/tasks')
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('row', { name: new RegExp(task) }).getByRole('button', { name: 'Delete task' }).click()
 })
