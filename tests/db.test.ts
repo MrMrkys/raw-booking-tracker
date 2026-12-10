@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { matchRoute } from '@/lib/routes'
 import { BACKUP_ORDER, BACKUP_TABLES, backupName, expiredBackups, restoreSql, takeBackup } from '@/lib/backup'
@@ -10,7 +10,7 @@ const STUB = `
   create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role service_role;
   grant usage on schema auth, public to anon, authenticated;
   -- Supabase grants new tables and functions to these roles by default; the migrations then revoke what must not be open.
   alter default privileges in schema public grant all on tables to anon, authenticated;
@@ -394,6 +394,128 @@ describe('status, supplier-state and settings migrations (0015 to 0017)', () => 
     // 0017: the add-on list starts from the names already in use, once each.
     expect((await old.query<{ name: string }>(`select name from addon_options order by name`)).rows.map((x) => x.name)).toEqual(['Bike hire', 'Extra night'])
     await old.close()
+  })
+})
+
+describe('CS desk (0026)', () => {
+  beforeAll(async () => { await addUser('cs1', 'cs1@rawtravel.com', 'cs') })
+
+  // A WON booking 17 to 24 April 2027 with Ann and Bo Lee.
+  const wonBooking = async () => {
+    const { id } = (await newBooking(null)).rows[0]
+    await db.query(`update bookings set status = 'won', trip_end_date = '2027-04-24' where id = $1`, [id])
+    const t: Record<string, string> = {}
+    for (const n of ['Ann', 'Bo']) {
+      t[n] = (await db.query<{ id: string }>(`insert into travellers (booking_id, first_name, surname, is_lead) values ($1, $2, 'Lee', $3) returning id`, [id, n, n === 'Ann'])).rows[0].id
+    }
+    return { id, t }
+  }
+  const due = (id: string, to: string) => as('cs1', async () =>
+    (await db.query<{ kind: string; first_name: string }>(`select * from cs_due($1) where booking_id = $2 order by due, first_name`, [to, id])).rows)
+  const send = (who: string, b: { id: string; t: Record<string, string> }, kind = 'welcome', by = who, state = 'sent', reason: string | null = null) =>
+    as(who, () => db.query(
+      `insert into cs_messages (kind, state, reason, booking_id, traveller_id, client_name, message_date, done_by) values ($1, $2, $3, $4, $5, 'Ann Lee', '2027-04-17', $6)`,
+      [kind, state, reason, b.id, b.t.Ann, ids[by]]))
+
+  it('lists one welcome per traveller by trip start and one thank you by trip end', async () => {
+    const b = await wonBooking()
+    expect(await due(b.id, '2027-04-16')).toHaveLength(0)
+    expect((await due(b.id, '2027-04-17')).map((r) => r.kind)).toEqual(['welcome', 'welcome'])
+    expect(await due(b.id, '2027-04-24')).toHaveLength(4)
+  })
+
+  it('does not list a traveller with no name', async () => {
+    const b = await wonBooking()
+    await db.query(`insert into travellers (booking_id, first_name, surname, is_lead) values ($1, ' ', '', false)`, [b.id])
+    expect(await due(b.id, '2027-04-17')).toHaveLength(2)
+  })
+
+  it('a message leaves the list once sent, and stays off when the trip moves', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await db.query(`update bookings set trip_start_date = '2027-04-18' where id = $1`, [b.id])
+    expect((await due(b.id, '2027-04-18')).map((r) => r.first_name)).toEqual(['Bo'])
+  })
+
+  it('refuses a second message of the same kind for one traveller', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await expect(send('cs1', b)).rejects.toThrow(/unique/)
+  })
+
+  it('a skip needs a reason', async () => {
+    const b = await wonBooking()
+    await expect(send('cs1', b, 'welcome', 'cs1', 'skipped')).rejects.toThrow(/check/)
+    await send('cs1', b, 'welcome', 'cs1', 'skipped', 'Booked by phone')
+  })
+
+  it('only WON bookings are due, and what was sent stays on record', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await db.query(`update bookings set status = 'lost' where id = $1`, [b.id])
+    expect(await due(b.id, '2027-12-31')).toHaveLength(0)
+    const n = (await db.query<{ n: number }>(`select count(*)::int n from cs_messages where booking_id = $1`, [b.id])).rows[0].n
+    expect(n).toBe(1)
+  })
+
+  it('a sent record outlives its booking', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await as('admin', () => db.query(`delete from bookings where id = $1`, [b.id]))
+    const row = (await db.query(`select client_name, booking_id, traveller_id from cs_messages where done_by = $1 order by done_at desc limit 1`, [ids.cs1])).rows[0]
+    expect(row).toMatchObject({ client_name: 'Ann Lee', booking_id: null, traveller_id: null })
+  })
+
+  it('CS and admin write, sales only reads, nobody signs for someone else', async () => {
+    const b = await wonBooking()
+    await expect(send('sales', b)).rejects.toThrow(/row-level security/)
+    await expect(send('cs1', b, 'welcome', 'admin')).rejects.toThrow(/row-level security/)
+    await send('cs1', b)
+    expect((await as('sales', () => db.query(`select 1 from cs_messages where booking_id = $1`, [b.id]))).rows).toHaveLength(1)
+    // Only the reply can be edited.
+    await expect(as('cs1', () => db.query(`update cs_messages set done_by = $1 where booking_id = $2`, [ids.admin, b.id]))).rejects.toThrow(/permission denied/)
+    await as('cs1', () => db.query(`update cs_messages set reply = 'Thanks!' where booking_id = $1`, [b.id]))
+  })
+
+  it('nobody can fake when a message was sent', async () => {
+    const b = await wonBooking()
+    const at = (when: string) => as('cs1', () => db.query(
+      `insert into cs_messages (kind, state, booking_id, traveller_id, client_name, message_date, done_at) values ('welcome', 'sent', $1, $2, 'Ann Lee', '2027-04-17', $3)`, [b.id, b.t.Ann, when]))
+    await expect(at('2020-01-01T00:00:00Z')).rejects.toThrow(/row-level security/)
+    await send('cs1', b)
+  })
+
+  it('only admins change templates', async () => {
+    const ins = (who: string) => as(who, () => db.query(`insert into cs_templates (kind, name, body) values ('welcome', 'Default', 'Hello')`))
+    await expect(ins('cs1')).rejects.toThrow(/row-level security/)
+    await ins('admin')
+  })
+
+  // The seed holds contact details, so it is not in git: this runs only where the file is.
+  it.skipIf(!existsSync('supabase/seeds/cs_templates.sql'))('the seed loads the 56 letters once', async () => {
+    const seed = readFileSync('supabase/seeds/cs_templates.sql', 'utf8')
+    await db.query(`delete from cs_templates`)
+    for (let run = 0; run < 2; run++) {
+      await db.exec(seed)
+      expect((await db.query(`select kind, count(*)::int n from cs_templates group by kind order by kind`)).rows).toEqual([
+        { kind: 'other', n: 3 }, { kind: 'recommendation', n: 44 }, { kind: 'thanks', n: 1 }, { kind: 'welcome', n: 8 },
+      ])
+    }
+  })
+
+  it('someone who has sent messages cannot be deleted', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await expect(as('admin', () => db.query(`select delete_user($1)`, [ids.cs1]))).rejects.toThrow(/HAS_RECORDS/)
+  })
+
+  it('every change to a message is audited', async () => {
+    const b = await wonBooking()
+    await send('cs1', b)
+    await as('cs1', () => db.query(`update cs_messages set reply = 'Hi' where booking_id = $1`, [b.id]))
+    await as('cs1', () => db.query(`delete from cs_messages where booking_id = $1`, [b.id]))
+    const r = await db.query<{ event_type: string }>(`select event_type from audit_events where event_type like 'cs_message_%'`)
+    expect(r.rows.map((x) => x.event_type)).toEqual(expect.arrayContaining(['cs_message_insert', 'cs_message_update', 'cs_message_delete']))
   })
 })
 

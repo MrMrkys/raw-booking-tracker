@@ -14,6 +14,7 @@ import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapView, regionCounts, toClientRow } from '@/lib/client-map'
+import { fillText, itemKey, likeText, messageRows, pageNumber, parseItemKey, sentFilters, takenMessage, subjectsOf, templatesFor, windowEnd, type CsTemplate, type DueItem } from '@/lib/cs'
 import type { Booking, Traveller } from '@/lib/types'
 import { dashHref, groupKeyOf, linked, listHref, parseDashView, parseScope, rankGroups } from '@/lib/dashboard'
 
@@ -806,5 +807,100 @@ describe('bell', () => {
     expect(isActivity('/api/bell', false)).toBe(false)
     expect(isActivity('/bookings', true)).toBe(false)
     expect(isActivity('/bookings', false)).toBe(true)
+  })
+})
+
+describe('CS desk', () => {
+  const tpl = (o: Partial<CsTemplate>): CsTemplate => ({ id: 't', kind: 'welcome', name: 'n', codes: [], words: [], route: null, town: null, subject: null, body: '', active: true, ...o })
+  const item = (o: Partial<DueItem>): DueItem => ({ kind: 'welcome', due: '2027-01-10', booking_id: 'b', traveller_id: 't', first_name: 'Ann', surname: 'Lee', destination: 'Japan', trip_code: null, about: '', ...o })
+  it('builds one row per due traveller, with the name and date copied', () => {
+    expect(messageRows([item({ first_name: 'Ann', surname: 'Lee', due: '2027-01-10', booking_id: 'b1', traveller_id: 't1', destination: 'jp' })], 'skipped', 'Group booking')).toEqual([
+      { kind: 'welcome', state: 'skipped', reason: 'Group booking', booking_id: 'b1', traveller_id: 't1', client_name: 'Ann Lee', destination: 'jp', message_date: '2027-01-10' },
+    ])
+  })
+  it('tells the second person who already sent it', () => {
+    expect(takenMessage({ state: 'sent', by: 'Alex', at: '9 Jan, 10:00 am Sydney' })).toBe('Already sent by Alex, 9 Jan, 10:00 am Sydney')
+    expect(takenMessage({ state: 'skipped', by: 'Alex', at: '9 Jan, 10:00 am Sydney' })).toBe('Alex marked this Do not send, 9 Jan, 10:00 am Sydney')
+    expect(takenMessage(null)).toBe('This is no longer due')
+  })
+  it('Friday looks ahead to Sunday, across a month end too', () => {
+    expect(windowEnd('2027-01-08')).toBe('2027-01-10')
+    expect(windowEnd('2027-04-30')).toBe('2027-05-02')
+    expect(windowEnd('2027-01-09')).toBe('2027-01-09')
+  })
+  it('reads only well-formed keys', () => {
+    const u = '11111111-1111-4111-8111-111111111111'
+    expect(itemKey({ kind: 'welcome', traveller_id: u })).toBe(`welcome:${u}`)
+    expect(parseItemKey(`welcome:${u}`)).toEqual({ kind: 'welcome', traveller_id: u })
+    for (const bad of [undefined, '', 'Welcome:' + u, 'THANKS:' + u, 'other:' + u, 'welcome:1', 'welcome:' + u + ',x']) expect(parseItemKey(bad)).toBeNull()
+  })
+  it('a trip-code match beats a word match, which beats a general letter', () => {
+    const all = [tpl({ id: 'code', codes: ['JPK'] }), tpl({ id: 'word', words: ['kumano'] }), tpl({ id: 'any' })]
+    const ids = (o: Partial<DueItem>) => templatesFor(item(o), all).map((t) => t.id)
+    expect(ids({ trip_code: 'JPK1KK_2027.01.10', about: 'Kumano Kodo' })).toEqual(['code'])
+    expect(ids({ trip_code: 'ZZZ1', about: 'The KUMANO Kodo' })).toEqual(['word'])
+    expect(ids({ trip_code: null, about: '' })).toEqual(['any'])
+  })
+  it('ignores stray spaces around the trip code and the template codes', () => {
+    const ids = (code: string, codes: string[]) => templatesFor(item({ trip_code: code }), [tpl({ id: 'c', codes })]).map((t) => t.id)
+    expect(ids(' JPK1KK ', ['JPK'])).toEqual(['c'])
+    expect(ids('JPK1KK', [' JPK '])).toEqual(['c'])
+    expect(ids('JPK1KK', ['  '])).toEqual([])
+  })
+  it('each trip gets its own welcome, and a trip naming two walks gets both', () => {
+    const all = [tpl({ id: 'kumano', codes: ['JPK'] }), tpl({ id: 'nakasendo', codes: ['JPN'] }), tpl({ id: 'qc', words: ['queen charlotte'] }), tpl({ id: 'at', words: ['abel tasman'] })]
+    const ids = (o: Partial<DueItem>) => templatesFor(item(o), all).map((t) => t.id)
+    expect(ids({ trip_code: 'JPK1KK_2027.01.10' })).toEqual(['kumano'])
+    expect(ids({ about: 'Queen Charlotte Track' })).toEqual(['qc'])
+    expect(ids({ about: 'Abel Tasman & Queen Charlotte' })).toEqual(['qc', 'at'])
+  })
+  it('words match whole words only', () => {
+    expect(templatesFor(item({ about: 'Kumanos' }), [tpl({ words: ['kumano'] })])).toEqual([])
+  })
+  it('matches a multi-word phrase as consecutive whole words', () => {
+    const m = (about: string, w: string) => templatesFor(item({ about }), [tpl({ words: [w] })]).length
+    expect(m('NZS5QC: Queen Charlotte Track - 5 Day', 'queen charlotte')).toBe(1)
+    expect(m('Abel-Tasman Coast', 'abel tasman')).toBe(1)
+    expect(m('Abel Tasman', 'abel-tasman')).toBe(1)
+    expect(m('Charlotte and the queen', 'queen charlotte')).toBe(0)
+    expect(m('Kumanos', 'kumano')).toBe(0)
+    expect(m('Kumano', ' ')).toBe(0)
+  })
+  it('offers only active letters of the right kind', () => {
+    expect(templatesFor(item({ trip_code: 'JPK1' }), [tpl({ codes: ['JPK'], active: false }), tpl({ codes: ['JPK'], kind: 'thanks' })])).toEqual([])
+  })
+  it('fills names and reports what is left', () => {
+    expect(fillText('Hi [First Name], from [PI Agent First Name]. [Destination]', 'ANN', 'Sam Taylor')).toEqual({ text: 'Hi Ann, from Sam. [Destination]', left: ['[Destination]'] })
+    expect(fillText('Hi [Name]],', 'Bo', 'Sam').text).toBe('Hi Bo,')
+    expect(fillText('Hi [First Name],', '  ', 'Sam')).toEqual({ text: 'Hi [First Name],', left: ['[First Name]'] })
+  })
+  it('cleans first names and is safe with $', () => {
+    expect(fillText('[Name]', 'Mrs Ann', '').text).toBe('Ann')
+    expect(fillText('[Name]', 'McDonald', '').text).toBe('McDonald')
+    expect(fillText('[Name]', 'Al$&Bo', '').text).toBe('Al$&Bo')
+    expect(fillText('[PI Agent First Name]', 'Bo', '').left).toEqual(['[PI Agent First Name]'])
+  })
+  it('splits alternative subjects and drops the Title label', () => {
+    expect(subjectsOf('Title: \n\nWell done\n\nThank you')).toEqual(['Well done', 'Thank you'])
+    expect(subjectsOf(null)).toEqual([])
+  })
+})
+
+describe('CS desk: the Sent tab', () => {
+  it('searches for the typed text itself, not as a pattern', () => {
+    expect(likeText('smith')).toBe('%smith%')
+    expect(likeText('50%_a\\b')).toBe('%50\\%\\_a\\\\b%')
+    expect(likeText("O'Neil, (Jo) \"J\"")).toBe("%O'Neil, (Jo) \"J\"%")
+    expect(likeText('a*b')).toBe('%a_b%') // PostgREST reads * as %, and has no escape for it
+  })
+  it('keeps only filters that mean something', () => {
+    expect(sentFilters({ q: ' jo ', kind: 'other', who: 'u1', from: '2026-12-01', to: '2028-02-29', reply: 'no', page: '2', edit: 'x' }, ['u1']))
+      .toEqual({ q: 'jo', kind: 'other', who: 'u1', from: '2026-12-01', to: '2028-02-29', reply: 'no' })
+    expect(sentFilters({ q: '  ', kind: 'toString', who: 'u2', from: '2026-02-30', to: 'soon', reply: 'maybe' }, ['u1'])).toEqual({})
+    expect(sentFilters({ q: ['a', 'b'], from: '0000-01-01', to: '2026-13-01' }, [])).toEqual({})
+  })
+  it('falls back to a real page', () => {
+    expect(['2', undefined, 'abc', '-1', '0', '1.5', '99', '1e400'].map((v) => pageNumber(v, 120, 50))).toEqual([2, 1, 1, 1, 1, 1, 3, 3])
+    expect(pageNumber('4', 0, 50)).toBe(1)
   })
 })

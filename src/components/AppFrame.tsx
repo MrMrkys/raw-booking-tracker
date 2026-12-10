@@ -1,11 +1,11 @@
 'use client'
 import { BrandLogo } from '@/components/LegalPage'
-import { ArrowRightLeft, CircleHelp, DatabaseBackup, Download, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, MoreHorizontal, PanelLeftClose, PanelLeftOpen, RefreshCw, Settings, Users } from 'lucide-react'
+import { ArrowRightLeft, CircleHelp, DatabaseBackup, Download, Headset, LayoutDashboard, ListChecks, ListTodo, Map, Megaphone, MessageSquareWarning, MoreHorizontal, PanelLeftClose, PanelLeftOpen, RefreshCw, Settings, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, users: Users, reassign: ArrowRightLeft, routes: Map, settings: Settings, export: Download, backups: DatabaseBackup, help: CircleHelp, insightly: RefreshCw }
+const ICONS = { dashboard: LayoutDashboard, bookings: ListChecks, issues: MessageSquareWarning, bulletin: Megaphone, tasks: ListTodo, cs: Headset, users: Users, reassign: ArrowRightLeft, routes: Map, settings: Settings, export: Download, backups: DatabaseBackup, help: CircleHelp, insightly: RefreshCw }
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; download?: boolean; admin?: boolean }
 
 /**

@@ -11,3 +11,9 @@ next-env.d.ts
 
 # Personal Claude Code settings (impeccable puts its hooks here)
 .claude/settings.local.json
+
+# Holds staff and supplier contacts, and this repo is public
+/supabase/seeds/
+
+# Local knowledge graph; must not reach the public repo
+/graphify-out/

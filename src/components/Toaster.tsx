@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { undoReassign } from '@/app/(app)/admin/reassign/actions'
+import { putBack } from '@/app/(app)/cs/actions'
 
 type Toast = { id: number; kind: 'saved' | 'error'; msg: string; undo?: { token: string; ret: string } }
 const SAVED_MS = 5000
@@ -62,10 +63,17 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
       {ok ? <CircleCheck size={18} aria-hidden className="shrink-0" /> : <CircleAlert size={18} aria-hidden className="shrink-0" />}
       <span className="toast-msg">{toast.msg}</span>
       {toast.undo && (
-        <form action={undoReassign} className="shrink-0">
-          <input type="hidden" name="token" value={toast.undo.token} /><input type="hidden" name="ret" value={toast.undo.ret} />
-          <button className="btn !min-h-8 !px-3 text-sm">Undo</button>
-        </form>
+        toast.undo.token.startsWith('cs:') ? (
+          <form action={putBack} className="shrink-0">
+            <input type="hidden" name="id" value={toast.undo.token.slice(3)} />
+            <button className="btn !min-h-8 !px-3 text-sm">Undo</button>
+          </form>
+        ) : (
+          <form action={undoReassign} className="shrink-0">
+            <input type="hidden" name="token" value={toast.undo.token} /><input type="hidden" name="ret" value={toast.undo.ret} />
+            <button className="btn !min-h-8 !px-3 text-sm">Undo</button>
+          </form>
+        )
       )}
       <button type="button" onClick={() => onClose(toast.id)} aria-label="Dismiss" className="toast-x"><X size={16} aria-hidden /></button>
     </div>

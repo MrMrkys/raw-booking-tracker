@@ -13,6 +13,7 @@ export function Shell({ name, perms, collapsed, signedAt, children }: { name: st
     { href: '/complaints', label: 'Client issues', icon: 'issues' },
     { href: '/bulletin', label: 'Bulletin', icon: 'bulletin' },
     { href: '/tasks', label: 'Tasks', icon: 'tasks' },
+    ...(perms.has('cs.desk') ? [{ href: '/cs', label: 'CS desk', icon: 'cs' } as NavItem] : []),
     { href: '/help', label: 'Help', icon: 'help' },
     // Temporary while the Insightly sync is checked (owner, 29 Nov 2026): every staff member can open it.
     ...(perms.has('bookings.read') ? [{ href: '/admin/insightly', label: 'Insightly', icon: 'insightly', admin: true } as NavItem] : []),
