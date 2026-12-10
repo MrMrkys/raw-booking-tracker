@@ -3,13 +3,13 @@ import { DESTINATIONS, getChosenDestination, safeBack } from '@/lib/destination'
 import { requireUser } from '@/lib/session'
 
 const ART = {
-  camino: { Icon: Footprints, line: 'Francés, Portugués, Norte, Primitivo, Le Puy and Inglés' },
-  uk: { Icon: Castle, line: 'Walking holidays across the United Kingdom' },
-  au: { Icon: Sun, line: 'Walking holidays across Australia' },
-  nz: { Icon: TreePine, line: 'Walking holidays across New Zealand' },
-  alps: { Icon: Mountain, line: 'Walking holidays in the Alps' },
-  it: { Icon: Landmark, line: 'Walking holidays across Italy' },
-  jp: { Icon: Flower2, line: 'Walking holidays across Japan' },
+  camino: Footprints,
+  uk: Castle,
+  au: Sun,
+  nz: TreePine,
+  alps: Mountain,
+  it: Landmark,
+  jp: Flower2,
 } as const
 
 /** The landing page for Bookings, Client issues, Bulletin and Tasks: pick the destination you are working on. */
@@ -26,12 +26,11 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
       </div>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {DESTINATIONS.map((d) => {
-          const { Icon, line } = ART[d.id]
+          const Icon = ART[d.id]
           const inner = (
             <>
               <span className={`grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)]`}><Icon size={28} aria-hidden /></span>
               <span className="mt-4 block text-lg font-semibold">{d.name}</span>
-              <span className="mt-1 block text-sm text-muted">{line}</span>
               <span className="mt-4 flex items-center gap-2">
                 <span className="chip chip-ok">Open</span>
                 {current === d.id && <span className="chip">Current</span>}

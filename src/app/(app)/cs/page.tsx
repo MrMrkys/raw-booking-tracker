@@ -1,6 +1,7 @@
 import { BarChart3, FileText, ListChecks, MessageSquareText, MessageSquareWarning, Timer, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { CardNumber } from '@/components/CardNumber'
 import { HelpLink } from '@/components/HelpLink'
 import { windowEnd } from '@/lib/cs'
 import { manilaToday } from '@/lib/issues'
@@ -34,10 +35,10 @@ export default async function CsDesk({ searchParams }: { searchParams: Promise<S
   const users = (userRes?.data ?? []).map((u) => u.display_name as string).filter(Boolean)
   const kinds = Object.values(counts?.daily ?? {})
   const sum = (k: 'today' | 'overdue') => kinds.reduce((n, x) => n + x[k], 0)
-  const card: Record<(typeof TABS)[number][0], { n?: number; sub: string; warn?: boolean }> = {
+  const card: Record<(typeof TABS)[number][0], { n?: number; sub: string; warn?: boolean } | null> = {
     daily: { n: sum('today'), sub: sum('overdue') ? `to do, ${sum('overdue')} overdue` : 'to do', warn: sum('overdue') > 0 },
     log: { n: counts?.log, sub: 'logged' }, triage: { n: counts?.triage, sub: 'open', warn: !!counts?.triage }, work: { n: counts?.work, sub: 'not done' },
-    templates: { n: counts?.templates, sub: 'letters' }, reports: { sub: 'Numbers and charts' },
+    templates: { n: counts?.templates, sub: 'letters' }, reports: null,
   }
   const props = { sb, sp, options, users, today, me: me.display_name }
 
@@ -54,9 +55,8 @@ export default async function CsDesk({ searchParams }: { searchParams: Promise<S
           return (
             <Link key={k} href={csHref({ tab: k })} scroll={false} aria-current={k === tab ? 'page' : undefined} className="tile dash-card grid content-start gap-1 max-sm:!px-3 max-sm:!py-2.5">
               <span className="flex items-center gap-2 text-sm"><Icon size={16} aria-hidden className="shrink-0" />{label}</span>
-              {k === 'reports' ? <span className="text-sm text-muted">{c.sub}</span>
-              : !counts ? <span className="text-sm text-bad">Could not load</span>
-              : <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-bold tabular-nums leading-none">{(c.n ?? 0).toLocaleString('en-AU')}</span><span className={`text-xs ${c.warn ? 'text-warn' : 'text-muted'}`}>{c.sub}</span></span>}
+              {!c ? null : !counts ? <span className="text-sm text-bad">Could not load</span>
+              : <CardNumber n={c.n ?? 0} text={c.sub} warn={c.warn} />}
             </Link>
           )
         })}

@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { clientsOf, mapBookings, parseMapView } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
-import { fmtDate, fmtMoney, leadName, todayISO } from '@/lib/format'
+import { fmtDate, fmtMoney, leadName, plural, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
 import { destinationLabel, destinationName, getChosenDestination, isDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
@@ -19,6 +19,7 @@ const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'O
 const pad = (n: number) => String(n).padStart(2, '0')
 const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 const money = (n: number) => fmtMoney(Math.round(n)).replace(/\.00$/, '')
+const count = (n: number, one: string) => plural(n, one).replace(String(n), n.toLocaleString('en-AU'))
 const pax = (b: Booking) => b.pax_count ?? b.travellers.length
 /** Sale value of a booking: net price per person (or price less discount) times travellers. */
 const value = (b: Booking) => ((b.net_price_pp ?? (b.price_pp != null ? b.price_pp - (b.discount_pp ?? 0) : 0)) || 0) * pax(b)
@@ -327,11 +328,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </ul>
       }
       views={[
-        view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), `Clients, ${all ? 'All Routes' : destinationName(dest)}`, mapPanel),
-        view('departures', 'Departures', PlaneTakeoff, departing.n, `Next 30 days, ${in30.reduce((t, b) => t + pax(b), 0)} travellers`, departuresPanel),
-        view('payments', 'Payments due', Banknote, paymentsDue.n, `${deposits.n} deposits, ${balances.n} balances`, paymentsPanel),
-        view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} start within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),
-        view('fix', 'Data to fix', Wrench, fixes.reduce((t, f) => t + f.n, 0), 'Missing or conflicting details', fixPanel),
+        view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), 'clients', mapPanel),
+        view('departures', 'Departures', PlaneTakeoff, departing.n, `in 30 days · ${plural(in30.reduce((t, b) => t + pax(b), 0), 'traveller')}`, departuresPanel),
+        view('payments', 'Payments due', Banknote, paymentsDue.n, `${count(deposits.n, 'deposit')} · ${count(balances.n, 'balance')}`, paymentsPanel),
+        view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),
+        view('fix', 'Data to fix', Wrench, fixes.reduce((t, f) => t + f.n, 0), 'details to fix', fixPanel),
       ]}
     />
   )

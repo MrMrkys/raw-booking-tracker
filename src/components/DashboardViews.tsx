@@ -1,6 +1,7 @@
 'use client'
 import { useSearchParams } from 'next/navigation'
 import type { MouseEvent, ReactNode } from 'react'
+import { CardNumber } from '@/components/CardNumber'
 import { parseDashView, type DashView } from '@/lib/dashboard'
 
 type View = { key: DashView; label: string; n: number; sub: string; icon: ReactNode; warn?: boolean; destination: ReactNode; panel: ReactNode }
@@ -30,8 +31,7 @@ export function DashboardViews({ title, aside, views }: { title: ReactNode; asid
           <a key={v.key} href={href(v.key)} onClick={(e) => pick(e, v.key)} aria-current={v.key === active.key ? 'page' : undefined}
             className="tile dash-card max-sm:!px-3 max-sm:!py-2.5 max-sm:last:col-span-2 grid content-start gap-1">
             <span className="flex items-center gap-2 text-sm">{v.icon}{v.label}</span>
-            <span className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${v.warn ? 'text-warn' : ''}`}>{v.n.toLocaleString('en-AU')}</span>
-            <span className="text-xs text-muted max-sm:hidden">{v.sub}</span>
+            <CardNumber n={v.n} text={v.sub} warn={v.warn} />
           </a>
         ))}
       </nav>
