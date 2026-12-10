@@ -2,6 +2,7 @@ import { HelpLink } from '@/components/HelpLink'
 import { AlertTriangle, ArrowUpRight, CalendarDays, Check, ChevronLeft, CircleCheck, PhoneOff, UsersRound } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ActionForm } from '@/components/ActionForm'
 import { ChecklistRow, TabJump } from '@/components/BookingBits'
 import { BookingSection, ContactField, InsightlyBadge, RequestsSection } from '@/components/BookingFields'
 import { BookingForm } from '@/components/BookingForm'
@@ -13,6 +14,7 @@ import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL, STATUS_NEEDS_REASON } from '@/lib/domain'
 import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
+import { destinationLabel } from '@/lib/destination'
 import { fmtBothZones, fmtDate, fmtDateTime, fmtShortTime, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paxWarning, tripCodeDateWarning } from '@/lib/outstanding'
 import { CHANNEL_LABEL } from '@/lib/issues'
@@ -66,6 +68,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const crm = crmUrl()
   const owned = { keys: ownedKeys, locked }
   const staff = users.filter((u) => u.active && u.role)
+  const team = staff.filter((u) => u.destinations.includes(b.destination))
   const itemOpen = (c: (typeof CHECKLIST)[number]) => isOpenItem(c.kind, b.checklist_items.find((i) => i.item === c.key)?.status ?? defaultStatus(c.kind))
   const checklistSorted = [...CHECKLIST].sort((x, y) => Number(itemOpen(y)) - Number(itemOpen(x)))
   const lastChecklist = b.checklist_items.map((i) => i.updated_at).filter((v): v is string => !!v).sort().at(-1)
@@ -313,12 +316,22 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
         <TabPanel id="notes">
           {canWrite && (
-            <form action={A.addNote.bind(null, id)} className="grid md:grid-cols-[11rem_1fr_auto] gap-2 items-end">
+            <ActionForm key={noteRows.length} id="note-form" action={A.addNote.bind(null, id)} className="grid md:grid-cols-[11rem_1fr_auto] gap-2 items-end">
               <div><label className="label" htmlFor="note-cat">Category</label><select id="note-cat" name="category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className="label" htmlFor="note-body">Note</label><textarea id="note-body" name="body" rows={2} required maxLength={5000} aria-describedby="note-help" className="input field-sizing-content" /></div>
               <button className="btn btn-primary">Add note</button>
               <p id="note-help" className="md:col-start-2 md:col-span-2 text-xs text-muted">Notes cannot be edited or removed once added. Everyone on the team can read them.</p>
-            </form>
+              {team.length > 0 && (
+                <fieldset className="md:col-start-2 md:col-span-2 grid gap-2">
+                  <legend className="label">Needs action from (optional)</legend>
+                  <div className="flex flex-wrap gap-x-4">
+                    {team.map((u) => <label key={u.id} className="flex items-center gap-2 min-h-11"><input type="checkbox" name="tag" value={u.id} />{u.display_name}</label>)}
+                  </div>
+                  <div className="max-w-48"><label className="label" htmlFor="tag-due">Due date</label><input id="tag-due" name="due_date" type="date" aria-describedby="tag-help" className="input" /></div>
+                  <p id="tag-help" className="text-xs text-muted">Each person you tick gets a task in {destinationLabel(b.destination)}. A due date is needed when you tick anyone.</p>
+                </fieldset>
+              )}
+            </ActionForm>
           )}
           <div className={canWrite ? 'mt-5' : ''}>
             <NotesList categories={Object.entries(NOTE_CATEGORY)} notes={noteRows.map((n) => ({ id: n.id, category: n.category, categoryLabel: NOTE_CATEGORY[n.category] ?? n.category, body: n.body, meta: `${n.author_id ? who(n.author_id) : 'Insightly sync'} · ${fmtDateTime(n.created_at)}` }))} />

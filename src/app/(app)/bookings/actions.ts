@@ -3,7 +3,9 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { validateDates } from '@/lib/dates'
+import { destinationLabel } from '@/lib/destination'
 import { CHECKLIST, statusesFor, STATUS_LABEL, STATUS_NEEDS_REASON, type BookingStatus } from '@/lib/domain'
+import { isoDate, str } from '@/lib/issues'
 import { bookingKeys, bookingSchema, noteSchema, readForm, travellerSchema } from '@/lib/schemas'
 import { requirePerm } from '@/lib/session'
 import type { FormResult } from '@/components/ActionForm'
@@ -185,12 +187,22 @@ export async function removeTraveller(id: string, tid: string) {
   return back(id, 'saved', 'Traveller removed')
 }
 
-export async function addNote(id: string, fd: FormData) {
+export async function addNote(id: string, fd: FormData): Promise<FormResult> {
   const { sb, me } = await requirePerm('bookings.write')
   const n = noteSchema.safeParse(Object.fromEntries(fd))
-  if (!n.success) return back(id, 'error', firstIssue(n.error))
-  const { error } = await sb.from('notes').insert({ ...n.data, booking_id: id, author_id: me.id })
-  return error ? back(id, 'error', error.message) : back(id, 'saved', 'Note added')
+  if (!n.success) return { error: firstIssue(n.error), field: 'body' }
+  const people = [...new Set(fd.getAll('tag').map(String))]
+  if (!people.length) {
+    const { error } = await sb.from('notes').insert({ ...n.data, booking_id: id, author_id: me.id })
+    return error ? { error: error.message } : back(id, 'saved', 'Note added')
+  }
+  const due = isoDate(str(fd, 'due_date'))
+  if (!due) return { error: 'Enter a due date for the people you ticked', field: 'due_date' }
+  const { data: who } = await sb.from('app_users').select('display_name').in('id', people).order('display_name')
+  const { data: dest, error } = await sb.rpc('add_tagged_note', { p_booking: id, p_category: n.data.category, p_body: n.data.body, p_people: people, p_due: due })
+  if (error) return { error: error.message }
+  revalidatePath('/tasks')
+  return back(id, 'saved', `Note added. Task created in ${destinationLabel(dest)} for ${(who ?? []).map((u) => u.display_name).join(', ')}`)
 }
 
 /** Ops log and CS contact log share one table (FR-051, FR-061). */
