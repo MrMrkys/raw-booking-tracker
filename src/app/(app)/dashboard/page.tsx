@@ -9,7 +9,7 @@ import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtDate, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
-import { destinationLabel, getDestination, isDestination } from '@/lib/destination'
+import { destinationLabel, destinationName, getDestination, isDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
 import { dashHref, type DashView, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
@@ -48,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const taskQ = sb.from('tasks').select('assigned_to,due_date,status')
   const issueQ = sb.from('complaints').select('contact_date,resolved_date,handled_by')
   const [allBookings, { routes: allRoutes }, leads, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
-    (all ? taskQ : taskQ.eq('destination', dest)).neq('status', 'done').limit(2000),
+    taskQ.eq('destination', dest).neq('status', 'done').limit(2000),
     (all ? issueQ : issueQ.eq('destination', dest)).is('resolved_date', null).limit(2000),
   ])
   // One fetch for all destinations feeds the client map and the All view; otherwise the tiles keep to the chosen destination.
@@ -80,7 +80,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const needs = link({ view: 'attention' })
   const deposits = link({ view: 'all', from: today, payment: 'awaiting_deposit' })
   const balances = link({ view: 'all', from: today, payment: 'deposit_paid' })
-  // Tasks and issues have no list across destinations, so in the All view they are counts without a link.
+  // Issues have no list across destinations, so in the All view they are a count without a link. Tasks always keep to the chosen destination.
   const allSub = 'Across all destinations. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
@@ -92,7 +92,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Always in sight, whichever view is open.
   const counts = [
     { label: 'Client issues', n: issues.length, title: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, hot: !all && staleIssues.length > 0 },
-    { label: 'Overdue tasks', n: overdueTasks.length, title: all ? allSub : `${tasks.length} open in all`, href: all ? undefined : '/tasks', icon: ListTodo, hot: !all && overdueTasks.length > 0 },
+    { label: all ? `Overdue tasks, ${destinationName(dest)}` : 'Overdue tasks', n: overdueTasks.length, title: `${tasks.length} open in all`, href: '/tasks', icon: ListTodo, hot: overdueTasks.length > 0 },
   ]
 
   // Next departures: trips starting in the next 30 days, with how ready each trip is (share of checklist items closed).

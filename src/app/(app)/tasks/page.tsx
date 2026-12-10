@@ -10,7 +10,7 @@ import { Modal, ModalCancel } from '@/components/Modal'
 import { IconLink, IconSubmit } from '@/components/IconActions'
 import { createTask, deleteTask, setTaskStatus, updateTask } from './actions'
 
-type Task = { id: string; priority: number; assigned_by: string; assigned_to: string; task: string; due_date: string; status: TaskStatus; notes: string | null }
+type Task = { id: string; priority: number; assigned_by: string; assigned_to: string; task: string; due_date: string; status: TaskStatus; notes: string | null; booking_id: string | null }
 const chipFor = (s: string) => (s === 'done' ? 'chip-ok' : s === 'od' ? 'chip-warn' : '')
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; who?: string; show?: string; new?: string; q?: string; edit?: string }> }) {
@@ -19,9 +19,9 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const canWrite = perms.has('bookings.write')
   const dest = await requireDestination('/tasks')
   const { users } = await fetchRefs(sb)
-  const staff = users.filter((u) => u.active && u.role)
+  const staff = users.filter((u) => u.active && u.role && u.destinations.includes(dest))
   const name = (id: string) => users.find((u) => u.id === id)?.display_name ?? 'Unknown'
-  const { data } = await sb.from('tasks').select('id,priority,assigned_by,assigned_to,task,due_date,status,notes').eq('destination', dest).limit(1000)
+  const { data } = await sb.from('tasks').select('id,priority,assigned_by,assigned_to,task,due_date,status,notes,booking_id').eq('destination', dest).limit(1000)
   const today = manilaToday()
   const all = (data ?? []) as Task[]
   const openMine = all.filter((t) => t.assigned_to === me.id && t.status !== 'done').length
@@ -66,7 +66,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
             <div><label className="label" htmlFor="priority">Priority</label>
               <select id="priority" name="priority" defaultValue="3" className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select></div>
             <div><label className="label" htmlFor="assigned_to">Assigned to</label>
-              <select id="assigned_to" name="assigned_to" required defaultValue={me.id} className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
+              <select id="assigned_to" name="assigned_to" required defaultValue={staff.some((u) => u.id === me.id) ? me.id : ''} className="input">
+  <option value="" disabled>Choose</option>{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
             <div><label className="label" htmlFor="due_date">Due date</label><input id="due_date" name="due_date" type="date" required className="input" /></div>
             <div className="full"><label className="label" htmlFor="task">Task</label><textarea id="task" name="task" rows={2} required maxLength={2000} className="input" /></div>
             <div className="full"><label className="label" htmlFor="notes">Notes</label><textarea id="notes" name="notes" rows={2} maxLength={4000} className="input" /></div>
@@ -81,7 +82,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           <Modal title="Edit task" closeHref="/tasks">
             <form action={updateTask.bind(null, t.id)} className="modal-form">
               <div><label className="label" htmlFor="e_priority">Priority</label><select id="e_priority" name="priority" defaultValue={t.priority} className="input">{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {PRIORITY_LABEL[n]}</option>)}</select></div>
-              <div><label className="label" htmlFor="e_assigned">Assigned to</label><select id="e_assigned" name="assigned_to" defaultValue={t.assigned_to} className="input">{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
+              <div><label className="label" htmlFor="e_assigned">Assigned to</label><select id="e_assigned" name="assigned_to" defaultValue={t.assigned_to} className="input">{!staff.some((u) => u.id === t.assigned_to) && <option value={t.assigned_to}>{name(t.assigned_to)}</option>}{staff.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}</select></div>
               <div><label className="label" htmlFor="e_due">Due date</label><input id="e_due" name="due_date" type="date" defaultValue={t.due_date} className="input" required /></div>
               <div><label className="label" htmlFor="e_status">Status</label><select id="e_status" name="status" defaultValue={t.status === 'done' ? 'done' : 'og'} className="input"><option value="og">{STATUS_CODE.og}</option><option value="done">{STATUS_CODE.done}</option></select></div>
               <div className="full"><label className="label" htmlFor="e_task">Task</label><textarea id="e_task" name="task" defaultValue={t.task} rows={3} className="input" required /></div>
@@ -105,6 +106,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
                   <td className="td stack-full min-w-64">
                     <p className="whitespace-pre-wrap break-words">{t.task}</p>
                     {t.notes && <p className="text-xs text-muted mt-1 whitespace-pre-wrap break-words">{t.notes}</p>}
+                    {t.booking_id && <Link href={`/bookings/${t.booking_id}?tab=notes`} className="text-xs underline text-accent">View booking</Link>}
                   </td>
                   <td className="td whitespace-nowrap">{name(t.assigned_by)}</td>
                   <td className="td whitespace-nowrap">{name(t.assigned_to)}</td>
