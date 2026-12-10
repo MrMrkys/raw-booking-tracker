@@ -261,6 +261,27 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 )}
                 <LogList rows={opsLog} who={who} />
               </div>
+            </section>
+
+            <section aria-labelledby="cs-h" className="tile-inset grid content-start gap-4">
+              <h2 id="cs-h" className="tile-title">Customer service</h2>
+              <fieldset disabled={!canWrite} className="contents"><ContactField value={b.may_contact} form={RECORD} /></fieldset>
+              <div><label className="label" htmlFor="cs_followup">CS follow-up (clear when done)</label>
+                <textarea id="cs_followup" name="cs_followup" form={RECORD} defaultValue={b.cs_followup ?? ''} rows={2} disabled={!canWrite} className="input" /></div>
+              <div>
+                <h3 className="font-medium">Contact log</h3>
+                {canWrite && (
+                  <form action={A.addLog.bind(null, id, 'cs')} className="mt-2 grid sm:grid-cols-2 gap-2 items-end">
+                    <div><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" name="entry_date" defaultValue={today} className="input" /></div>
+                    <div><label className="label" htmlFor="cs-type">Type</label><select id="cs-type" name="type" className="input">{Object.entries(CS_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                    <div className="sm:col-span-2 grid grid-cols-[1fr_auto] gap-2 items-end">
+                      <div><label className="label" htmlFor="cs-body">Contact made</label><input id="cs-body" name="body" required maxLength={2000} className="input" /></div>
+                      <button className="btn">Add contact</button>
+                    </div>
+                  </form>
+                )}
+                <LogList rows={csLog} who={who} />
+              </div>
               <div>
                 <h3 className="font-medium">Add-ons</h3>
                 <ul className="mt-2 grid gap-1.5">
@@ -284,27 +305,6 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                     <button className="btn">Add</button>
                   </form>
                 )}
-              </div>
-            </section>
-
-            <section aria-labelledby="cs-h" className="tile-inset grid content-start gap-4">
-              <h2 id="cs-h" className="tile-title">Customer service</h2>
-              <fieldset disabled={!canWrite} className="contents"><ContactField value={b.may_contact} form={RECORD} /></fieldset>
-              <div><label className="label" htmlFor="cs_followup">CS follow-up (clear when done)</label>
-                <textarea id="cs_followup" name="cs_followup" form={RECORD} defaultValue={b.cs_followup ?? ''} rows={2} disabled={!canWrite} className="input" /></div>
-              <div>
-                <h3 className="font-medium">Contact log</h3>
-                {canWrite && (
-                  <form action={A.addLog.bind(null, id, 'cs')} className="mt-2 grid sm:grid-cols-2 gap-2 items-end">
-                    <div><label className="label" htmlFor="cs-date">Date</label><input id="cs-date" type="date" name="entry_date" defaultValue={today} className="input" /></div>
-                    <div><label className="label" htmlFor="cs-type">Type</label><select id="cs-type" name="type" className="input">{Object.entries(CS_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                    <div className="sm:col-span-2 grid grid-cols-[1fr_auto] gap-2 items-end">
-                      <div><label className="label" htmlFor="cs-body">Contact made</label><input id="cs-body" name="body" required maxLength={2000} className="input" /></div>
-                      <button className="btn">Add contact</button>
-                    </div>
-                  </form>
-                )}
-                <LogList rows={csLog} who={who} />
               </div>
             </section>
           </div>

@@ -13,9 +13,9 @@ import { backfillCandidates } from '@/lib/insightly-backfill'
 import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
-import { clientsOf, mapBookings, missingEndCount, parseMapParams, regionCounts, tripDay } from '@/lib/client-map'
+import { clientsOf, mapBookings, missingEndCount, parseMapView, regionCounts, toClientRow } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
-import { assignSeries, dashHref, groupKeyOf, linked, listHref, parseScope } from '@/lib/dashboard'
+import { dashHref, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -675,18 +675,22 @@ describe('client map', () => {
   it('only WON bookings are counted', () => {
     expect(mapBookings([bk({}), bk({ status: 'open' })], 'won', T)).toHaveLength(1)
   })
-  it('All WON leaves out finished trips and keeps future ones', () => {
+  it('All Clients leaves out finished trips and keeps future ones', () => {
     const rows = mapBookings([bk({ trip_end_date: '2026-12-08' }), bk({ trip_start_date: '2027-03-01', trip_end_date: '2027-03-10' })], 'won', T)
     expect(rows.map((b) => b.trip_start_date)).toEqual(['2027-03-01'])
   })
-  it('All WON keeps a no-end trip until its start passes', () => {
+  it('All Clients keeps a no-end trip until its start passes', () => {
     expect(mapBookings([bk({ trip_start_date: T, trip_end_date: null })], 'won', T)).toHaveLength(1)
     expect(mapBookings([bk({ trip_start_date: '2026-12-08', trip_end_date: null })], 'won', T)).toHaveLength(0)
   })
-  it('On route includes both ends and drops missing or bad end dates', () => {
-    const rows = [bk({ trip_start_date: T, trip_end_date: '2026-12-20' }), bk({ trip_start_date: '2026-12-01', trip_end_date: T }),
-      bk({ trip_end_date: null }), bk({ trip_end_date: '2026-11-30' }), bk({ trip_start_date: '2026-12-10', trip_end_date: '2026-12-20' })]
-    expect(mapBookings(rows, 'onroute', T)).toHaveLength(2)
+  it('On route this month is every WON trip starting in the month, whatever its end date', () => {
+    const rows = [bk({ trip_start_date: '2026-12-01', trip_end_date: '2026-12-05' }), bk({ trip_start_date: '2026-12-31', trip_end_date: null }),
+      bk({ trip_start_date: '2026-11-30', trip_end_date: '2026-12-20' }), bk({ trip_start_date: '2027-01-01' }), bk({ trip_start_date: '2025-12-10' }), bk({ status: 'open' })]
+    expect(mapBookings(rows, 'onroute', T).map((b) => b.trip_start_date)).toEqual(['2026-12-01', '2026-12-31'])
+  })
+  it('a map row carries no medical notes', () => {
+    const row = toClientRow(bk({ id: 'b1', travellers: [{ first_name: 'Ann', surname: 'Lee', is_lead: true, dietary_medical: 'coeliac' } as Traveller] }), 'Francés')
+    expect(row).toEqual({ id: 'b1', destination: 'camino', name: 'Ann Lee', route: 'Francés', start: '2026-12-01', end: '2026-12-12', clients: 2 })
   })
   it('clientsOf falls back', () => {
     expect(clientsOf({ pax_count: 3, travellers: [] })).toBe(3)
@@ -703,19 +707,13 @@ describe('client map', () => {
   it('ignores unknown destinations', () => {
     expect(mapBookings([bk({ destination: 'mars' })], 'won', T)).toHaveLength(0)
   })
-  it('parseMapParams falls back', () => {
-    expect(parseMapParams('onroute', 'uk')).toEqual({ view: 'onroute', region: 'uk' })
-    expect(parseMapParams('x', 'zz')).toEqual({ view: 'won', region: null })
-    expect(parseMapParams(undefined, undefined)).toEqual({ view: 'won', region: null })
+  it('parseMapView falls back', () => {
+    expect([parseMapView('onroute'), parseMapView('x'), parseMapView(undefined)]).toEqual(['onroute', 'won', 'won'])
   })
   it('missingEndCount counts started WON trips from the last 60 days with no usable end', () => {
     const rows = [bk({ trip_end_date: null }), bk({ trip_end_date: '2026-11-01' }), bk({ trip_start_date: '2026-09-01', trip_end_date: null }),
       bk({ trip_start_date: '2027-01-01', trip_end_date: null }), bk({ status: 'open', trip_end_date: null })]
     expect(missingEndCount(rows, T)).toBe(2)
-  })
-  it('tripDay counts from 1', () => {
-    expect(tripDay(bk({}), T)).toEqual({ day: 9, of: 12 })
-    expect(tripDay(bk({ trip_end_date: null }), T)).toBeNull()
   })
 })
 
@@ -724,19 +722,18 @@ describe('parseListDest', () => {
     expect(parseListDest(v as string | undefined)).toBe(want))
 })
 
-describe('assignSeries', () => {
-  it('colours the 8 largest, groups the rest, drops empties', () => {
+describe('rankGroups', () => {
+  it('lists the 8 largest, groups the rest, drops empties', () => {
     const items = [...Array.from({ length: 10 }, (_, i) => ({ key: `r${i}`, n: 10 - i })), { key: 'z', n: 0 }]
-    const { shown, other } = assignSeries(items)
+    const { shown, other } = rankGroups(items)
     expect(shown.map((s) => s.key)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'])
-    expect(new Set(shown.map((s) => s.colour)).size).toBe(8)
     expect(other).toEqual({ n: 3, count: 2 })
   })
-  it('has no other group with 8 or fewer', () => expect(assignSeries([{ key: 'a', n: 1 }]).other).toBeNull())
-  it('series for the all scope skip empty groups', () => {
+  it('has no other group with 8 or fewer', () => expect(rankGroups([{ key: 'a', n: 1 }]).other).toBeNull())
+  it('groups for the all scope skip empty groups', () => {
     const rows = [base({ id: 'a', destination: 'it' }), base({ id: 'b', destination: 'it' }), base({ id: 'c', destination: 'jp' })]
     const counts = ['camino', 'it', 'jp'].map((key) => ({ key, n: rows.filter((b) => groupKeyOf(b, 'all') === key).length }))
-    expect(assignSeries(counts).shown.map((s) => s.key)).toEqual(['it', 'jp'])
+    expect(rankGroups(counts).shown.map((s) => s.key)).toEqual(['it', 'jp'])
   })
   it('groupKeyOf groups by route within one destination', () => expect(groupKeyOf(base({ route_id: 'r9' }), 'one')).toBe('r9'))
 })
@@ -775,7 +772,7 @@ describe('dashboard links', () => {
   })
 
   it('dashHref keeps map state and scope', () => {
-    expect(dashHref({ range: '6', map: 'onroute', region: 'jp', q: 'smith', scope: 'all' })).toBe('/dashboard?range=6&map=onroute&region=jp&q=smith&scope=all')
+    expect(dashHref({ range: '6', map: 'onroute', q: 'smith', scope: 'all' })).toBe('/dashboard?range=6&map=onroute&q=smith&scope=all')
     expect(dashHref({ scope: 'one' })).toBe('/dashboard')
   })
 })
