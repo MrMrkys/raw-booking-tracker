@@ -8,7 +8,7 @@ export function usePopover() {
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
-    root.current?.querySelector<HTMLElement>('[role=dialog] :is(a, button)')?.focus()
+    root.current?.querySelector<HTMLElement>('[role=dialog] :is(a, button, input[type=search])')?.focus()
     const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
     document.addEventListener('pointerdown', away)

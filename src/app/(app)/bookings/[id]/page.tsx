@@ -12,6 +12,7 @@ import { historyText, type HistRow } from '@/lib/history-text'
 import { crmUrl } from '@/lib/insightly'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { TabPanel, Tabs } from '@/components/Tabs'
+import { StaffPicker } from '@/components/StaffPicker'
 import { CHECKLIST, CONTACT_LABEL, defaultStatus, isOpenItem, statusesFor, CS_TYPE, MILESTONES, NOTE_CATEGORY, ROOM_LABEL, STATUS_LABEL, STATUS_NEEDS_REASON } from '@/lib/domain'
 import { BOOKING_SELECT, fetchAddonOptions, fetchLeads, fetchRefs } from '@/lib/data'
 import { destinationLabel } from '@/lib/destination'
@@ -317,21 +318,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <TabPanel id="notes">
           {canWrite && (
             <ActionForm key={noteRows.length} id="note-form" action={A.addNote.bind(null, id)}>
-              <div className="grid md:grid-cols-[11rem_1fr] gap-2 items-end">
+              <div className="grid md:grid-cols-[11rem_1fr] gap-x-2 gap-y-3 items-start">
               <div><label className="label" htmlFor="note-cat">Category</label><select id="note-cat" name="category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className="label" htmlFor="note-body">Note</label><textarea id="note-body" name="body" rows={2} required maxLength={5000} aria-describedby="note-help" className="input field-sizing-content" /></div>
               <p id="note-help" className="md:col-start-2 text-xs text-muted">Notes cannot be edited or removed once added. Everyone on the team can read them.</p>
-              {team.length > 0 && (
-                <fieldset className="md:col-start-2 grid gap-2">
-                  <legend className="label">Needs action from (optional)</legend>
-                  <div className="flex flex-wrap gap-x-4">
-                    {team.map((u) => <label key={u.id} className="flex items-center gap-2 min-h-11"><input type="checkbox" name="tag" value={u.id} />{u.display_name}</label>)}
-                  </div>
-                  <div className="max-w-48"><label className="label" htmlFor="tag-due">Due date</label><input id="tag-due" name="due_date" type="date" aria-describedby="tag-help" className="input" /></div>
-                  <p id="tag-help" className="text-xs text-muted">Each person you tick gets a task in {destinationLabel(b.destination)}. A due date is needed when you tick anyone.</p>
-                </fieldset>
-              )}
-              <button className="btn btn-primary md:col-start-2 justify-self-start">Add note</button>
+              <StaffPicker people={team.map((u) => ({ id: u.id, name: u.display_name, job: [u.id === b.sales_agent_id && 'Sales', u.id === b.ops_owner_id && 'Ops'].filter(Boolean).join(' and ') || undefined }))} destination={destinationLabel(b.destination)} />
               </div>
             </ActionForm>
           )}
