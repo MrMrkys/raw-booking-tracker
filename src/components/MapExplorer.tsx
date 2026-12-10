@@ -33,7 +33,8 @@ export function MapExplorer({ counts, rows }: { counts: RegionCount[]; rows: Cli
 
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] items-center">
-      <GlobeView counts={counts} target={target} onPick={pick} />
+      {/* The drawing is 640 by 440: capping its width by the window's height keeps the whole globe on screen. */}
+      <div className="mx-auto w-full max-w-[calc(clamp(23.5rem,100dvh-27rem,34rem)*640/440)]"><GlobeView counts={counts} target={target} onPick={pick} /></div>
       <table className="w-full text-sm">
         <caption className="sr-only">Clients and bookings per destination</caption>
         <thead><tr><th className="th !px-2">Destination</th><th className="th !px-2 text-right">Clients</th><th className="th !px-2 text-right">Bookings</th></tr></thead>

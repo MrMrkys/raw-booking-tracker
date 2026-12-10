@@ -19,8 +19,8 @@ const W = 640, H = 440, R = 205, K_MAX = 6
 /** Below this zoom the European pins would overlap, so they share one. */
 const SPLIT = 2.4
 const HOME: View = { lon: 134, lat: -5, k: 1 } // faces Australia, tilted north so Japan and NZ show too
-const EUROPE_VIEW: View = { lon: 3, lat: 47.5, k: 3.4 }
-const VIEW_OF: Record<Continent, View> = { oceania: { lon: 145, lat: -28, k: 1.5 }, asia: { lon: 137, lat: 32, k: 1.6 }, europe: EUROPE_VIEW }
+const EUROPE_VIEW: View = { lon: 3, lat: 47.5, k: SPLIT } // the least zoom that shows its pins apart; everything else fits whole at 1
+const VIEW_OF: Record<Continent, View> = { oceania: { lon: 145, lat: -28, k: 1 }, asia: { lon: 137, lat: 8, k: 1 }, europe: EUROPE_VIEW }
 const inEurope = (id: DestinationId) => CONTINENT_OF[id] === 'europe'
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 const LABEL_H = 24
@@ -29,10 +29,11 @@ const label = (name: string, n: number, [ox, oy]: [number, number]) => {
   const w = `${name} ${n}`.length * 7.6 + 18
   return { w, bx: ox < 0 ? ox - w : ox > 0 ? ox : -w / 2, by: oy - LABEL_H / 2 }
 }
-const facing = (id: DestinationId, k: number): View => ({ lon: POINTS[id][0], lat: clamp(POINTS[id][1], -60, 60), k })
+/** Where to turn for a destination: a European one up close, any other with its whole side of the globe. */
+const viewFor = (id: DestinationId): View => inEurope(id) ? { lon: POINTS[id][0], lat: POINTS[id][1], k: EUROPE_VIEW.k } : VIEW_OF[CONTINENT_OF[id]]
 
 export default function GlobeView({ counts, target, onPick }: { counts: RegionCount[]; target: DestinationId | null; onPick: (id: DestinationId) => void }) {
-  const [view, setView] = useState<View>(() => (target ? facing(target, 1) : HOME))
+  const [view, setView] = useState<View>(() => (target ? { ...viewFor(target), k: 1 } : HOME))
   const now = useRef(view), raf = useRef(0)
   const drag = useRef<{ x: number; y: number; from: View; moved: boolean; last: { t: number; view: View; vLon: number; vLat: number } | null } | null>(null)
   const show = (v: View) => { now.current = v; setView(v) }
@@ -52,7 +53,7 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
   const zoom = (by: number) => fly({ ...now.current, k: clamp(now.current.k * by, 1, K_MAX) })
   useEffect(() => stop, [])
 
-  const pick = (id: DestinationId) => { fly(facing(id, inEurope(id) ? EUROPE_VIEW.k : Math.max(now.current.k, 1.4))); onPick(id) }
+  const pick = (id: DestinationId) => { fly(viewFor(id)); onPick(id) }
 
   const down = (e: PointerEvent<SVGSVGElement>) => { stop(); if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, from: now.current, moved: false, last: null } }
   const move = (e: PointerEvent<SVGSVGElement>) => {
@@ -111,7 +112,7 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
   useEffect(() => {
     if (!target || last.current === target) return
     last.current = target
-    fly(facing(target, inEurope(target) ? EUROPE_VIEW.k : 1.4))
+    fly(viewFor(target))
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
