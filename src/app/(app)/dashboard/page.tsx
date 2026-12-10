@@ -9,7 +9,7 @@ import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtDate, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
-import { destinationLabel, destinationName, getDestination, isDestination } from '@/lib/destination'
+import { destinationLabel, destinationName, getChosenDestination, isDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
 import { dashHref, type DashView, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
@@ -37,18 +37,19 @@ function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; q?: string; scope?: string }> }) {
   const { range, map, q, scope: scopeParam } = await searchParams
-  const scope = parseScope(scopeParam)
+  const chosen = await getChosenDestination()
+  const scope = chosen ? parseScope(scopeParam) : 'all' // nothing chosen yet: every destination
   const all = scope === 'all'
   const mapView = parseMapView(map)
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
   // Counts and links match the lists they open: the chosen destination, or every destination when scope=all (read-only, the cookie is untouched).
-  const dest = await getDestination()
+  const dest = chosen ?? 'camino' // only read when one is chosen
   const taskQ = sb.from('tasks').select('assigned_to,due_date,status')
   const issueQ = sb.from('complaints').select('contact_date,resolved_date,handled_by')
   const [allBookings, { routes: allRoutes }, leads, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
-    taskQ.eq('destination', dest).neq('status', 'done').limit(2000),
+    (chosen ? taskQ.eq('destination', dest) : taskQ).neq('status', 'done').limit(2000),
     (all ? issueQ : issueQ.eq('destination', dest)).is('resolved_date', null).limit(2000),
   ])
   // One fetch for all destinations feeds the client map and the All view; otherwise the tiles keep to the chosen destination.
@@ -92,7 +93,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Always in sight, whichever view is open.
   const counts = [
     { label: 'Client issues', n: issues.length, title: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, hot: !all && staleIssues.length > 0 },
-    { label: all ? `Overdue tasks, ${destinationName(dest)}` : 'Overdue tasks', n: overdueTasks.length, title: `${tasks.length} open in all`, href: '/tasks', icon: ListTodo, hot: overdueTasks.length > 0 },
+    { label: all && chosen ? `Overdue tasks, ${destinationName(dest)}` : 'Overdue tasks', n: overdueTasks.length, title: `${tasks.length} open in all`, href: '/tasks', icon: ListTodo, hot: overdueTasks.length > 0 },
   ]
 
   // Next departures: trips starting in the next 30 days, with how ready each trip is (share of checklist items closed).
@@ -306,7 +307,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
         </section>
   )
-  const mapPanel = <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
+  const mapPanel = <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} range={range} q={q} scope={scope} focus={all ? null : dest} canFixEndDates={perms.has('admin.settings')} />
 
   const view = (key: DashView, label: string, I: IconT, n: number, sub: string, panel: React.ReactNode, warn = false) => ({
     key, label, n, sub, panel, warn, icon: <I size={16} aria-hidden className={warn ? 'text-warn' : 'text-accent'} />,

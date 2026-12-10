@@ -13,7 +13,7 @@ import { destinationColour } from '@/lib/world-map'
 const GlobeView = dynamic(() => import('./GlobeView'), { ssr: false, loading: () => <div className="aspect-[640/490]" /> })
 
 /** The globe, the table of destinations and the pop-up client list. The open destination is kept in the address, so Back returns to it. */
-export function MapExplorer({ counts, rows }: { counts: RegionCount[]; rows: ClientRow[] }) {
+export function MapExplorer({ counts, rows, focus }: { counts: RegionCount[]; rows: ClientRow[]; focus: DestinationId | null }) {
   const params = useSearchParams()
   const open = counts.find((c) => c.id === params.get('region'))
   const [target, setTarget] = useState<DestinationId | null>(open?.id ?? null)
@@ -34,15 +34,15 @@ export function MapExplorer({ counts, rows }: { counts: RegionCount[]; rows: Cli
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] items-center">
       {/* The drawing is 640 by 440: capping its width by the window's height keeps the whole globe on screen. */}
-      <div className="mx-auto w-full max-w-[calc(clamp(23.5rem,100dvh-27rem,34rem)*640/440)]"><GlobeView counts={counts} target={target} onPick={pick} /></div>
+      <div className="mx-auto w-full max-w-[calc(clamp(23.5rem,100dvh-27rem,34rem)*640/440)]"><GlobeView counts={counts} focus={focus} target={target} onPick={pick} /></div>
       <table className="w-full text-sm">
         <caption className="sr-only">Clients and bookings per destination</caption>
         <thead><tr><th className="th !px-2">Destination</th><th className="th !px-2 text-right">Clients</th><th className="th !px-2 text-right">Bookings</th></tr></thead>
         <tbody>
           {counts.map((c) => (
-            <tr key={c.id} className="row-hover">
+            <tr key={c.id} aria-current={c.id === focus || undefined} className={`row-hover ${c.id === focus ? 'bg-accent-soft font-semibold' : ''}`}>
               <td className="td !px-2 !py-0.5"><button type="button" onClick={() => pick(c.id)} aria-haspopup="dialog" className="flex min-h-11 sm:min-h-8 w-full cursor-pointer items-center gap-2 text-left underline-offset-2 hover:underline">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: destinationColour(c.id) }} />{c.name}
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: !focus || c.id === focus ? destinationColour(c.id) : 'var(--line-strong)' }} />{c.name}
               </button></td>
               <td className={`td !px-2 !py-0.5 align-middle text-right tabular-nums ${c.clients ? '' : 'text-muted'}`}>{c.clients}</td>
               <td className={`td !px-2 !py-0.5 align-middle text-right tabular-nums ${c.bookings ? '' : 'text-muted'}`}>{c.bookings}</td>

@@ -4,13 +4,14 @@ import { ClientTable } from './ClientTable'
 import { MapExplorer } from './MapExplorer'
 import { mapBookings, missingEndCount, regionCounts, toClientRow, type MapView } from '@/lib/client-map'
 import { dashHref, type Scope } from '@/lib/dashboard'
+import { destinationName, type DestinationId } from '@/lib/destination'
 import { leadName, plural } from '@/lib/format'
 import type { Booking } from '@/lib/types'
 
 const VIEWS: { id: MapView; label: string }[] = [{ id: 'won', label: 'All Clients' }, { id: 'onroute', label: 'On route this month' }]
 
-export function ClientMap({ bookings, routes, today, view, range, q, scope, canFixEndDates }: {
-  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; range?: string; q?: string; scope: Scope; canFixEndDates: boolean
+export function ClientMap({ bookings, routes, today, view, range, q, scope, focus, canFixEndDates }: {
+  bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; range?: string; q?: string; scope: Scope; focus: DestinationId | null; canFixEndDates: boolean
 }) {
   const find = q?.trim() ?? ''
   const href = (v: MapView, keepFind = true) => dashHref({ view: 'map', range, map: v !== 'won' ? v : undefined, q: find && keepFind ? find : undefined, scope })
@@ -33,7 +34,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, canF
             <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><MapPinned size={17} aria-hidden /></span>
             Where our clients are
           </h2>
-          <p className="mt-1 text-xs text-muted">{view === 'won' ? 'WON trips not yet finished, worldwide.' : 'WON trips starting this month, worldwide.'} Drag to spin; select a label to see its clients.</p>
+          <p className="mt-1 text-xs text-muted">{view === 'won' ? 'WON trips not yet finished' : 'WON trips starting this month'}. {focus ? `The map shows ${destinationName(focus)}; the table lists every destination.` : 'Every destination.'} Drag to spin; select a label to see its clients.</p>
         </div>
         <div className="flex gap-1" role="group" aria-label="Map view">
           {VIEWS.map((v) => <Link key={v.id} href={href(v.id)} scroll={false} aria-current={view === v.id ? 'true' : undefined} className={`chip max-sm:min-h-11 ${view === v.id ? 'chip-accent' : ''}`}>{v.label}</Link>)}
@@ -53,7 +54,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, canF
         <button className="btn">Find</button>
       </form>
 
-      <MapExplorer counts={counts} rows={rows} />
+      <MapExplorer counts={counts} rows={rows} focus={focus} />
 
       {missing > 0 && <p className="mt-2 text-xs text-warn">{canFixEndDates ? <Link href="/admin/insightly?view=end-dates" className="underline">{note}</Link> : note}</p>}
 

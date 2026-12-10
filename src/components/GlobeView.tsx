@@ -1,21 +1,21 @@
 'use client'
 import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo'
-import { Globe, Minus, Plus } from 'lucide-react'
+import { Globe, LocateFixed, Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { RegionCount } from '@/lib/client-map'
 import type { DestinationId } from '@/lib/destination'
 import { plural } from '@/lib/format'
 import countriesJson from '@/lib/world-countries.json'
 import landJson from '@/lib/world-land.json'
-import { CONTINENTS, CONTINENT_OF, continentColour, destinationColour, LABEL_AT, POINTS, SHORT, type Continent } from '@/lib/world-map'
+import { CONTINENTS, CONTINENT_OF, continentColour, COUNTRIES_OF, destinationColour, FOCUS, FOCUS_LABEL_AT, LABEL_AT, POINTS, SHORT, type Continent, type View } from '@/lib/world-map'
 
-type View = { lon: number; lat: number; k: number }
 // Natural Earth 1:50m land (public domain), simplified. See docs/superpowers/specs/2026-12-10-dashboard-globe-design.md.
 const LAND = landJson as unknown as GeoPermissibleObjects
-// The countries we operate in, by continent.
-const COUNTRIES = countriesJson as unknown as Record<Continent, GeoPermissibleObjects>
+// The countries we operate in.
+const COUNTRIES = countriesJson as unknown as Record<string, GeoPermissibleObjects>
+const IDS = Object.keys(COUNTRIES_OF) as DestinationId[]
 const GRID = geoGraticule10()
-const W = 640, H = 440, R = 205, K_MAX = 6
+const W = 640, H = 440, R = 205, K_MAX = 14
 /** Below this zoom the European pins would overlap, so they share one. */
 const SPLIT = 2.4
 const HOME: View = { lon: 134, lat: -5, k: 1 } // faces Australia, tilted north so Japan and NZ show too
@@ -32,8 +32,9 @@ const label = (name: string, n: number, [ox, oy]: [number, number]) => {
 /** Where to turn for a destination: a European one up close, any other with its whole side of the globe. */
 const viewFor = (id: DestinationId): View => inEurope(id) ? { lon: POINTS[id][0], lat: POINTS[id][1], k: EUROPE_VIEW.k } : VIEW_OF[CONTINENT_OF[id]]
 
-export default function GlobeView({ counts, target, onPick }: { counts: RegionCount[]; target: DestinationId | null; onPick: (id: DestinationId) => void }) {
-  const [view, setView] = useState<View>(() => (target ? { ...viewFor(target), k: 1 } : HOME))
+export default function GlobeView({ counts, focus, target, onPick }: { counts: RegionCount[]; /** the one destination to frame and colour; null shows them all */ focus: DestinationId | null; target: DestinationId | null; onPick: (id: DestinationId) => void }) {
+  const home = focus ? FOCUS[focus] : HOME
+  const [view, setView] = useState<View>(() => (focus ? home : target ? { ...viewFor(target), k: 1 } : HOME))
   const now = useRef(view), raf = useRef(0)
   const drag = useRef<{ x: number; y: number; from: View; moved: boolean; last: { t: number; view: View; vLon: number; vLat: number } | null } | null>(null)
   const show = (v: View) => { now.current = v; setView(v) }
@@ -53,7 +54,7 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
   const zoom = (by: number) => fly({ ...now.current, k: clamp(now.current.k * by, 1, K_MAX) })
   useEffect(() => stop, [])
 
-  const pick = (id: DestinationId) => { fly(viewFor(id)); onPick(id) }
+  const pick = (id: DestinationId) => { if (!focus) fly(viewFor(id)); onPick(id) }
 
   const down = (e: PointerEvent<SVGSVGElement>) => { stop(); if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, from: now.current, moved: false, last: null } }
   const move = (e: PointerEvent<SVGSVGElement>) => {
@@ -93,11 +94,12 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
   const projection = geoOrthographic().translate([W / 2, H / 2]).scale(R * view.k).rotate([-view.lon, -view.lat]).clipAngle(90)
   const path = geoPath(projection)
   const sphere = path({ type: 'Sphere' }) ?? undefined
-  const merged = view.k < SPLIT
+  const homeName = focus ? counts.find((c) => c.id === focus)!.name : 'Australia'
+  const merged = !focus && view.k < SPLIT
   const europe = counts.filter((c) => inEurope(c.id))
   const sum = (key: 'clients' | 'bookings') => europe.reduce((n, c) => n + c[key], 0)
   const pins = [
-    ...counts.filter((c) => !merged || !inEurope(c.id)).map((c) => ({ key: c.id as string, at: POINTS[c.id], off: LABEL_AT[c.id], short: SHORT[c.id], colour: destinationColour(c.id), clients: c.clients,
+    ...counts.filter((c) => (focus ? c.id === focus : !merged || !inEurope(c.id))).map((c) => ({ key: c.id as string, at: POINTS[c.id], off: (focus && FOCUS_LABEL_AT[c.id]) || LABEL_AT[c.id], short: SHORT[c.id], colour: destinationColour(c.id), clients: c.clients,
       label: `${c.name}: ${plural(c.clients, 'client')} on ${plural(c.bookings, 'booking')}. Show the list`, act: () => pick(c.id) })),
     ...(merged ? [{ key: 'europe', at: [EUROPE_VIEW.lon, EUROPE_VIEW.lat] as [number, number], off: [-30, 0] as [number, number], short: 'Europe', colour: continentColour('europe'), clients: sum('clients'),
       label: `Europe: ${plural(sum('clients'), 'client')} on ${plural(sum('bookings'), 'booking')}. Zoom in to ${europe.map((c) => SHORT[c.id]).join(', ')}`, act: () => fly(EUROPE_VIEW) }] : []),
@@ -112,7 +114,7 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
   useEffect(() => {
     if (!target || last.current === target) return
     last.current = target
-    fly(viewFor(target))
+    if (!focus) fly(viewFor(target))
   }, [target]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -135,7 +137,7 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
         <path d={sphere} fill="url(#globe-sea)" />
         <path d={path(GRID) ?? undefined} style={{ fill: 'none', stroke: 'var(--globe-line)', strokeWidth: 0.5, opacity: 0.45 }} />
         <path d={path(LAND) ?? undefined} style={{ fill: 'var(--globe-land)', stroke: 'var(--globe-line)', strokeWidth: 0.5 }} />
-        {CONTINENTS.map((c) => <path key={c.id} d={path(COUNTRIES[c.id]) ?? undefined} style={{ fill: continentColour(c.id), stroke: 'var(--globe-land)', strokeWidth: 0.6 }} />)}
+        {(focus ? [focus] : IDS).flatMap((id) => COUNTRIES_OF[id].map((c) => <path key={id + c} d={path(COUNTRIES[c]) ?? undefined} style={{ fill: destinationColour(id), stroke: 'var(--globe-land)', strokeWidth: 0.6 }} />))}
         <path d={sphere} fill="url(#globe-shade)" />
         {pins.map((p) => (
           <g key={p.key} role="button" tabIndex={0} aria-label={p.label} transform={`translate(${p.x} ${p.y})`} className="group cursor-pointer" style={{ outline: 'none' }}
@@ -152,18 +154,18 @@ export default function GlobeView({ counts, target, onPick }: { counts: RegionCo
           </g>
         ))}
       </svg>
-      <div className="mt-2 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Turn the globe to">
+      {!focus && <div className="mt-2 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Turn the globe to">
         {CONTINENTS.map((c) => (
           <button key={c.id} type="button" onClick={() => fly(VIEW_OF[c.id])} className="btn !px-3 text-sm max-sm:min-h-11">
             <span aria-hidden className="size-3 rounded-sm" style={{ background: continentColour(c.id) }} />{c.name}
             <span className="tabular-nums text-muted">{counts.filter((x) => CONTINENT_OF[x.id] === c.id).reduce((n, x) => n + x.clients, 0)}</span>
           </button>
         ))}
-      </div>
+      </div>}
       <div className="absolute top-2 right-2 grid gap-1 max-sm:static max-sm:mt-2 max-sm:flex max-sm:justify-center">
         <button type="button" onClick={() => zoom(1.5)} disabled={view.k >= K_MAX} aria-label="Zoom in" title="Zoom in" className="btn !p-0 size-11 sm:!min-h-9 sm:size-9 grid place-items-center"><Plus size={16} aria-hidden /></button>
         <button type="button" onClick={() => zoom(1 / 1.5)} disabled={view.k <= 1} aria-label="Zoom out" title="Zoom out" className="btn !p-0 size-11 sm:!min-h-9 sm:size-9 grid place-items-center"><Minus size={16} aria-hidden /></button>
-        <button type="button" onClick={() => fly(HOME)} aria-label="Back to Australia" title="Back to Australia" className="btn !p-0 size-11 sm:!min-h-9 sm:size-9 grid place-items-center"><Globe size={16} aria-hidden /></button>
+        <button type="button" onClick={() => fly(home)} aria-label={`Back to ${homeName}`} title={`Back to ${homeName}`} className="btn !p-0 size-11 sm:!min-h-9 sm:size-9 grid place-items-center">{focus ? <LocateFixed size={16} aria-hidden /> : <Globe size={16} aria-hidden />}</button>
       </div>
     </div>
   )
