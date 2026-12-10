@@ -20,3 +20,8 @@ export function sortTasks<T extends { status: TaskStatus; due_date: string; prio
 
 export const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 export const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null)
+
+export function bellLabels(t: { status: TaskStatus; due_date: string; assigned_at: string }, today: string, seenAt: number): string[] {
+  if (t.status === 'done') return ['Done']
+  return [...(Date.parse(t.assigned_at) > seenAt ? ['New'] : []), ...(effectiveStatus(t, today) === 'od' ? ['Overdue'] : [])]
+}

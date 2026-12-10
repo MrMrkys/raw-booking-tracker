@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { signOut, signOutIdle } from '@/app/login/actions'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppFrame, type NavItem } from '@/components/AppFrame'
 import { IdleGuard } from '@/components/IdleGuard'
+import { NotificationBell } from '@/components/NotificationBell'
 import { IDLE_MS, MAX_MS } from '@/lib/session-timeout'
 
 export function Shell({ name, perms, collapsed, signedAt, children }: { name: string; perms: Set<string>; collapsed: boolean; signedAt: number | null; children: React.ReactNode }) {
@@ -24,6 +26,7 @@ export function Shell({ name, perms, collapsed, signedAt, children }: { name: st
   return (
     <>
       <AppFrame items={items} initialCollapsed={collapsed}>{children}</AppFrame>
+      <Suspense><NotificationBell /></Suspense>
       <AccountMenu name={name} signOutAction={signOut} />
       <IdleGuard idleMs={IDLE_MS} maxMs={MAX_MS} signedAt={signedAt} expire={signOutIdle} />
     </>

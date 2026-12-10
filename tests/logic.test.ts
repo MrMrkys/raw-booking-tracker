@@ -790,3 +790,21 @@ describe('dashboard links', () => {
     expect(dashHref({ scope: 'one' })).toBe('/dashboard')
   })
 })
+
+import { bellLabels } from '@/lib/issues'
+import { isActivity } from '@/lib/session-timeout'
+describe('bell', () => {
+  const t = { status: 'og' as const, due_date: '2026-12-12', assigned_at: '2026-12-10T02:00:00+00:00' }
+  const before = Date.parse('2026-12-10T01:00:00Z'), after = Date.parse('2026-12-10T03:00:00Z')
+  it('labels new, overdue and done tasks', () => {
+    expect(bellLabels(t, '2026-12-10', before)).toEqual(['New'])
+    expect(bellLabels(t, '2026-12-10', after)).toEqual([])
+    expect(bellLabels(t, '2026-12-13', before)).toEqual(['New', 'Overdue'])
+    expect(bellLabels({ ...t, status: 'done' }, '2026-12-13', before)).toEqual(['Done'])
+  })
+  it('checking the bell does not keep a session alive', () => {
+    expect(isActivity('/api/bell', false)).toBe(false)
+    expect(isActivity('/bookings', true)).toBe(false)
+    expect(isActivity('/bookings', false)).toBe(true)
+  })
+})

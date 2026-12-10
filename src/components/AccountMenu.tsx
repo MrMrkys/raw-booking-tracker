@@ -1,25 +1,13 @@
 'use client'
 import { LogOut } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { usePopover } from '@/lib/use-popover'
 import { ThemeToggle } from './ThemeToggle'
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?'
 
 /** Account control (top right on phones so it never covers the page, lower right on desktop): a round button that opens a small panel with the name, theme switch and Sign out. */
 export function AccountMenu({ name, signOutAction }: { name: string; signOutAction: () => void | Promise<void> }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    root.current?.querySelector<HTMLElement>('[role=dialog] button')?.focus()
-    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key) }
-  }, [open])
+  const { open, setOpen, root, trigger } = usePopover()
 
   return (
     <div ref={root} className="absolute z-40 right-3 top-3 md:fixed md:top-auto md:right-4 md:bottom-4 md:mb-[env(safe-area-inset-bottom)]">

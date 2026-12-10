@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { IDLE_MS, MAX_MS, sessionState } from '../session-timeout'
+import { IDLE_MS, isActivity, MAX_MS, sessionState } from '../session-timeout'
 
 /** Refreshes the session cookie and sends signed-out visitors to /login. Authorisation itself is in the database (RLS). */
 export async function updateSession(request: NextRequest) {
@@ -33,9 +33,9 @@ export async function updateSession(request: NextRequest) {
       out.cookies.delete('last_seen')
       return out
     }
-    // Link prefetching is not activity; everything else keeps the session alive.
-    const prefetch = request.headers.get('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
-    if (!prefetch && (!lastSeen || now - lastSeen > 30_000)) {
+    // Link prefetching and the bell's own checks are not activity; everything else keeps the session alive.
+    const prefetch = !!request.headers.get('next-router-prefetch') || request.headers.get('purpose') === 'prefetch'
+    if (isActivity(path, prefetch) && (!lastSeen || now - lastSeen > 30_000)) {
       response.cookies.set('last_seen', String(now), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: Math.ceil(MAX_MS / 1000) })
     }
   }

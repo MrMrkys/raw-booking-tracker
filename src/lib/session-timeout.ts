@@ -18,3 +18,6 @@ export function sessionState(a: { now: number; lastSeen: number | null; signedAt
   if (last > 0 && a.now - last > a.idleMs) return 'idle'
   return 'ok'
 }
+
+/** Requests nobody made on purpose (link prefetches, the bell checking for tasks) must not keep a session alive. */
+export const isActivity = (path: string, prefetch: boolean) => !prefetch && path !== '/api/bell'
