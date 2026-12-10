@@ -55,6 +55,14 @@
   --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(255, 255, 255, 0.06));
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
 
+  /* charts that compare named things (checked for colour blindness in both modes) */
+  --chart-1: light-dark(#3558b8, #4f83d6);
+  --chart-2: light-dark(#b07a00, #bd8610);
+  --chart-3: light-dark(#a63c68, #d05f93);
+  --chart-warn: light-dark(#c4560f, #d9772f);
+  --chart-dim: light-dark(#5f6675, #9aa1ad);
+  --chart-quiet: light-dark(#b9bfcb, #4a505c);
+
   /* charts: one blue at three strengths */
   --accent-mid: color-mix(in srgb, var(--accent) 55%, var(--surface));
   --accent-low: color-mix(in srgb, var(--accent) 25%, var(--surface));

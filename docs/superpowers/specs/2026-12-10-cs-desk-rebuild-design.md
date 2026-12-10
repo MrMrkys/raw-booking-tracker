@@ -1,4 +1,4 @@
-# CS Desk rebuild (design, awaiting approval, 10 Dec 2026)
+# CS Desk rebuild (design, approved, 10 Dec 2026)
 
 Items marked **(call)** are the designer's choices. Names of staff and clients are left out because this repository is public.
 

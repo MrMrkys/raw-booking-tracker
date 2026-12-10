@@ -9,6 +9,7 @@ export const BACKUP_TABLES = [
   'app_users', 'role_permissions', 'routes', 'group_trips', 'import_batches', 'bookings', 'travellers', 'checklist_items',
   'notes', 'log_entries', 'addons', 'change_history', 'audit_events', 'complaints', 'bulletins', 'bulletin_lines', 'tasks',
   'user_invites', 'lead_times', 'addon_options', 'insightly_sync_state', 'insightly_crosscheck', 'cs_messages', 'cs_templates',
+  'cs_list', 'cs_log', 'cs_triage', 'cs_work',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 
@@ -18,7 +19,7 @@ export const BACKUP_ORDER: Partial<Record<BackupTable, string[]>> = {
 }
 
 /** Computed by the database, so never written back. */
-const GENERATED: Partial<Record<BackupTable, string[]>> = { bookings: ['net_price_pp'] }
+const GENERATED: Partial<Record<BackupTable, string[]>> = { bookings: ['net_price_pp'], cs_triage: ['open'], cs_work: ['open'] }
 /** Tables whose id comes from a sequence, which must be moved past the restored ids. */
 const IDENTITY: Partial<Record<BackupTable, string>> = { change_history: 'id', audit_events: 'id' }
 

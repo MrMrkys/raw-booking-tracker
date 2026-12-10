@@ -74,21 +74,87 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 /** An ilike pattern that finds this text anywhere. PostgREST reads * as % with no way to escape it, so * matches any one character. */
 export const likeText = (q: string) => `%${q.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_')}%`
 
+/** A PostgREST `or` filter: this text in any of these columns. */
+export const orLike = (cols: string[], q: string) => { const v = `"${likeText(q).replace(/["\\]/g, '\\$&')}"`; return cols.map((c) => `${c}.ilike.${v}`).join(',') }
+
 // Date.parse alone accepts 30 February, which the database refuses.
 const isDay = (v: string) => /^[1-9]\d{3}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v)
-
-/** The Sent tab's filters in an address; anything blank, malformed or unknown is left out. */
-export function sentFilters(sp: Record<string, string | string[] | undefined>, userIds: string[]): Record<string, string> {
-  const valid: Record<string, (v: string) => boolean> = {
-    q: (v) => v !== '', kind: (v) => Object.hasOwn(CS_LABEL, v), who: (v) => userIds.includes(v),
-    from: isDay, to: isDay, reply: (v) => v === 'yes' || v === 'no',
-  }
-  return Object.fromEntries(Object.entries(valid).flatMap(([k, ok]) => {
-    const v = sp[k]
-    return typeof v === 'string' && ok(v.trim()) ? [[k, v.trim()]] : []
-  }))
-}
 
 /** The page asked for, held between 1 and the last page. */
 export const pageNumber = (v: string | undefined, total: number, size: number) =>
   Math.min(Math.max(1, Math.trunc(Number(v)) || 1), Math.max(1, Math.ceil(total / size)))
+
+// ---------- CS desk rebuild ----------
+export type DailyKind = CsKind | 'camino'
+export type DailyStatus = 'todo' | 'done' | 'skip' | 'duplicate' | 'none' | 'unrecorded'
+export type DailyRow = { src: 'raw' | 'sheet'; id: string; kind: DailyKind; due: string; client: string; first_name: string | null; tour: string | null; code: string | null; route: string | null; reference: string | null
+  town: string | null; supplier: string | null; status: DailyStatus; person: string | null; notes: string | null; booking_id: string | null; message_id: string | null; about: string }
+export const DAILY_LABEL: Record<DailyKind, string> = { welcome: 'Welcome', thanks: 'Thank you', camino: 'Camino' }
+export const STATUS_LABEL: Record<DailyStatus, string> = { todo: 'To do', done: 'Done', skip: 'Do not send', duplicate: 'Duplicate', none: 'No recommendation', unrecorded: 'Not recorded' }
+export const WORK_STATUS = { done: 'Done', in_progress: 'In progress', not_started: 'Not started' } as const
+
+const noAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** The first word of a name in lower case without accents, or the whole name. */
+export const firstWord = (name: string, whole = false) => { const s = noAccents(name).trim().replace(/\s+/g, ' '); return whole ? s : s.split(' ')[0] }
+
+/** One town spelt several ways gives one key: accents, "de la", and Saint / St / San are ignored. */
+export function townKey(town: string): string {
+  return noAccents(town).replace(/\(.*?\)/g, ' ').replace(/\s+-\s+.*$/, ' ').replace(/\b(saint|st|san|santa)\b/g, 's').replace(/[^a-z ]/g, ' ')
+    .split(/\s+/).filter((w) => w && !['de', 'del', 'la', 'las', 'los', 'el', 'do', 'da', 'dos', 'das', 'of', 'a'].includes(w)).join(' ')
+}
+
+/** Names one row of Daily tasks in a form or an address. */
+export const dailyKey = (r: Pick<DailyRow, 'src' | 'kind' | 'id'>) => (r.src === 'sheet' ? `sheet:${r.id}` : `${r.kind}:${r.id}`)
+export const sheetKey = (v: string | undefined) => (v?.startsWith('sheet:') && UUID.test(v.slice(6)) ? v.slice(6) : null)
+
+/** The letters for a row of Daily tasks. */
+export function lettersFor(r: DailyRow, all: CsTemplate[]): CsTemplate[] {
+  if (r.kind === 'camino') return all.filter((t) => t.active && t.kind === 'recommendation' && !!t.town && townKey(t.town) === townKey(r.town ?? ''))
+  return templatesFor({ kind: r.kind, trip_code: r.code, about: r.about } as DueItem, all)
+}
+
+/** Back-to-back nights of one booking are sent once: in each run of days, 1 goes with 2, 3 with 4. Gives each row's partner. */
+export function pairNights<T extends Pick<DailyRow, 'id' | 'reference' | 'due' | 'status'>>(rows: T[]): Map<string, T> {
+  const pairs = new Map<string, T>()
+  const day = (d: string) => Date.parse(d) / 864e5
+  for (const ref of new Set(rows.map((r) => r.reference))) {
+    const days = new Map<string, T[]>()
+    for (const r of rows) if (ref && r.reference === ref && !['duplicate', 'none'].includes(r.status)) days.set(r.due, [...(days.get(r.due) ?? []), r])
+    const list = [...days.keys()].sort()
+    for (let i = 0; i + 1 < list.length;) {
+      if (day(list[i + 1]) - day(list[i]) !== 1) { i++; continue }
+      const [a, b] = [days.get(list[i])!, days.get(list[i + 1])!]
+      for (const r of a) pairs.set(r.id, b[0])
+      for (const r of b) pairs.set(r.id, a[0])
+      i += 2
+    }
+  }
+  return pairs
+}
+
+// Guessed from the words in the task; the first match wins.
+const TASK_TYPES: [string, RegExp][] = [
+  ['Push notifications', /push notif|raw reco|thank you letter|welcome letter|cathedral closure|civil unrest|europe unrest|weather|windy|direct bags|congratulat|bicigrino/i],
+  ['Meetings & coaching', /huddle|meeting|coaching|1[- ]on[- ]1|one[- ]on[- ]one|training|briefing|stand-?up|catch ?up|handover|webinar|\bcall\b/i],
+  ['Reports & trackers', /report|tracker|\beow\b|\bweekly\b|dashboard|spreadsheet/i],
+  ['Client emails & replies', /^(sent|replied|reply|forwarded|follow|responded|acknowledg|draft|emailed|sending|messag)|\bemails?\b|inbox|message to|whatsapp/i],
+  ['Route research & app content', /travel app|\bpois?\b|validation|research|gateway|touchpoint|\btp\d?\b|reco|route|itinerar|content|layout|hotel|accommodation|esim|faq|day \d|extension|presentation|unique|way\b|trail|camino|japan|uk\b|norway|slovenia|dolomites|oslo|porto|barcelona|tour|experience|add ?on|restaurant|guide|kb\b|format/i],
+  ['Bookings & CRM', /insightly|crm|merge|contact|invoice|booking|quote|payment|\bvt\b|ukc\d|ukw\d|ja\d|\d{4}\.\d{2}\.\d{2}/i],
+]
+export const taskType = (task: string) => TASK_TYPES.find(([, re]) => re.test(task))?.[0] ?? 'Other'
+
+/** An address's filters: blank, malformed and unlisted values are left out. `rules` says what each may hold. */
+export function readFilters(sp: Record<string, string | string[] | undefined>, rules: Record<string, 'text' | 'day' | readonly string[]>): Record<string, string> {
+  return Object.fromEntries(Object.entries(rules).flatMap(([k, rule]) => {
+    const raw = sp[k], v = typeof raw === 'string' ? raw.trim() : ''
+    return v && (rule === 'text' || (rule === 'day' ? isDay(v) : rule.includes(v))) ? [[k, v]] : []
+  }))
+}
+
+/** The first and last day of this or last month; null means all time. */
+export function period(p: string, today: string): { from: string; to: string } | null {
+  if (p === 'all') return null
+  const [y, m] = today.split('-').map(Number), shift = p === 'last' ? -1 : 0
+  const at = (mm: number, d: number) => new Date(Date.UTC(y, mm, d)).toISOString().slice(0, 10)
+  return { from: at(m - 1 + shift, 1), to: at(m + shift, 0) }
+}

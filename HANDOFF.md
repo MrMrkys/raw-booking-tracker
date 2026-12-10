@@ -171,3 +171,9 @@ Supersedes, for these points only, older lines above: migrations 0022 and 0023 a
 - **Template letters file.** `supabase/seeds/cs_templates.sql` exists only on the owner's Mac and is git-ignored on purpose: the GitHub repository is public and the letters contain phone numbers. Do not commit it, and keep real names, phone numbers and emails out of every tracked file.
 - **Letters that do not exist yet.** Australia (first trip 9 Jan), Italy, ALPS, Madeira, Japan (JPE and JPD trips), and New Zealand trips other than Queen Charlotte and Abel Tasman. Until a letter exists the row says "No template" and Mark sent still works.
 - **Left to do.** Steps 2 and 3 of the design (`docs/superpowers/specs/2026-12-10-cs-desk-design.md`): hotel-night upload and recommendations (before 22 Mar, the first Camino start), then Log work, work-log upload and Reports. The Google Sheet stays in use for 2026 trips. After release, check on production as the owner: CS sees the desk and sales does not, an Australia trip shows "No template", mark one sent and Undo it, and look at it at phone width in light and dark.
+
+## 10 Dec 2026: CS desk rebuild (branch feat/cs-desk-rebuild)
+
+- **What was built.** The CS desk now has six filter cards: Daily tasks, Notification log, Triage, Daily productivity, Templates and Reports, plus an admin-only Upload sheet page. Tables `cs_list`, `cs_log`, `cs_triage` and `cs_work` come from migration `0027_cs_desk_rebuild.sql`. Spec: `docs/superpowers/specs/2026-12-10-cs-desk-rebuild-design.md`.
+- **To go live, in order.** Run migration 0027, merge to `main` (deploys itself), then an admin uploads the tracker spreadsheet. The spreadsheet is never committed.
+- **Uploading again.** Any row edited in RAW, including one marked done and then undone, no longer takes changes from the sheet.

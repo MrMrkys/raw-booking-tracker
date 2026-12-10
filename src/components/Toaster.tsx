@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { undoReassign } from '@/app/(app)/admin/reassign/actions'
-import { putBack } from '@/app/(app)/cs/actions'
+import { putBack, undoList } from '@/app/(app)/cs/actions'
 
 type Toast = { id: number; kind: 'saved' | 'error'; msg: string; undo?: { token: string; ret: string } }
 const SAVED_MS = 5000
@@ -66,6 +66,11 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
         toast.undo.token.startsWith('cs:') ? (
           <form action={putBack} className="shrink-0">
             <input type="hidden" name="id" value={toast.undo.token.slice(3)} />
+            <button className="btn !min-h-8 !px-3 text-sm">Undo</button>
+          </form>
+        ) : toast.undo.token.startsWith('list:') ? (
+          <form action={undoList} className="shrink-0">
+            <input type="hidden" name="token" value={toast.undo.token} />
             <button className="btn !min-h-8 !px-3 text-sm">Undo</button>
           </form>
         ) : (

@@ -4,9 +4,9 @@ import { ConfirmButton } from '@/components/BookingBits'
 import { ListToolbar, NewButton } from '@/components/ListToolbar'
 import { Modal, ModalCancel } from '@/components/Modal'
 import { subjectsOf, type CsTemplate } from '@/lib/cs'
-import { parseListDest } from '@/lib/destination'
 import { deleteTemplate, saveTemplate } from './actions'
 import { LetterText } from './LetterText'
+import { csHref, Pills } from './parts'
 
 const GROUPS = [['welcome', 'Welcome'], ['thanks', 'Thank you'], ['recommendation', 'Recommendations'], ['other', 'Other']] as const
 const NO_ROUTE = 'No route'
@@ -15,8 +15,9 @@ const NO_ROUTE = 'No route'
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export async function TemplatesTab({ sb, sp, canManage }: { sb: SupabaseClient; sp: Record<string, string | undefined>; canManage: boolean }) {
-  const dest = parseListDest(sp.dest) ?? 'all'
-  const base = { tab: 'templates', ...(dest !== 'all' ? { dest } : {}) }
+  const reco = sp.group === 'recommendation'
+  const route = reco ? sp.route : undefined
+  const base: Record<string, string> = { tab: 'templates', group: reco ? 'recommendation' : 'general', ...(route ? { route } : {}) }
   const q = typeof sp.q === 'string' ? sp.q.trim() : ''
   const href = (p: Record<string, string> = {}) => `/cs?${new URLSearchParams({ ...base, ...(q ? { q } : {}), ...p })}`
 
@@ -24,7 +25,10 @@ export async function TemplatesTab({ sb, sp, canManage }: { sb: SupabaseClient; 
   if (!canManage) query = query.eq('active', true)
   const { data, error } = await query.order('name').order('id')
   const all = (data ?? []) as CsTemplate[]
-  const rows = q ? all.filter((t) => [t.name, t.route, t.town, t.body].some((v) => v && plain(v).includes(plain(q)))) : all
+  const found = q ? all.filter((t) => [t.name, t.route, t.town, t.body].some((v) => v && plain(v).includes(plain(q)))) : all
+  const inGroupOf = (r: boolean) => found.filter((t) => (t.kind === 'recommendation') === r)
+  const rows = inGroupOf(reco).filter((t) => !route || (t.route ?? NO_ROUTE) === route)
+  const routeNames = [...new Set(inGroupOf(true).map((t) => t.route ?? NO_ROUTE))].sort()
   const editing = all.find((t) => t.id === sp.edit)
 
   const item = (t: CsTemplate) => (
@@ -44,6 +48,8 @@ export async function TemplatesTab({ sb, sp, canManage }: { sb: SupabaseClient; 
 
   return (
     <>
+      <Pills label="Kind of letter" items={[['General', 'general', false], ['Recommendation', 'recommendation', true]].map(([text, g, on]) => ({ text: text as string, href: csHref({ tab: 'templates', group: g as string, q }), on: on === reco, n: error ? null : inGroupOf(on as boolean).length }))} />
+      {reco && <Pills label="Route" items={[{ text: 'All routes', href: csHref({ ...base, q, route: undefined }), on: !route }, ...routeNames.map((x) => ({ text: x, href: csHref({ ...base, q, route: x }), on: route === x, n: inGroupOf(true).filter((t) => (t.route ?? NO_ROUTE) === x).length }))]} />}
       <ListToolbar action="/cs" hidden={base} q={q} searchLabel="Search templates" placeholder="Search templates"
         newButton={canManage && <NewButton href={href({ new: '1' })} label="New template" />} />
 

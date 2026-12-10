@@ -657,3 +657,87 @@ describe('access rules', () => {
     expect(bare.map((p) => p.name)).toEqual([])
   })
 })
+
+describe('CS desk rebuild (0027)', () => {
+  const list = async (over: Record<string, unknown> = {}) => {
+    const r = { kind: 'welcome', due: '2026-12-20', client: 'Ann Example', code: 'JPK1', route: 'Japan', reference: 'A1', town: null, supplier: null, status: 'todo', ...over }
+    return (await db.query<{ id: string }>(`insert into cs_list (${Object.keys(r).join()}) values (${Object.keys(r).map((_, i) => `$${i + 1}`).join()}) returning id`, Object.values(r))).rows[0].id
+  }
+  const set = (who: string, id: string, status: string) => as(who, () => db.query(`update cs_list set status = $1 where id = $2`, [status, id]))
+  const made = async (id: string, col = 'list_id') => Promise.all(['cs_work', 'cs_log'].map(async (t) => (await db.query(`select 1 from ${t} where ${col} = $1`, [id])).rows.length))
+  const upload = (who: string, rows: unknown, save = true) => as(who, async () => (await db.query<{ r: Record<string, { new: number; changed: number; kept: number }> }>(`select cs_upload($1::jsonb, $2) r`, [JSON.stringify(rows), save])).rows[0].r)
+
+  it('done on a sheet row logs it, and undo takes it back', async () => {
+    for (const [kind, n] of [['welcome', [1, 1]], ['thanks', [1, 0]], ['camino', [1, 1]]] as const) {
+      const id = await list({ kind })
+      await set('cs1', id, 'done')
+      expect(await made(id)).toEqual(n)
+      await set('cs1', id, 'todo')
+      expect(await made(id)).toEqual([0, 0])
+    }
+  })
+
+  it('done on a Camino night makes its repeat a duplicate, and undo puts it back', async () => {
+    const night = { kind: 'camino', reference: 'A77', town: 'Sarria', supplier: 'Inn' }
+    const [a, b, other] = [await list(night), await list({ ...night, town: 'SARRIA' }), await list({ ...night, due: '2026-12-21' })]
+    const st = async (id: string) => (await db.query<{ status: string }>(`select status from cs_list where id = $1`, [id])).rows[0].status
+    await set('cs1', a, 'done')
+    expect([await st(b), await st(other)]).toEqual(['duplicate', 'todo'])
+    await set('cs1', a, 'todo')
+    expect(await st(b)).toBe('todo')
+  })
+
+  it('a RAW send logs itself, its reply reaches the booking, and putting it back removes both', async () => {
+    const { id } = (await newBooking('A9001')).rows[0]
+    await db.query(`update bookings set status = 'won', trip_end_date = '2027-04-24', destination = 'jp' where id = $1`, [id])
+    const t = (await db.query<{ id: string }>(`insert into travellers (booking_id, first_name, surname, is_lead) values ($1, 'Cy', 'Lee', true) returning id`, [id])).rows[0].id
+    const m = (await as('cs1', () => db.query<{ id: string }>(`insert into cs_messages (kind, state, booking_id, traveller_id, client_name, destination, message_date) values ('welcome', 'sent', $1, $2, 'Cy Lee', 'jp', '2027-04-17') returning id`, [id, t]))).rows[0].id
+    expect(await made(m, 'message_id')).toEqual([1, 1])
+    expect((await db.query(`select reference, route, type from cs_log where message_id = $1`, [m])).rows).toEqual([{ reference: 'A9001', route: 'Japan', type: 'Welcome letter' }])
+    await as('cs1', () => db.query(`update cs_log set response = 'Thanks' where message_id = $1`, [m]))
+    expect((await db.query(`select reply from cs_messages where id = $1`, [m])).rows).toEqual([{ reply: 'Thanks' }])
+    expect((await as('cs1', () => db.query(`select kind, status from cs_daily() where booking_id = $1 order by kind`, [id]))).rows).toEqual([{ kind: 'thanks', status: 'todo' }, { kind: 'welcome', status: 'done' }])
+    await as('cs1', () => db.query(`delete from cs_messages where id = $1`, [m]))
+    expect(await made(m, 'message_id')).toEqual([0, 0])
+  })
+
+  it('an upload can be repeated, updates untouched rows, and leaves rows edited in RAW alone', async () => {
+    const row = (k: string, reply: string | null) => ({ source_key: k, sent_on: '2026-10-01', reference: k, person: 'P', route: 'Japan', type: 'Welcome letter', response: reply })
+    const file = (reply: string | null) => ({ cs_log: [row('u1', reply), row('u2', reply)], cs_list: [{ source_key: 'u3', kind: 'welcome', due: '2026-10-01', client: 'C', status: reply ? 'done' : 'todo' }] })
+    expect((await upload('admin', file(null), false)).cs_log).toEqual({ new: 2, changed: 0, kept: 0 })
+    expect((await db.query(`select 1 from cs_log where source_key = 'u1'`)).rows).toHaveLength(0) // a preview saves nothing
+    const audits = async () => (await db.query<{ n: number }>(`select count(*)::int n from audit_events where event_type like 'cs\\_%'`)).rows[0].n
+    const before = await audits()
+    await upload('admin', file(null))
+    expect(await audits()).toBe(before + 1)
+    expect((await upload('admin', file(null))).cs_log).toEqual({ new: 0, changed: 0, kept: 0 })
+    await as('cs1', () => db.query(`update cs_log set response = 'Mine' where source_key = 'u1'`))
+    expect((await upload('admin', file('Theirs'))).cs_log).toEqual({ new: 0, changed: 1, kept: 1 })
+    expect((await db.query(`select response from cs_log where source_key in ('u1', 'u2') order by source_key`)).rows).toEqual([{ response: 'Mine' }, { response: 'Theirs' }])
+    expect((await db.query(`select 1 from cs_work where list_id = (select id from cs_list where source_key = 'u3')`)).rows).toHaveLength(0) // a status from the sheet is not a new send
+  })
+
+  it('only CS and admins see it, only admins upload, nobody deletes or forges a link', async () => {
+    for (const t of ['cs_list', 'cs_log', 'cs_triage', 'cs_work']) {
+      expect((await as('sales', () => db.query(`select 1 from ${t}`))).rows).toHaveLength(0)
+      await expect(as('cs1', () => db.query(`delete from ${t}`))).rejects.toThrow(/permission denied/)
+      await expect(as('cs1', () => db.query(`update ${t} set source_key = 'x'`))).rejects.toThrow(/permission denied/)
+    }
+    await expect(upload('cs1', {})).rejects.toThrow(/permission/)
+    await expect(as('sales', () => db.query(`insert into cs_work (person, task) values ('S', 'T')`))).rejects.toThrow(/row-level security/)
+    await as('cs1', () => db.query(`insert into cs_work (person, task) values ('C', 'T')`))
+    await as('cs1', () => db.query(`insert into cs_triage (raised_on, reference, issue) values ('2026-12-01', 'A1', 'Cold room')`))
+  })
+
+  it('counts, routes and reports add up, past 1,000 rows', async () => {
+    await db.query(`insert into cs_work (person, task, source_key) select 'Bulk', 'T', 'bulk' || g from generate_series(1, 1200) g`)
+    const one = async <T,>(sql: string) => (await as('cs1', () => db.query<{ r: T }>(sql))).rows[0].r
+    expect((await one<unknown[][]>(`select cs_report('work', null, null) r`)).filter((r) => r[2] === 'Bulk')).toHaveLength(1200)
+    expect(await one(`select cs_report('log', '1999-01-01', '1999-01-02') r`)).toEqual([])
+    await list({ due: '2030-01-04' }); await list({ due: '2030-01-03' }); await list({ due: '2030-01-03', status: 'unrecorded' })
+    const was = (await one<{ daily: { welcome: { today: number } } }>(`select cs_counts('2030-01-04', '2030-01-06') r`)).daily.welcome.today
+    expect(was).toBe(1)
+    expect((await as('cs1', () => db.query(`select route, n::int from cs_routes('welcome', '2030-01-03', '2030-01-04', 'todo')`))).rows).toEqual([{ route: 'Japan', n: 2 }])
+    expect((await one<{ work_person: [string, number, number][] }>(`select cs_options() r`)).work_person[0]).toEqual(['Bulk', 1200, 0])
+  })
+})

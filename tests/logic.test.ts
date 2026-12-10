@@ -14,7 +14,7 @@ import { bookingSchema } from '@/lib/schemas'
 import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapView, regionCounts, toClientRow } from '@/lib/client-map'
-import { fillText, itemKey, likeText, messageRows, pageNumber, parseItemKey, sentFilters, takenMessage, subjectsOf, templatesFor, windowEnd, type CsTemplate, type DueItem } from '@/lib/cs'
+import { fillText, itemKey, likeText, messageRows, pageNumber, parseItemKey, orLike, takenMessage, subjectsOf, templatesFor, windowEnd, type CsTemplate, type DueItem } from '@/lib/cs'
 import type { Booking, Traveller } from '@/lib/types'
 import { dashHref, groupKeyOf, linked, listHref, parseDashView, parseScope, rankGroups } from '@/lib/dashboard'
 
@@ -886,18 +886,15 @@ describe('CS desk', () => {
   })
 })
 
-describe('CS desk: the Sent tab', () => {
+describe('CS desk: search and pages', () => {
   it('searches for the typed text itself, not as a pattern', () => {
     expect(likeText('smith')).toBe('%smith%')
     expect(likeText('50%_a\\b')).toBe('%50\\%\\_a\\\\b%')
     expect(likeText("O'Neil, (Jo) \"J\"")).toBe("%O'Neil, (Jo) \"J\"%")
     expect(likeText('a*b')).toBe('%a_b%') // PostgREST reads * as %, and has no escape for it
   })
-  it('keeps only filters that mean something', () => {
-    expect(sentFilters({ q: ' jo ', kind: 'other', who: 'u1', from: '2026-12-01', to: '2028-02-29', reply: 'no', page: '2', edit: 'x' }, ['u1']))
-      .toEqual({ q: 'jo', kind: 'other', who: 'u1', from: '2026-12-01', to: '2028-02-29', reply: 'no' })
-    expect(sentFilters({ q: '  ', kind: 'toString', who: 'u2', from: '2026-02-30', to: 'soon', reply: 'maybe' }, ['u1'])).toEqual({})
-    expect(sentFilters({ q: ['a', 'b'], from: '0000-01-01', to: '2026-13-01' }, [])).toEqual({})
+  it('searches several columns without the text breaking out of the filter', () => {
+    expect(orLike(['a', 'b'], 'x,y)"')).toBe('a.ilike."%x,y)\\"%",b.ilike."%x,y)\\"%"')
   })
   it('falls back to a real page', () => {
     expect(['2', undefined, 'abc', '-1', '0', '1.5', '99', '1e400'].map((v) => pageNumber(v, 120, 50))).toEqual([2, 1, 1, 1, 1, 1, 3, 3])
