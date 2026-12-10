@@ -29,5 +29,7 @@ export async function GET(request: NextRequest) {
     return refuse(refusalDetail('not_company_or_added', { method: 'google', email: user?.email, ip }))
   }
   await sb.rpc('log_event', { p_type: 'sign_in' })
-  return NextResponse.redirect(`${origin}/dashboard`)
+  const res = NextResponse.redirect(`${origin}/dashboard`)
+  res.cookies.delete('dest') // every sign-in starts on All Routes, not the last destination used in this browser
+  return res
 }

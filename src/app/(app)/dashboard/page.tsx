@@ -82,7 +82,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const deposits = link({ view: 'all', from: today, payment: 'awaiting_deposit' })
   const balances = link({ view: 'all', from: today, payment: 'deposit_paid' })
   // Issues have no list across destinations, so in the All view they are a count without a link. Tasks always keep to the chosen destination.
-  const allSub = 'Across all destinations. Pick a destination to see the list.'
+  const allSub = 'Across All Routes. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
   const urgent = groups[0].rows.length
@@ -327,7 +327,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </ul>
       }
       views={[
-        view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), `Clients, ${all ? 'all destinations' : destinationName(dest)}`, mapPanel),
+        view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), `Clients, ${all ? 'All Routes' : destinationName(dest)}`, mapPanel),
         view('departures', 'Departures', PlaneTakeoff, departing.n, `Next 30 days, ${in30.reduce((t, b) => t + pax(b), 0)} travellers`, departuresPanel),
         view('payments', 'Payments due', Banknote, paymentsDue.n, `${deposits.n} deposits, ${balances.n} balances`, paymentsPanel),
         view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} start within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),

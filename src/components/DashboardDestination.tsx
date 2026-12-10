@@ -2,12 +2,12 @@ import { Check, ChevronDown } from 'lucide-react'
 import { DESTINATIONS, destinationName, type DestinationId } from '@/lib/destination'
 import type { Scope } from '@/lib/dashboard'
 
-/** The dropdown beside the Dashboard title. A destination switches the whole app; ALL DESTINATIONS changes this page only. */
+/** The dropdown beside the Dashboard title. A destination switches the whole app; All Routes changes this page only. */
 export function DashboardDestination({ dest, scope, hrefs }: { dest: DestinationId; scope: Scope; hrefs: { one: string; all: string } }) {
   const all = scope === 'all'
-  const label = all ? 'ALL DESTINATIONS' : destinationName(dest)
+  const label = all ? 'All Routes' : destinationName(dest)
   const items = [
-    { id: 'all', name: 'ALL DESTINATIONS', on: all, href: hrefs.all },
+    { id: 'all', name: 'All Routes', on: all, href: hrefs.all },
     ...DESTINATIONS.map((d) => ({ id: d.id, name: d.name, on: !all && d.id === dest, href: `/destination?to=${d.id}&back=${encodeURIComponent(hrefs.one)}` })),
   ]
   return (
