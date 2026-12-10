@@ -327,7 +327,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </ul>
       }
       views={[
-        view('map', 'Client map', MapPinned, mapBookings(allBookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), 'Clients, all destinations', mapPanel),
+        view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), `Clients, ${all ? 'all destinations' : destinationName(dest)}`, mapPanel),
         view('departures', 'Departures', PlaneTakeoff, departing.n, `Next 30 days, ${in30.reduce((t, b) => t + pax(b), 0)} travellers`, departuresPanel),
         view('payments', 'Payments due', Banknote, paymentsDue.n, `${deposits.n} deposits, ${balances.n} balances`, paymentsPanel),
         view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} start within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),
