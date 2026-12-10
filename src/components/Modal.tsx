@@ -16,9 +16,9 @@ function backUrl(fallback: string) {
 
 /**
  * A pop-up window for editing. Pages render it when the address holds an edit/new/add parameter. Closing (X, Escape,
- * a click outside, or Cancel) returns to the same page without that parameter.
+ * a click outside, or Cancel) returns to the same page without that parameter. onClose replaces that for a pop-up opened in the browser.
  */
-export function Modal({ title, closeHref, children }: { title: string; closeHref: string; children: React.ReactNode }) {
+export function Modal({ title, closeHref, onClose, children }: { title: string; closeHref: string; onClose?: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   const error = useSearchParams().get('error')
@@ -30,7 +30,11 @@ export function Modal({ title, closeHref, children }: { title: string; closeHref
     }
     return () => { if (d?.open) d.close() }
   }, [])
-  const close = () => router.replace(backUrl(closeHref), { scroll: false })
+  const close = () => {
+    if (!onClose) return router.replace(backUrl(closeHref), { scroll: false })
+    ref.current?.close() // gives focus back to whatever opened it
+    onClose()
+  }
   return (
     <dialog ref={ref} aria-label={title} className="modal"
       onCancel={(e) => { e.preventDefault(); close() }}

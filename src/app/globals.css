@@ -55,16 +55,22 @@
   --hover: light-dark(rgba(37, 64, 143, 0.07), rgba(255, 255, 255, 0.06));
   --selection: light-dark(rgba(241, 181, 28, 0.38), rgba(241, 181, 28, 0.32));
 
-  /* chart series (non-text marks, 3:1 against the surface) */
-  --c1: light-dark(#25408f, #99ccff);
-  --c2: light-dark(#a87400, #f1b51c);
-  --c3: light-dark(#2f6b1f, #9fd68a);
-  --c4: light-dark(#6b46a8, #c3a6f0);
-  --c5: light-dark(#0e7490, #67d0e6);
-  --c6: light-dark(#5b6474, #c9d1df);
-  --c7: light-dark(#9a3412, #fdba74);
-  --c8: light-dark(#be185d, #f9a8d4);
-  --c-other: var(--line-strong);
+  /* charts: one blue at three strengths */
+  --accent-mid: color-mix(in srgb, var(--accent) 55%, var(--surface));
+  --accent-low: color-mix(in srgb, var(--accent) 25%, var(--surface));
+
+  /* globe, and one muted colour per destination (map and its pop-up only); --d-ink is the count on the pin */
+  --globe-sea: light-dark(#eef3fb, #141a24);
+  --globe-land: light-dark(#c9d1df, #343b48);
+  --globe-grid: light-dark(#dbe2ee, #202835);
+  --d-camino: light-dark(#7a6a1e, #d6c27c);
+  --d-uk: light-dark(#3b5f9a, #9dbbe6);
+  --d-au: light-dark(#8a5a3e, #dbb094);
+  --d-nz: light-dark(#3a7350, #9acaa8);
+  --d-alps: light-dark(#665694, #beb0e2);
+  --d-it: light-dark(#8f4668, #e0a3c0);
+  --d-jp: light-dark(#2a7076, #8ccbcf);
+  --d-ink: light-dark(#ffffff, #101215);
 
   /* depth: navy-tinted shadows */
   --shadow-ink-sm: light-dark(rgba(17, 35, 105, 0.06), rgba(0, 0, 0, 0.35));

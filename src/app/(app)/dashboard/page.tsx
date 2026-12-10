@@ -1,16 +1,16 @@
 import { ClientMap } from '@/components/ClientMap'
-import { DashboardScopeBar } from '@/components/DashboardScopeBar'
+import { DashboardDestination } from '@/components/DashboardDestination'
 import { HelpLink } from '@/components/HelpLink'
 import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
 import Link from 'next/link'
-import { parseMapParams } from '@/lib/client-map'
+import { parseMapView } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
-import { fmtBothZones, fmtDate, fmtDateTime, fmtMoney, leadName, todayISO } from '@/lib/format'
+import { fmtDate, fmtMoney, leadName, todayISO } from '@/lib/format'
 import { isUrgent, outstandingItems, URGENT_DAYS } from '@/lib/outstanding'
 import { destinationLabel, getDestination, isDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
-import { assignSeries, dashHref, groupKeyOf, linked, listHref, parseScope } from '@/lib/dashboard'
+import { dashHref, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
 import type { ReactNode } from 'react'
@@ -23,7 +23,8 @@ const pax = (b: Booking) => b.pax_count ?? b.travellers.length
 /** Sale value of a booking: net price per person (or price less discount) times travellers. */
 const value = (b: Booking) => ((b.net_price_pp ?? (b.price_pp != null ? b.price_pp - (b.discount_pp ?? 0) : 0)) || 0) * pax(b)
 const SUPPLIERS = CHECKLIST.filter((c) => c.kind === 'supplier')
-const SUPPLIER_TONE: Record<string, string> = { complete: 'var(--ok)', almost_complete: 'var(--c1)', pending_confirmation: 'var(--warn)', cancelled: 'var(--bad)', not_applicable: 'var(--line-strong)' }
+// One blue, fainter the less is done; red only for cancelled.
+const SUPPLIER_TONE: Record<string, string> = { complete: 'var(--accent)', almost_complete: 'var(--accent-mid)', pending_confirmation: 'var(--accent-low)', cancelled: 'var(--bad)', not_applicable: 'var(--line-strong)' }
 
 type Task = { assigned_to: string; due_date: string; status: 'og' | 'done' | 'problem' }
 type Issue = { contact_date: string; resolved_date: string | null; handled_by: string | null }
@@ -33,11 +34,11 @@ function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
   return <span className={`grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] ${warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><I size={17} aria-hidden /></span>
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; region?: string; q?: string; scope?: string }> }) {
-  const { range, map, region, q, scope: scopeParam } = await searchParams
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; map?: string; q?: string; scope?: string }> }) {
+  const { range, map, q, scope: scopeParam } = await searchParams
   const scope = parseScope(scopeParam)
   const all = scope === 'all'
-  const mapParams = parseMapParams(map, region)
+  const mapView = parseMapView(map)
   const months = range === '6' ? 6 : 12
   const { sb, me, perms } = await requireUser()
   const today = todayISO()
@@ -45,19 +46,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const dest = await getDestination()
   const taskQ = sb.from('tasks').select('assigned_to,due_date,status')
   const issueQ = sb.from('complaints').select('contact_date,resolved_date,handled_by')
-  const [allBookings, { routes: allRoutes }, leads, sync, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
-    perms.has('admin.audit') ? sb.from('audit_events').select('at').eq('event_type', 'insightly_intake').order('at', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
+  const [allBookings, { routes: allRoutes }, leads, taskRes, issueRes] = await Promise.all([fetchBookings(sb), fetchRefs(sb), fetchLeads(sb),
     (all ? taskQ : taskQ.eq('destination', dest)).neq('status', 'done').limit(2000),
     (all ? issueQ : issueQ.eq('destination', dest)).is('resolved_date', null).limit(2000),
   ])
   // One fetch for all destinations feeds the client map and the All view; otherwise the tiles keep to the chosen destination.
   const bookings = all ? allBookings : allBookings.filter((b) => b.destination === dest)
   const routes = all ? allRoutes : allRoutes.filter((r) => r.destination === dest)
-  const lastSync = (sync.data as { at: string } | null)?.at ?? null
   const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'done')
   const issues = ((issueRes.data ?? []) as Issue[]).filter((i) => !i.resolved_date)
   const ctx = { today, userId: me.id, leads }
-  const mapState = { range, map: mapParams.view === 'onroute' ? 'onroute' : undefined, region: mapParams.region ?? undefined, q }
+  const mapState = { range, map: mapView === 'onroute' ? 'onroute' : undefined, q }
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
 
   // Forward book: current (Open or WON) bookings whose trip has not started. Most tiles look at these.
@@ -124,12 +123,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Sales across the forward book, for the Departures by month header and legend.
   const salesTotal = forward.reduce((s, b) => s + value(b), 0)
   const bookedThisMonth = forward.filter((b) => (b.date_booked ?? '').slice(0, 7) === today.slice(0, 7)).length
-  // One series per destination (All view) or route; counted over the forward book so each legend count equals its list.
-  const series = assignSeries([...new Set(forward.map((b) => groupKeyOf(b, scope)))].map((key) => {
+  // One group per destination (All view) or route; counted over the forward book so each legend count equals its list.
+  const groupsBy = rankGroups([...new Set(forward.map((b) => groupKeyOf(b, scope)))].map((key) => {
     const rows = forward.filter((b) => groupKeyOf(b, scope) === key)
     return { key, n: rows.length, value: rows.reduce((s, b) => s + value(b), 0) }
   }))
-  const colour = new Map(series.shown.map((x) => [x.key, x.colour]))
   const groupName = (key: string) => (all ? destinationLabel(key) : routeName.get(key) ?? key)
   const groupHref = (key: string) => (all ? (isDestination(key) ? listHref({ view: 'all', from: today }, scope, key) : null) : listHref({ view: 'all', from: today, route: key }, scope))
 
@@ -141,7 +139,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     { label: 'Passenger count differs from travellers', ...link({ view: 'all', from: today, fix: 'pax' }) },
   ]
 
-  // Departures per month for active bookings, split by series.
+  // Departures per month for active bookings; the first month is the current one.
   const [y0, m0] = today.split('-').map(Number)
   const slots = Array.from({ length: months }, (_, i) => {
     const idx = m0 - 1 + i, y = y0 + Math.floor(idx / 12), m = (idx % 12) + 1
@@ -150,19 +148,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   })
   const peak = Math.max(1, ...slots.map((s) => s.rows.length))
   const total = slots.reduce((n, s) => n + s.rows.length, 0)
+  // The split behind a bar, largest first: "Italy 4, Japan 2".
+  const split = (rows: Booking[]) => rankGroups([...new Set(rows.map((b) => groupKeyOf(b, scope)))].map((key) => ({ key, n: rows.filter((b) => groupKeyOf(b, scope) === key).length })))
+    .shown.map((x) => `${groupName(x.key)} ${x.n}`).join(', ')
   const href = (s: (typeof slots)[number]) => listHref({ view: 'all', from: s.from, to: s.to }, scope)
 
   return (
     <div className="grid gap-[var(--gap-bento)]">
-      {/* Page header: the title. The scope bar below says which destination the tiles follow; the map always covers all destinations. */}
-      <header className="grid gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
-          {lastSync && <p className="text-xs text-muted" title={fmtBothZones(lastSync)}>Last booking from Insightly: {fmtDateTime(lastSync)}</p>}
-        </div>
+      {/* Page header: the title and the destination the tiles follow; the map always covers all destinations. */}
+      <header className="relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
+        <DashboardDestination dest={dest} scope={scope} hrefs={{ one: dashHref(mapState), all: dashHref({ ...mapState, scope: 'all' }) }} />
       </header>
-      <DashboardScopeBar dest={dest} scope={scope} hrefs={{ one: dashHref(mapState), all: dashHref({ ...mapState, scope: 'all' }) }} back={dashHref({ ...mapState, scope })} />
-      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapParams.view} region={mapParams.region} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
+      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} focus={all ? null : dest} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
 
       <div className="bento">
         {/* 1. At a glance: four numbers, each opening the list behind it. */}
@@ -220,8 +218,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <span className={`tile-inset !p-1 text-center leading-tight ${days <= URGENT_DAYS ? '!bg-warn-soft text-warn' : ''}`}><b className="block tabular-nums">{days}</b><span className="text-[11px] text-muted">{days === 1 ? 'day' : 'days'}</span></span>
                     <span className="min-w-0"><span className="block font-medium truncate">{leadName(b)} <span className="text-muted font-normal">· {pax(b)} pax</span></span><span className="block text-xs text-muted truncate">{routeName.get(b.route_id)}</span></span>
                     <span className="grid gap-1 text-right">
-                      <span className={`text-sm font-semibold tabular-nums ${ready < 60 ? 'text-warn' : ready === 100 ? 'text-ok' : ''}`}>{ready}% ready</span>
-                      <span aria-hidden className="h-1.5 rounded-full bg-line-strong overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${ready}%`, background: ready < 60 ? 'var(--warn)' : 'var(--ok)' }} /></span>
+                      <span className={`text-sm font-semibold tabular-nums ${ready < 60 && days <= URGENT_DAYS ? 'text-warn' : ''}`}>{ready}% ready</span>
+                      <span aria-hidden className="h-1.5 rounded-full bg-line-strong overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${ready}%`, background: ready < 60 && days <= URGENT_DAYS ? 'var(--warn)' : 'var(--accent)' }} /></span>
                     </span>
                   </Link>
                 </li>
@@ -274,14 +272,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {fixes.map((f) => (
               <li key={f.label} className="border-t border-line first:border-t-0">
                 <Link href={f.href} className="row-hover -mx-2 px-2 py-2 rounded-[var(--radius-md)] flex items-center justify-between gap-3">
-                  <span>{f.label}</span><span className={`chip tabular-nums ${f.n ? 'chip-warn' : 'chip-ok'}`}>{f.n}</span>
+                  <span>{f.label}</span><span className={`chip tabular-nums ${f.n ? 'chip-warn' : ''}`}>{f.n}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
 
-        {/* 7. Departures by month, split by destination (All view) or route, with the forward book's sales. */}
+        {/* 7. Departures by month, with the forward book split by destination (All view) or route below. */}
         <section aria-labelledby="dep" className="tile lg:col-span-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 id="dep" className="tile-title !text-base"><TileIcon i={PlaneTakeoff} />Departures by month</h2><p className="mt-1 text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
@@ -294,29 +292,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {slots.map((s) => (
               <div key={s.from} role="listitem" className="flex-1 min-w-0 h-full flex flex-col justify-end items-stretch">
                 <span className="text-center text-xs tabular-nums mb-1">{s.rows.length || ''}</span>
-                <Link href={href(s)} aria-label={`${s.label}: ${s.rows.length} departures`} title={`${s.label}: ${s.rows.length} departures`}
-                  className="flex flex-col-reverse rounded-t-md overflow-hidden outline-offset-2 hover:opacity-80" style={{ height: `${(s.rows.length / peak) * 100}%`, minHeight: s.rows.length ? 4 : 0 }}>
-                  {series.shown.map((x) => {
-                    const n = s.rows.filter((b) => groupKeyOf(b, scope) === x.key).length
-                    return n ? <span key={x.key} style={{ flexGrow: n, background: x.colour }} title={`${groupName(x.key)}: ${n}`} /> : null
-                  })}
-                  {(() => {
-                    // Groups past the eighth, and any with no forward trips (started earlier this month), share one plain segment.
-                    const n = s.rows.filter((b) => !colour.has(groupKeyOf(b, scope))).length
-                    return n ? <span style={{ flexGrow: n, background: 'var(--c-other)' }} title={`Other: ${n}`} /> : null
-                  })()}
-                </Link>
+                <Link href={href(s)} aria-label={`${s.label}: ${s.rows.length} departures${s.rows.length ? `. ${split(s.rows)}` : ''}`} title={`${s.label}: ${s.rows.length} departures${s.rows.length ? `\n${split(s.rows)}` : ''}`}
+                  className="rounded-t-md outline-offset-2 hover:opacity-80" style={{ height: `${(s.rows.length / peak) * 100}%`, minHeight: s.rows.length ? 4 : 0, background: s === slots[0] ? 'var(--accent)' : 'var(--accent-mid)' }} />
               </div>
             ))}
           </div>
-          <div className="flex gap-2 mt-1" aria-hidden>{slots.map((s) => <span key={s.from} className="flex-1 min-w-0 text-center text-[11px] text-muted truncate">{s.label}</span>)}</div>
-          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {series.shown.map((x) => {
-              const href = groupHref(x.key)
-              const body = <><span className="inline-block size-3 rounded-sm" style={{ background: x.colour }} />{groupName(x.key)} · {money(x.value)} · {x.n} bookings</>
-              return <li key={x.key}>{href ? <Link href={href} className="inline-flex items-center gap-2 hover:underline max-sm:min-h-11">{body}</Link> : <span className="inline-flex items-center gap-2">{body}</span>}</li>
+          <div className="flex gap-2 mt-1" aria-hidden>{slots.map((s) => <span key={s.from} className={`flex-1 min-w-0 text-center text-[11px] truncate ${s === slots[0] ? 'font-semibold text-accent' : 'text-muted'}`}>{s.label}</span>)}</div>
+          <ul className="mt-4 grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 text-sm" aria-label={all ? 'Upcoming trips by destination' : 'Upcoming trips by route'}>
+            {groupsBy.shown.map((x) => {
+              const to = groupHref(x.key), cls = 'flex items-baseline gap-3 border-t border-line py-1.5 max-sm:min-h-11'
+              const body = <><span className="min-w-0 grow truncate" title={groupName(x.key)}>{groupName(x.key)}</span><span className="text-muted tabular-nums whitespace-nowrap">{x.n} booking{x.n === 1 ? '' : 's'}</span><span className="font-medium tabular-nums whitespace-nowrap">{money(x.value)}</span></>
+              return <li key={x.key}>{to ? <Link href={to} className={`${cls} row-hover`}>{body}</Link> : <span className={cls}>{body}</span>}</li>
             })}
-            {series.other && <li className="inline-flex items-center gap-2 text-muted"><span className="inline-block size-3 rounded-sm" style={{ background: 'var(--c-other)' }} />Other routes · {series.other.n} bookings</li>}
+            {groupsBy.other && <li className="flex items-baseline gap-3 border-t border-line py-1.5 text-muted"><span className="grow">Other</span><span className="tabular-nums">{groupsBy.other.n} bookings</span></li>}
           </ul>
         </section>
       </div>

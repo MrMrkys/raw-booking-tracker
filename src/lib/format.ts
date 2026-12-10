@@ -15,6 +15,7 @@ export const fmtShortTime = (iso: string) =>
 /** Both zones, for a tooltip next to a Sydney time. */
 export const fmtBothZones = (iso: string) => `${fmtDateTime(iso, 'sydney')} · ${fmtDateTime(iso, 'manila')}`
 export const fmtMoney = (n: number | null | undefined) => (n == null ? '' : new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n))
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 export const fmtPct = (n: number | null | undefined) => (n == null ? '' : `${Number(n)}%`)
 /** Today in the business's timezone as yyyy-mm-dd. */
 export const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(new Date())
