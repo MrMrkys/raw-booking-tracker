@@ -778,8 +778,8 @@ describe('dashboard links', () => {
   })
 
   it('the dashboard opens on the view in the address, else the view its state belongs to', () => {
-    expect(parseDashView({})).toBe('attention')
-    expect(parseDashView({ view: 'junk' })).toBe('attention')
+    expect(parseDashView({})).toBe('map')
+    expect(parseDashView({ view: 'junk' })).toBe('map')
     expect(parseDashView({ q: 'smith' })).toBe('map')
     expect(parseDashView({ range: '6' })).toBe('departures')
     expect(parseDashView({ view: 'attention', q: 'smith' })).toBe('attention')

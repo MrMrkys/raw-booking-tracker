@@ -23,9 +23,9 @@ export const parseScope = (v: string | undefined): Scope => (v === 'all' ? 'all'
 const DASH_VIEWS = ['attention', 'departures', 'payments', 'fix', 'map'] as const
 export type DashView = (typeof DASH_VIEWS)[number]
 
-/** The view in the address. Without one, a link that carries a view's own state (a map search, a chart range) opens that view. */
+/** The view in the address. Without one, a link that carries a view's own state (a map search, a chart range) opens that view; a plain visit opens the client map. */
 export function parseDashView(p: Record<string, string | undefined>): DashView {
-  return DASH_VIEWS.find((v) => v === p.view) ?? (p.q || p.map || p.region ? 'map' : p.range ? 'departures' : 'attention')
+  return DASH_VIEWS.find((v) => v === p.view) ?? (p.range && !p.q && !p.map && !p.region ? 'departures' : 'map')
 }
 
 /** A dashboard link carrying only the state that is set, so the scope survives every click on the page. */
