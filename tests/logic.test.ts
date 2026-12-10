@@ -15,7 +15,7 @@ import { parseMargin, parseMoney } from '@/lib/numbers'
 import { needsAttention, outstandingItems, paxWarning, paymentState, tripCodeDateWarning } from '@/lib/outstanding'
 import { clientsOf, mapBookings, missingEndCount, parseMapView, regionCounts, toClientRow } from '@/lib/client-map'
 import type { Booking, Traveller } from '@/lib/types'
-import { dashHref, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
+import { dashHref, groupKeyOf, linked, listHref, parseDashView, parseScope, rankGroups } from '@/lib/dashboard'
 
 describe('parseDate (day-first, as typed in the sheets)', () => {
   it.each([
@@ -777,6 +777,14 @@ describe('dashboard links', () => {
     expect(linked([base()], { view: 'all', from: ctx.today, payment: 'deposit_paid' }, ctx, 'all').href.endsWith('&dest=all')).toBe(true)
   })
 
+  it('the dashboard opens on the view in the address, else the view its state belongs to', () => {
+    expect(parseDashView({})).toBe('attention')
+    expect(parseDashView({ view: 'junk' })).toBe('attention')
+    expect(parseDashView({ q: 'smith' })).toBe('map')
+    expect(parseDashView({ range: '6' })).toBe('departures')
+    expect(parseDashView({ view: 'attention', q: 'smith' })).toBe('attention')
+    expect(dashHref({ view: 'map', scope: 'all' })).toBe('/dashboard?view=map&scope=all')
+  })
   it('dashHref keeps map state and scope', () => {
     expect(dashHref({ range: '6', map: 'onroute', q: 'smith', scope: 'all' })).toBe('/dashboard?range=6&map=onroute&q=smith&scope=all')
     expect(dashHref({ scope: 'one' })).toBe('/dashboard')

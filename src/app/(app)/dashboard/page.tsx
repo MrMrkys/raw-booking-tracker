@@ -1,19 +1,19 @@
 import { ClientMap } from '@/components/ClientMap'
 import { DashboardDestination } from '@/components/DashboardDestination'
+import { DashboardViews } from '@/components/DashboardViews'
 import { HelpLink } from '@/components/HelpLink'
-import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
+import { AlertTriangle, Banknote, CalendarClock, ClipboardList, ListTodo, MapPinned, MessageSquareWarning, PlaneTakeoff, Wrench } from 'lucide-react'
 import Link from 'next/link'
-import { parseMapView } from '@/lib/client-map'
+import { clientsOf, mapBookings, parseMapView } from '@/lib/client-map'
 import { fetchBookings, fetchLeads, fetchRefs } from '@/lib/data'
 import { CHECKLIST, defaultStatus, isCurrent, isOpenItem, ITEM_TODO, SUPPLIER_STATUS } from '@/lib/domain'
 import { fmtDate, fmtMoney, leadName, todayISO } from '@/lib/format'
-import { isUrgent, outstandingItems, URGENT_DAYS } from '@/lib/outstanding'
+import { isUrgent, outstandingItems, paymentState, URGENT_DAYS } from '@/lib/outstanding'
 import { destinationLabel, getDestination, isDestination } from '@/lib/destination'
 import { filterBookings } from '@/lib/list'
-import { dashHref, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
+import { dashHref, type DashView, groupKeyOf, linked, listHref, parseScope, rankGroups } from '@/lib/dashboard'
 import { requireUser } from '@/lib/session'
 import type { Booking } from '@/lib/types'
-import type { ReactNode } from 'react'
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -29,6 +29,7 @@ const SUPPLIER_TONE: Record<string, string> = { complete: 'var(--accent)', almos
 type Task = { assigned_to: string; due_date: string; status: 'og' | 'done' | 'problem' }
 type Issue = { contact_date: string; resolved_date: string | null; handled_by: string | null }
 type IconT = typeof AlertTriangle
+const seeAll = 'text-sm underline text-accent max-sm:min-h-11 max-sm:inline-flex max-sm:items-center'
 
 function TileIcon({ i: I, warn }: { i: IconT; warn?: boolean }) {
   return <span className={`grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] ${warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><I size={17} aria-hidden /></span>
@@ -83,13 +84,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const allSub = 'Across all destinations. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
-  const subLink = 'underline hover:text-accent max-sm:flex max-sm:min-h-11 max-sm:items-center' // stacked, 44px tall on phones
-  // links: the sub-line holds its own links, so the card cannot be one big link (no <a> inside <a>).
-  const kpis: { label: string; n: number; sub: ReactNode; href?: string; links?: boolean; icon: IconT; warn?: boolean }[] = [
-    { label: 'Departing in 30 days', ...departing, sub: `${in30.reduce((s, b) => s + pax(b), 0)} travellers`, icon: PlaneTakeoff },
-    { label: 'Payments due', ...paymentsDue, links: true, sub: <><Link href={deposits.href} className={subLink}>{deposits.n} deposits due</Link><span className="max-sm:hidden"> · </span><Link href={balances.href} className={subLink}>{balances.n} balances due</Link></>, icon: Banknote },
-    { label: 'Open client issues', n: issues.length, sub: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, warn: !all && staleIssues.length > 0 },
-    { label: 'Overdue tasks', n: overdueTasks.length, sub: all ? allSub : `${tasks.length} open in all`, href: all ? undefined : '/tasks', icon: ListTodo, warn: !all },
+  const urgent = groups[0].rows.length
+  const payments = [
+    { id: 'deposits', title: 'Deposits due', note: 'Trips still waiting for a deposit.', empty: 'No deposits due.', state: 'awaiting_deposit', ...deposits },
+    { id: 'balances', title: 'Balances due', note: 'Deposit paid, final payment still to come.', empty: 'No balances due.', state: 'deposit_paid', ...balances },
+  ].map((p) => ({ ...p, rows: forward.filter((b) => paymentState(b) === p.state).sort((a, z) => a.trip_start_date.localeCompare(z.trip_start_date)).slice(0, 8) }))
+  // Always in sight, whichever view is open.
+  const counts = [
+    { label: 'Client issues', n: issues.length, title: all ? allSub : `${staleIssues.length} open over 7 days`, href: all ? undefined : '/complaints', icon: MessageSquareWarning, hot: !all && staleIssues.length > 0 },
+    { label: 'Overdue tasks', n: overdueTasks.length, title: all ? allSub : `${tasks.length} open in all`, href: all ? undefined : '/tasks', icon: ListTodo, hot: !all && overdueTasks.length > 0 },
   ]
 
   // Next departures: trips starting in the next 30 days, with how ready each trip is (share of checklist items closed).
@@ -153,36 +156,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     .shown.map((x) => `${groupName(x.key)} ${x.n}`).join(', ')
   const href = (s: (typeof slots)[number]) => listHref({ view: 'all', from: s.from, to: s.to }, scope)
 
-  return (
-    <div className="grid gap-[var(--gap-bento)]">
-      {/* Page header: the title and the destination the tiles follow; the map always covers all destinations. */}
-      <header className="relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
-        <DashboardDestination dest={dest} scope={scope} hrefs={{ one: dashHref(mapState), all: dashHref({ ...mapState, scope: 'all' }) }} />
-      </header>
-      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
-
-      <div className="bento">
-        {/* 1. At a glance: four numbers, each opening the list behind it. */}
-        <section aria-label="At a glance" className="tile !p-2 grid grid-cols-2 xl:grid-cols-4 gap-1">
-          {kpis.map((k) => {
-            const hot = k.warn && k.n > 0
-            const head = <>
-              <span className="flex items-center gap-2 text-sm text-muted"><k.icon size={16} aria-hidden className={hot ? 'text-warn' : 'text-accent'} />{k.label}</span>
-              <span className={`text-3xl font-bold tabular-nums leading-none ${hot ? 'text-warn' : ''}`}>{k.n}</span>
-            </>
-            const sub = <span className="text-xs text-muted">{k.sub}</span>
-            const cls = 'rounded-[var(--radius-lg)] p-3 grid gap-1 content-start'
-            if (k.links && k.href) return <div key={k.label} className={cls}><Link href={k.href} className="row-hover -m-1 p-1 rounded-[var(--radius-md)] grid gap-1">{head}</Link>{sub}</div>
-            return k.href ? <Link key={k.label} href={k.href} className={`row-hover ${cls}`}>{head}{sub}</Link> : <div key={k.label} className={cls}>{head}{sub}</div>
-          })}
-        </section>
-
-        {/* 2. The work: what is due, in two groups by how soon the trip starts, soonest first. */}
-        <section aria-labelledby="att" className="tile lg:col-span-12">
+  const attentionPanel = <>
+        <section aria-labelledby="att" className="tile lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="att" className="tile-title !text-base"><TileIcon i={AlertTriangle} warn />Needs attention</h2>
-            {groups.every((g) => g.rows.length) && <Link href={needs.href} className="text-sm underline text-accent max-sm:min-h-11 max-sm:inline-flex max-sm:items-center">See all {needs.n}</Link>}
+            {needs.n > 0 && <Link href={needs.href} className={seeAll}>See all {needs.n}</Link>}
           </div>
           <p className="mt-1 text-xs text-muted">Trips not yet started with something due. Orange: the trip starts within {URGENT_DAYS} days.</p>
           {groups.map((g) => !g.rows.length ? <p key={g.id} className="mt-3 text-sm text-muted">{g.empty}</p> : (
@@ -205,10 +183,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           ))}
         </section>
-
-        {/* 3. Next departures: is each trip in the next 30 days ready to go? */}
-        <section aria-labelledby="soon" className="tile md:col-span-6">
-          <h2 id="soon" className="tile-title !text-base"><TileIcon i={CalendarClock} />Next departures</h2>
+        <section aria-labelledby="types" className="tile lg:col-span-4">
+          <h2 id="types" className="tile-title !text-base"><TileIcon i={ClipboardList} />Outstanding by type</h2>
+          <p className="mt-1 text-xs text-muted">Due items across every trip not yet started.</p>
+          <ul className="mt-3 grid gap-1">
+            {types.map(([key, t]) => {
+              const row = <><span className="flex items-baseline justify-between gap-3"><span className="truncate">{t.label}</span><span className="tabular-nums font-semibold">{t.n}</span></span><span aria-hidden className="h-1.5 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / typePeak) * 100}%` }} /></span></>
+              const cls = 'grid gap-1 text-sm -mx-1.5 px-1.5 py-1.5 rounded-[var(--radius-sm)]'
+              const href = typeHref(key, t.n)
+              return <li key={key}>{href ? <Link href={href} className={`${cls} row-hover`}>{row}</Link> : <span className={cls}>{row}</span>}</li>
+            })}
+            {!types.length && <li className="text-muted">Nothing due.</li>}
+          </ul>
+        </section>
+  </>
+  const departuresPanel = <>
+        <section aria-labelledby="soon" className="tile lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="soon" className="tile-title !text-base"><TileIcon i={CalendarClock} />Next departures</h2>
+            {departing.n > 0 && <Link href={departing.href} className={seeAll}>See all {departing.n}</Link>}
+          </div>
           <p className="mt-1 text-xs text-muted">The next 6 trips within 30 days. Ready: share of the {CHECKLIST.length} checklist items closed; orange days: within {URGENT_DAYS} days.</p>
           {soon.length ? (
             <ul className="mt-2 grid">
@@ -227,24 +221,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </ul>
           ) : <p className="mt-3 text-muted">{firstStart ? `Nothing departs in the next 30 days. Next trip: ${fmtDate(firstStart)}.` : 'No upcoming trips.'}</p>}
         </section>
-
-        {/* 4. Outstanding by type: which kind of job is piling up across all bookings. */}
-        <section aria-labelledby="types" className="tile md:col-span-6">
-          <h2 id="types" className="tile-title !text-base"><TileIcon i={ClipboardList} />Outstanding by type</h2>
-          <p className="mt-1 text-xs text-muted">Due items across every trip not yet started.</p>
-          <ul className="mt-3 grid gap-1">
-            {types.map(([key, t]) => {
-              const row = <><span className="flex items-baseline justify-between gap-3"><span className="truncate">{t.label}</span><span className="tabular-nums font-semibold">{t.n}</span></span><span aria-hidden className="h-1.5 rounded-full bg-[var(--tile-inset)] overflow-hidden"><span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / typePeak) * 100}%` }} /></span></>
-              const cls = 'grid gap-1 text-sm -mx-1.5 px-1.5 py-1.5 rounded-[var(--radius-sm)]'
-              const href = typeHref(key, t.n)
-              return <li key={key}>{href ? <Link href={href} className={`${cls} row-hover`}>{row}</Link> : <span className={cls}>{row}</span>}</li>
-            })}
-            {!types.length && <li className="text-muted">Nothing due.</li>}
-          </ul>
-        </section>
-
-        {/* 5. Supplier readiness: hotel, transfers and bags for trips in the next 60 days. */}
-        <section aria-labelledby="sup" className="tile md:col-span-6">
+        <section aria-labelledby="sup" className="tile lg:col-span-6">
           <h2 id="sup" className="tile-title !text-base"><TileIcon i={Wrench} />Suppliers, next 60 days</h2>
           {!next60.length ? <p className="mt-3 text-muted">No trips in the next 60 days.</p> : <>
           <p className="mt-1 text-xs text-muted">{next60.length} trips. Each bar is all of them, split by status.</p>
@@ -263,29 +240,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
           </>}
         </section>
-
-        {/* 6. Data to fix: records that make the other numbers wrong. */}
-        <section aria-labelledby="fix" className="tile md:col-span-6">
-          <h2 id="fix" className="tile-title !text-base"><TileIcon i={AlertTriangle} />Data to fix</h2>
-          <p className="mt-1 text-xs text-muted">Trips not yet started with missing or conflicting details.</p>
-          <ul className="mt-2 grid">
-            {fixes.map((f) => (
-              <li key={f.label} className="border-t border-line first:border-t-0">
-                <Link href={f.href} className="row-hover -mx-2 px-2 py-2 rounded-[var(--radius-md)] flex items-center justify-between gap-3">
-                  <span>{f.label}</span><span className={`chip tabular-nums ${f.n ? 'chip-warn' : ''}`}>{f.n}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 7. Departures by month, with the forward book split by destination (All view) or route below. */}
         <section aria-labelledby="dep" className="tile lg:col-span-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 id="dep" className="tile-title !text-base"><TileIcon i={PlaneTakeoff} />Departures by month</h2><p className="mt-1 text-xs text-muted">{total} active trips start in the next {months} months. Select a bar to see those bookings.</p></div>
             <span className="text-right"><span className="block text-xl font-bold tabular-nums leading-none">{money(salesTotal)}</span><span className="text-xs text-muted">{bookedThisMonth} booked this month</span></span>
             <div className="flex gap-1" role="group" aria-label="Time range">
-              {[6, 12].map((n) => <Link key={n} href={dashHref({ ...mapState, range: String(n), scope })} aria-current={months === n ? 'true' : undefined} className={`chip max-sm:min-h-11 ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
+              {[6, 12].map((n) => <Link key={n} href={dashHref({ ...mapState, view: 'departures', range: String(n), scope })} aria-current={months === n ? 'true' : undefined} className={`chip max-sm:min-h-11 ${months === n ? 'chip-accent' : ''}`}>Next {n} months</Link>)}
             </div>
           </div>
           <div className="mt-5 flex items-end gap-2 h-56 border-b border-line" role="list" aria-label="Departures per month">
@@ -307,7 +267,71 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {groupsBy.other && <li className="flex items-baseline gap-3 border-t border-line py-1.5 text-muted"><span className="grow">Other</span><span className="tabular-nums">{groupsBy.other.n} bookings</span></li>}
           </ul>
         </section>
-      </div>
-    </div>
+  </>
+  const paymentsPanel = <>
+        {payments.map((p) => (
+          <section key={p.id} aria-labelledby={p.id} className="tile lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id={p.id} className="tile-title !text-base"><TileIcon i={Banknote} />{p.title}</h2>
+              {p.n > 0 && <Link href={p.href} className={seeAll}>See all {p.n}</Link>}
+            </div>
+            <p className="mt-1 text-xs text-muted">{p.note} Soonest trip first; orange: it starts within {URGENT_DAYS} days.</p>
+            {p.rows.length ? (
+              <ul className="mt-2 grid">
+                {p.rows.map((b) => (
+                  <li key={b.id} className="border-t border-line first:border-t-0">
+                    <Link href={`/bookings/${b.id}`} className="row-hover -mx-2 px-2 py-2.5 rounded-[var(--radius-md)] grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 items-baseline">
+                      <span className={`tabular-nums text-sm ${isUrgent(b.trip_start_date, today) ? 'text-warn font-semibold' : 'text-muted'}`}>{fmtDate(b.trip_start_date)}</span>
+                      <span className="min-w-0"><span className="block font-medium truncate">{leadName(b)} <span className="text-muted font-normal">· {pax(b)} pax</span></span><span className="block text-xs text-muted truncate">{routeName.get(b.route_id)}</span></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-3 text-sm text-muted">{p.empty}</p>}
+          </section>
+        ))}
+  </>
+  const fixPanel = (
+        <section aria-labelledby="fix" className="tile lg:col-span-12">
+          <h2 id="fix" className="tile-title !text-base"><TileIcon i={AlertTriangle} />Data to fix</h2>
+          <p className="mt-1 text-xs text-muted">Trips not yet started with missing or conflicting details.</p>
+          <ul className="mt-2 grid">
+            {fixes.map((f) => (
+              <li key={f.label} className="border-t border-line first:border-t-0">
+                <Link href={f.href} className="row-hover -mx-2 px-2 py-2 rounded-[var(--radius-md)] flex items-center justify-between gap-3">
+                  <span>{f.label}</span><span className={`chip tabular-nums ${f.n ? 'chip-warn' : ''}`}>{f.n}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+  )
+  const mapPanel = <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
+
+  const view = (key: DashView, label: string, I: IconT, n: number, sub: string, panel: React.ReactNode, warn = false) => ({
+    key, label, n, sub, panel, warn, icon: <I size={16} aria-hidden className={warn ? 'text-warn' : 'text-accent'} />,
+    // One per view, so choosing a destination comes back to the same view.
+    destination: <DashboardDestination dest={dest} scope={scope} hrefs={{ one: dashHref({ ...mapState, view: key }), all: dashHref({ ...mapState, view: key, scope: 'all' }) }} />,
+  })
+  return (
+    <DashboardViews
+      title={<h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>}
+      aside={
+        <ul className="sm:ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {counts.map((c) => {
+            const body = <><c.icon size={16} aria-hidden className={c.hot ? 'text-warn' : 'text-accent'} />{c.label} <b className={`tabular-nums ${c.hot ? 'text-warn' : ''}`}>{c.n}</b></>
+            const cls = 'inline-flex min-h-11 sm:min-h-9 items-center gap-1.5'
+            return <li key={c.label}>{c.href ? <Link href={c.href} title={c.title} className={`${cls} underline-offset-2 hover:underline`}>{body}</Link> : <span title={c.title} className={cls}>{body}</span>}</li>
+          })}
+        </ul>
+      }
+      views={[
+        view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} start within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),
+        view('departures', 'Departures', PlaneTakeoff, departing.n, `Next 30 days, ${in30.reduce((t, b) => t + pax(b), 0)} travellers`, departuresPanel),
+        view('payments', 'Payments due', Banknote, paymentsDue.n, `${deposits.n} deposits, ${balances.n} balances`, paymentsPanel),
+        view('fix', 'Data to fix', Wrench, fixes.reduce((t, f) => t + f.n, 0), 'Missing or conflicting details', fixPanel),
+        view('map', 'Client map', MapPinned, mapBookings(allBookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), 'Clients, all destinations', mapPanel),
+      ]}
+    />
   )
 }

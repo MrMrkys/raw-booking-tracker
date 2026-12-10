@@ -13,7 +13,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, canF
   bookings: Booking[]; routes: { id: string; name: string }[]; today: string; view: MapView; range?: string; q?: string; scope: Scope; canFixEndDates: boolean
 }) {
   const find = q?.trim() ?? ''
-  const href = (v: MapView, keepFind = true) => dashHref({ range, map: v !== 'won' ? v : undefined, q: find && keepFind ? find : undefined, scope })
+  const href = (v: MapView, keepFind = true) => dashHref({ view: 'map', range, map: v !== 'won' ? v : undefined, q: find && keepFind ? find : undefined, scope })
   const routeName = new Map(routes.map((r) => [r.id, r.name]))
   // A search narrows the whole map, so the pins show where the matching clients are.
   const needle = find.toLowerCase()
@@ -26,7 +26,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, canF
   const note = missing === 1 ? '1 WON trip has started but has no usable end date. The map may be missing it.' : `${missing} WON trips have started but have no usable end date. The map may be missing them.`
 
   return (
-    <section aria-labelledby="map" className="tile min-w-0">
+    <section aria-labelledby="map" className="tile min-w-0 lg:col-span-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="map" className="tile-title !text-base">
@@ -41,6 +41,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, canF
       </div>
 
       <form action="/dashboard" role="search" aria-label="Find clients on the map" className="mt-3 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="view" value="map" />
         {range && <input type="hidden" name="range" value={range} />}
         {view !== 'won' && <input type="hidden" name="map" value={view} />}
         {scope === 'all' && <input type="hidden" name="scope" value="all" />}

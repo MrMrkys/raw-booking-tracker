@@ -167,6 +167,10 @@ p, li, dd { text-wrap: pretty; }
   .bento > * { grid-column: 1 / -1; }
   .tile { position: relative; padding: var(--pad-tile); border-radius: var(--radius-xl); background: var(--tile); border: 1px solid var(--glass-border);
     box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-rim); }
+  /* Dashboard card buttons: the chosen one is tinted and ringed like a chosen tab. */
+  .dash-card { transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+  .dash-card:hover { background: var(--hover); }
+  .dash-card[aria-current] { background: var(--accent-soft); box-shadow: var(--shadow-sm), inset 0 0 0 1.5px var(--accent); }
   .tile-inset { border-radius: var(--radius-lg); background: var(--tile-inset); padding: 12px 14px; }
   .tile-label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
   .tile-title { font-size: 0.95rem; font-weight: 650; display: flex; align-items: center; gap: 8px; }
