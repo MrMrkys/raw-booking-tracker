@@ -12,6 +12,16 @@ export type ListParams = {
   past?: string
 }
 
+const FILTER_KEYS = ['route', 'status', 'sales', 'ops', 'payment', 'checklist', 'from', 'to', 'fix'] as const
+
+/** The filters that are set in a list address, without the view, search, month or page. */
+export function pickFilters(p: Record<string, string | undefined>): Partial<Record<(typeof FILTER_KEYS)[number], string>> {
+  return Object.fromEntries(FILTER_KEYS.flatMap((k) => (p[k] ? [[k, p[k]]] : [])))
+}
+
+/** Opening the list shows My bookings; a search or a filter looks across every booking unless a tab was chosen. */
+export const defaultView = (q: string, filterCount: number): ViewKey => (q || filterCount ? 'all' : 'mine')
+
 /**
  * FR-070..FR-072. Filters run in memory over the fetched bookings.
  * shortcut: fine up to a few thousand bookings (NFR-003); move to SQL when the list passes ~5,000.

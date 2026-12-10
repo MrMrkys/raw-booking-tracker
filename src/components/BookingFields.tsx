@@ -34,7 +34,7 @@ function Kept({ label, value }: { label: string; value: string }) {
 
 /** Booking details tab: trip, people, dates, price. */
 export function BookingSection({ b = {}, routes, users, meId, owned = NONE, withOps = true }: Props) {
-  const staff = users.filter((u) => u.active && u.role)
+  const staff = users.filter((u) => (u.active && u.role) || u.id === b.sales_agent_id || u.id === b.ops_owner_id) // whoever is already assigned stays in the list, or saving would blank them
   const o = owned
   const f = (name: string) => o.keys.has(name)
   const dates = (list: readonly { key: string; label: string }[]) => list.map((d) => (

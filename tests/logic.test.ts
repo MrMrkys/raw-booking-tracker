@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { backfillRow, endDateFor, pickOpportunity } from '@/lib/end-date-backfill'
 import { CHECKLIST, defaultStatus, type ChecklistStatus } from '@/lib/domain'
 import { findDateInText, parseDate, suspiciousDates, tripDays, validateDates } from '@/lib/dates'
-import { filterBookings } from '@/lib/list'
+import { defaultView, filterBookings, pickFilters } from '@/lib/list'
 import { beforeFirstWalk, endBeforeStart, flattenOpportunity, formatHealth, legacyLinkAllowed, mapOpportunity, sameDestination, ownedFields, pricePerPerson, startDateOf, updateChecks } from '@/lib/insightly'
 import { reassignCandidates } from '@/lib/reassign'
 import { classifyProviderError, refusalDetail } from '@/lib/security-log'
@@ -172,6 +172,12 @@ describe('outstanding items (FR-023, FR-024)', () => {
 })
 
 describe('list filters (FR-070..FR-072)', () => {
+  it('a filter on its own looks across every booking, not only My bookings', () => {
+    const count = (sp: Record<string, string | undefined>) => Object.keys(pickFilters(sp)).length
+    expect(defaultView('', count({ status: '', view: undefined, page: '2' }))).toBe('mine')
+    expect(defaultView('', count({ status: 'open' }))).toBe('all')
+    expect(pickFilters({ status: 'open', q: 'ann', month: '2027-04', from: undefined })).toEqual({ status: 'open' })
+  })
   const a = base({ id: 'a', vt_ref: 'A36907', trip_start_date: '2027-04-17' })
   const b = base({ id: 'b', vt_ref: null, trip_start_date: '2026-12-05', ops_owner_id: 'ops1', paid_in_full: '2026-09-01', trip_code: 'FRC140_2026.12.05',
     travellers: [{ ...base().travellers[0], id: 't2', first_name: 'Pedro', surname: "O'Brien" }] })

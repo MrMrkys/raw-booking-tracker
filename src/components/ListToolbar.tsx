@@ -62,7 +62,7 @@ export function FilterSelect({ name, label, value, options, blank = 'Any', class
   return (
     <div className={className}>
       <label className="filter-label" htmlFor={id}>{label}</label>
-      <select id={id} name={name} defaultValue={value ?? ''} className={`input ${value && blank !== null ? 'filter-on' : ''}`}>
+      <select key={value ?? ''} id={id} name={name} defaultValue={value ?? ''} className={`input ${value && blank !== null ? 'filter-on' : ''}`}>
         {blank !== null && <option value="">{blank}</option>}
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
@@ -76,9 +76,9 @@ export function FilterDateRange({ label, from, to, className = '' }: { label: st
     <div role="group" aria-labelledby="f-range" className={className}>
       <span id="f-range" className="filter-label">{label}</span>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <input id="from" type="date" name="from" aria-label={`${label}: from`} defaultValue={from} className={`input ${from ? 'filter-on' : ''}`} />
+        <input key={`from${from ?? ''}`} id="from" type="date" name="from" aria-label={`${label}: from`} defaultValue={from} className={`input ${from ? 'filter-on' : ''}`} />
         <span aria-hidden className="text-muted text-sm">to</span>
-        <input id="to" type="date" name="to" aria-label={`${label}: to`} defaultValue={to} className={`input ${to ? 'filter-on' : ''}`} />
+        <input key={`to${to ?? ''}`} id="to" type="date" name="to" aria-label={`${label}: to`} defaultValue={to} className={`input ${to ? 'filter-on' : ''}`} />
       </div>
     </div>
   )
