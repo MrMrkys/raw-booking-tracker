@@ -66,9 +66,9 @@ No constitution file in the repo. Project rules applied instead (from `specs/NOT
 
 ### 4. Sweep (`src/app/api/insightly/sweep/route.ts`)
 - Auth: `Authorization: Bearer ${CRON_SECRET}` (same as `/api/backup`).
-- `GET /Opportunities/Search?updated_after_utc=<last_swept_at - 10 min>` paged (`top`/`skip`), then for each opportunity whose `insightly_id` is in `bookings` (or that passes the create gate) run the same path as the webhook.
+- `GET /Opportunities/Search?updated_after_utc=<last_swept_at>` paged (`top`/`skip`), then for each opportunity whose `insightly_id` is in `bookings` (or that passes the create gate) run the same path as the webhook.
 - `GET /Contacts/Search?updated_after_utc=...`, then `/Contacts/{id}/Links` → linked opportunities with bookings → update lead traveller.
-- Save `last_swept_at` only when the run finishes; audit `insightly_sweep` with counts.
+- Work through both lists together, oldest change first, for up to 200 s (`workThrough`). Save `last_swept_at` every 10 items and at the end: the last item done, or the run's start less 10 min when all is done. Audit `insightly_sweep` with counts.
 - `vercel.json`: add cron `/api/insightly/sweep`.
 
 ### 5. UI
