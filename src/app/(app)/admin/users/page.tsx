@@ -59,7 +59,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
                   <td className="td stack-full font-medium">{u.display_name}{u.id === me.id && <span className="text-muted"> (you)</span>}
                     {held.get(u.id) ? <><br /><a href={`/admin/reassign?field=sales_agent_id&from=${u.id}&scope=current`} className="text-xs underline text-accent">Switched off with {held.get(u.id)} open booking{held.get(u.id) === 1 ? '' : 's'}: reassign</a></> : null}</td>
                   <td className="td stack-full text-muted break-all">{u.email}</td>
-                  <td className="td max-md:min-w-44">
+                  <td className="td min-w-44">
                     <select form={f} name={`role_${u.id}`} defaultValue={u.role ?? ''} aria-label={`Role for ${u.display_name}`} className="input">
                       <option value="">No role</option>
                       {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}

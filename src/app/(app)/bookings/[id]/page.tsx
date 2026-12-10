@@ -316,13 +316,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
         <TabPanel id="notes">
           {canWrite && (
-            <ActionForm key={noteRows.length} id="note-form" action={A.addNote.bind(null, id)} className="grid md:grid-cols-[11rem_1fr_auto] gap-2 items-end">
+            <ActionForm key={noteRows.length} id="note-form" action={A.addNote.bind(null, id)}>
+              <div className="grid md:grid-cols-[11rem_1fr] gap-2 items-end">
               <div><label className="label" htmlFor="note-cat">Category</label><select id="note-cat" name="category" className="input">{Object.entries(NOTE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className="label" htmlFor="note-body">Note</label><textarea id="note-body" name="body" rows={2} required maxLength={5000} aria-describedby="note-help" className="input field-sizing-content" /></div>
-              <button className="btn btn-primary">Add note</button>
-              <p id="note-help" className="md:col-start-2 md:col-span-2 text-xs text-muted">Notes cannot be edited or removed once added. Everyone on the team can read them.</p>
+              <p id="note-help" className="md:col-start-2 text-xs text-muted">Notes cannot be edited or removed once added. Everyone on the team can read them.</p>
               {team.length > 0 && (
-                <fieldset className="md:col-start-2 md:col-span-2 grid gap-2">
+                <fieldset className="md:col-start-2 grid gap-2">
                   <legend className="label">Needs action from (optional)</legend>
                   <div className="flex flex-wrap gap-x-4">
                     {team.map((u) => <label key={u.id} className="flex items-center gap-2 min-h-11"><input type="checkbox" name="tag" value={u.id} />{u.display_name}</label>)}
@@ -331,6 +331,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                   <p id="tag-help" className="text-xs text-muted">Each person you tick gets a task in {destinationLabel(b.destination)}. A due date is needed when you tick anyone.</p>
                 </fieldset>
               )}
+              <button className="btn btn-primary md:col-start-2 justify-self-start">Add note</button>
+              </div>
             </ActionForm>
           )}
           <div className={canWrite ? 'mt-5' : ''}>

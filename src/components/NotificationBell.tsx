@@ -69,7 +69,7 @@ export function NotificationBell() {
             </ul>
           )}
           {data?.dest && !items.length && <p className="px-4 pb-3 text-muted">Nothing waiting for you.</p>}
-          {!data && <p className="px-4 pb-3 text-muted">Could not load your tasks yet.</p>}
+          {!data && <p className="px-4 pb-3 text-muted">Your tasks have not loaded yet.</p>}
           <div className="border-t border-line p-2">
             {data && !data.dest
               ? <a href={`/destinations?back=${encodeURIComponent(path)}`} className="nav-link">Pick a destination to see your tasks</a>
