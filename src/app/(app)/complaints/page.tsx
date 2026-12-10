@@ -43,7 +43,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
         <FilterGrid>
           <FilterSelect name="show" label="Status" value={show} blank={null} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
           <FilterSelect name="by" label="Handled by" value={by} options={HANDLERS.map((h) => [h, h] as const)} />
-          <FilterSelect name="channel" label="Contacted by" value={channel} options={Object.entries(CHANNEL_LABEL)} />
+          <FilterSelect name="channel" label="Contact method" value={channel} options={Object.entries(CHANNEL_LABEL)} />
           <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href="/complaints" className="btn">Clear</Link></div>
         </FilterGrid>
       </ListToolbar>
@@ -52,12 +52,12 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
       {canWrite && (isNew || booking) && (
         <Modal title="Log a client issue" closeHref="/complaints">
           <form action={createComplaint} className="modal-form">
-            <div className="full"><label className="label" htmlFor="vt_ref">VT reference of the booking (itinerary)</label>
+            <div className="full"><label className="label" htmlFor="vt_ref">VT reference of the booking</label>
               <VtRefField defaultValue={prefill?.vt_ref ?? ''} required={!(prefill && !prefill.vt_ref)} />
               {prefill && !prefill.vt_ref && <><input type="hidden" name="booking_id" value={prefill.id} /><p className="text-xs text-muted mt-1">This booking has no VT reference yet, so it is linked directly.</p></>}</div>
             <div><label className="label" htmlFor="client_name">Client name (blank = lead traveller)</label><input id="client_name" name="client_name" className="input" /></div>
             <div><label className="label" htmlFor="contact_date">Contact date</label><input id="contact_date" name="contact_date" type="date" required defaultValue={manilaToday()} className="input" /></div>
-            <div><label className="label" htmlFor="channel">Contacted by</label>
+            <div><label className="label" htmlFor="channel">Contact method</label>
               <select id="channel" name="channel" required defaultValue="" className="input"><option value="" disabled>Choose</option>{Object.entries(CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className="label" htmlFor="handled_by">Handled by</label>
               <select id="handled_by" name="handled_by" required defaultValue="" className="input"><option value="" disabled>Choose</option>{HANDLERS.map((h) => <option key={h} value={h}>{h}</option>)}</select></div>
@@ -73,7 +73,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
           <form action={updateComplaint.bind(null, editing.id)} className="modal-form">
             <div><label className="label" htmlFor="e_client">Client name</label><input id="e_client" name="client_name" defaultValue={editing.client_name} required className="input" /></div>
             <div><label className="label" htmlFor="e_date">Contact date</label><input id="e_date" name="contact_date" type="date" defaultValue={editing.contact_date} required className="input" /></div>
-            <div><label className="label" htmlFor="e_channel">Contacted by</label><select id="e_channel" name="channel" defaultValue={editing.channel} className="input">{Object.entries(CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><label className="label" htmlFor="e_channel">Contact method</label><select id="e_channel" name="channel" defaultValue={editing.channel} className="input">{Object.entries(CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className="label" htmlFor="e_by">Handled by</label><select id="e_by" name="handled_by" defaultValue={editing.handled_by ?? ''} className="input"><option value="" disabled>Choose</option>{HANDLERS.map((h) => <option key={h} value={h}>{h}</option>)}</select></div>
             <div className="full"><label className="label" htmlFor="e_summary">Issue summary</label><textarea id="e_summary" name="summary" defaultValue={editing.summary} rows={3} required maxLength={4000} className="input" /></div>
             <div><label className="label" htmlFor="e_res">Resolved date (blank = open)</label><input id="e_res" name="resolved_date" type="date" defaultValue={editing.resolved_date ?? ''} className="input" /></div>
@@ -84,7 +84,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
 
       <div className="card overflow-x-auto">
         <table className="stack-table w-full text-sm">
-          <thead><tr><th className="th">Itinerary</th><th className="th">Client</th><th className="th">Contact</th><th className="th">Issue</th><th className="th">Handled by</th><th className="th">Status</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
+          <thead><tr><th className="th">VT reference</th><th className="th">Client</th><th className="th">Contact</th><th className="th">Issue</th><th className="th">Handled by</th><th className="th">Status</th>{canWrite && <th className="th text-right">Actions</th>}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="row-hover">

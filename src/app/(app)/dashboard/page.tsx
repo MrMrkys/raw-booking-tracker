@@ -83,13 +83,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const deposits = link({ view: 'all', from: today, payment: 'awaiting_deposit' })
   const balances = link({ view: 'all', from: today, payment: 'deposit_paid' })
   // Issues have no list across destinations, so in the All view they are a count without a link. Tasks always keep to the chosen destination.
-  const allSub = 'Across All Routes. Pick a destination to see the list.'
+  const allSub = 'Across all destinations. Pick a destination to see the list.'
   const overdueTasks = tasks.filter((t) => t.due_date < today)
   const staleIssues = issues.filter((i) => i.contact_date <= addDays(today, -7))
   const urgent = groups[0].rows.length
   const payments = [
-    { id: 'deposits', title: 'Deposits due', note: 'Trips still waiting for a deposit.', empty: 'No deposits due.', state: 'awaiting_deposit', ...deposits },
-    { id: 'balances', title: 'Balances due', note: 'Deposit paid, final payment still to come.', empty: 'No balances due.', state: 'deposit_paid', ...balances },
+    { id: 'deposits', title: 'Deposits to collect', note: 'Trips still waiting for a deposit.', empty: 'No deposits to collect.', state: 'awaiting_deposit', ...deposits },
+    { id: 'balances', title: 'Balances to collect', note: 'Deposit paid, final payment still to come.', empty: 'No balances to collect.', state: 'deposit_paid', ...balances },
   ].map((p) => ({ ...p, rows: forward.filter((b) => paymentState(b) === p.state).sort((a, z) => a.trip_start_date.localeCompare(z.trip_start_date)).slice(0, 8) }))
   // Always in sight, whichever view is open.
   const counts = [
@@ -104,7 +104,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     return { b, ready: Math.round((closed / CHECKLIST.length) * 100), days: Math.round((Date.parse(b.trip_start_date) - Date.parse(today)) / 86_400_000) }
   })
 
-  // Outstanding by type: every due item across the forward book, grouped by what it is.
+  // Due by type: every due item across the forward book, grouped by what it is.
   const byType = new Map<string, { label: string; n: number }>()
   for (const items of open.values()) for (const o of items) if (o.due) {
     const key = o.key.startsWith('addon') ? 'addon' : o.key
@@ -186,7 +186,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ))}
         </section>
         <section aria-labelledby="types" className="tile lg:col-span-4">
-          <h2 id="types" className="tile-title !text-base"><TileIcon i={ClipboardList} />Outstanding by type</h2>
+          <h2 id="types" className="tile-title !text-base"><TileIcon i={ClipboardList} />Due by type</h2>
           <p className="mt-1 text-xs text-muted">Due items across every trip not yet started.</p>
           <ul className="mt-3 grid gap-1">
             {types.map(([key, t]) => {
@@ -330,7 +330,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       views={[
         view('map', 'Client map', MapPinned, mapBookings(bookings, 'won', today).reduce((t, b) => t + clientsOf(b), 0), 'clients', mapPanel),
         view('departures', 'Departures', PlaneTakeoff, departing.n, `in 30 days · ${plural(in30.reduce((t, b) => t + pax(b), 0), 'traveller')}`, departuresPanel),
-        view('payments', 'Payments due', Banknote, paymentsDue.n, `${count(deposits.n, 'deposit')} · ${count(balances.n, 'balance')}`, paymentsPanel),
+        view('payments', 'Payments to collect', Banknote, paymentsDue.n, `${count(deposits.n, 'deposit')} · ${count(balances.n, 'balance')}`, paymentsPanel),
         view('attention', 'Needs attention', AlertTriangle, needs.n, `${urgent} within ${URGENT_DAYS} days`, attentionPanel, urgent > 0),
         view('fix', 'Data to fix', Wrench, fixes.reduce((t, f) => t + f.n, 0), 'details to fix', fixPanel),
       ]}

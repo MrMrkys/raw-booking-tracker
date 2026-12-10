@@ -34,7 +34,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           <a href="/admin/users?add=1" className="btn btn-primary">Add user</a>
         </span>
       </div>
-      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role. Teams are the destinations where someone can be given tasks or tagged in notes. A new person has none until you tick one. Change as many roles, initials, teams and On boxes as you need, then press Save all (or Save changes in the bar at the bottom).</p>
+      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role. Teams are the destinations where someone can be given tasks or tagged in notes. A new person has none until you tick one. Change as many roles, initials, teams and Active boxes as you need, then press Save all (or Save changes in the bar at the bottom).</p>
       {add && (
         <Modal title="Add user" closeHref="/admin/users">
           <form action={inviteUser} className="modal-form">
@@ -75,13 +75,13 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
                       ))}
                     </span>
                   </td>
-                  <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name={`active_${u.id}`} defaultChecked={u.active} />On</label></td>
+                  <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name={`active_${u.id}`} defaultChecked={u.active} />Active</label></td>
                   <td className="td whitespace-nowrap text-right">
                     <span className="inline-flex gap-1">
                       {u.id !== me.id && (
                         <>
                           <form id={`del-${u.id}`} action={deleteUser.bind(null, u.id)} />
-                          <IconSubmit form={`del-${u.id}`} label="Delete user" icon="delete" tone="bad" confirm={`Delete ${u.display_name} (${u.email}) permanently? They will no longer be able to sign in. This cannot be undone. If they only left the team, untick On and save instead.`} />
+                          <IconSubmit form={`del-${u.id}`} label="Delete user" icon="delete" tone="bad" confirm={`Delete ${u.display_name} (${u.email}) permanently? They will no longer be able to sign in. This cannot be undone. If they only left the team, untick Active and save instead.`} />
                         </>
                       )}
                     </span>

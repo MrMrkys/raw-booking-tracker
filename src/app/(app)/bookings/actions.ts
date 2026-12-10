@@ -112,7 +112,7 @@ export async function setStatus(id: string, fd: FormData) {
   if (STATUS_NEEDS_REASON.includes(status) && !reason) return back(id, 'error', `Say why the booking is ${STATUS_LABEL[status]}`)
   if (status === 'won') {
     const { data: b } = await sb.from('bookings').select('deposit_paid').eq('id', id).maybeSingle()
-    if (!b?.deposit_paid) return back(id, 'error', 'WON is used only once the deposit is paid. Enter the deposit date on the Booking tab first.')
+    if (!b?.deposit_paid) return back(id, 'error', 'WON is used only once the deposit is paid. Enter the deposit date on the Booking details tab first.')
   }
   const { error } = await sb.from('bookings').update({ status, updated_by: me.id }).eq('id', id)
   if (error) return back(id, 'error', error.message)

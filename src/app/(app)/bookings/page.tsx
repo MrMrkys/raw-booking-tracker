@@ -95,8 +95,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       {/* One line: which destination, which year, which month. The whole year is always visible, so the chosen month is never scrolled out of sight. */}
       <div className="seg glass mt-3 flex-col xl:flex-row xl:items-stretch" role="group" aria-label="Destination and departures by month">
         <div className="flex shrink-0 items-center justify-between gap-1 xl:pr-2 xl:border-r xl:border-[var(--glass-border)]">
-          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`${view ? 'Viewing' : 'Working on'} ${view === 'all' ? 'All Routes' : destinationName(view ?? dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
-            <Compass size={17} aria-hidden className="text-accent" />{view === 'all' ? 'All Routes' : destinationName(view ?? dest)}{view && <span className="font-normal text-muted">(view only)</span>}<ChevronDown size={15} aria-hidden className="text-muted" />
+          <a href={`/destinations?back=${encodeURIComponent('/bookings')}`} title="Change destination" aria-label={`${view ? 'Viewing' : 'Working on'} ${view === 'all' ? 'All destinations' : destinationName(view ?? dest)}. Change destination`} className="seg-item !px-3 !gap-2 !text-ink font-semibold">
+            <Compass size={17} aria-hidden className="text-accent" />{view === 'all' ? 'All destinations' : destinationName(view ?? dest)}{view && <span className="font-normal text-muted">(view only)</span>}<ChevronDown size={15} aria-hidden className="text-muted" />
           </a>
           <span className="flex items-center gap-1 pl-2 border-l border-[var(--glass-border)]">
             <Link href={href({ year: String(year - 1) })} aria-label={`Show ${year - 1}`} className="seg-item !px-2.5"><ChevronLeft size={16} aria-hidden /></Link>

@@ -2,15 +2,15 @@ import { Check, ChevronDown } from 'lucide-react'
 import { DESTINATIONS, destinationName, type DestinationId } from '@/lib/destination'
 import type { Scope } from '@/lib/dashboard'
 
-/** The dropdown beside the Dashboard title. A destination switches the whole app; All Routes changes this page only.
+/** The dropdown beside the Dashboard title. A destination switches the whole app; All destinations changes this page only.
  *  With `pick`, every choice links there instead and nothing else changes. */
 export function DashboardDestination(p: { dest: DestinationId; scope: Scope } & ({ hrefs: { one: string; all: string }; pick?: undefined } | { pick: (id: DestinationId | 'all') => string })) {
   const { dest, scope } = p
   const all = scope === 'all'
-  const label = all ? 'All Routes' : destinationName(dest)
+  const label = all ? 'All destinations' : destinationName(dest)
   const href = p.pick ?? ((id: DestinationId | 'all') => (id === 'all' ? p.hrefs.all : `/destination?to=${id}&back=${encodeURIComponent(p.hrefs.one)}`))
   const items = [
-    { id: 'all', name: 'All Routes', on: all, href: href('all') },
+    { id: 'all', name: 'All destinations', on: all, href: href('all') },
     ...DESTINATIONS.map((d) => ({ id: d.id, name: d.name, on: !all && d.id === dest, href: href(d.id) })),
   ]
   return (

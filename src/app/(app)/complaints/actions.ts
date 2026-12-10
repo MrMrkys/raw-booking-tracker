@@ -11,7 +11,7 @@ const go = async (kind: 'error' | 'saved', msg: string, extra = ''): Promise<nev
 function parse(fd: FormData) {
   const channel = str(fd, 'channel'), contact = isoDate(str(fd, 'contact_date')), resolvedRaw = str(fd, 'resolved_date')
   const resolved = resolvedRaw ? isoDate(resolvedRaw) : null
-  if (!['phone', 'email', 'in_person'].includes(channel)) return { error: 'Choose how the client made contact' }
+  if (!['phone', 'email', 'in_person'].includes(channel)) return { error: 'Choose a contact method' }
   if (!contact) return { error: 'Enter the contact date' }
   if (resolvedRaw && !resolved) return { error: 'Resolved date is not a valid date' }
   if (resolved && resolved < contact) return { error: 'Resolved date cannot be before the contact date' }

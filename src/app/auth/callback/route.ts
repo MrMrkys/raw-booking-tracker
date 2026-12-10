@@ -30,6 +30,6 @@ export async function GET(request: NextRequest) {
   }
   await sb.rpc('log_event', { p_type: 'sign_in' })
   const res = NextResponse.redirect(`${origin}/dashboard`)
-  res.cookies.delete('dest') // every sign-in starts on All Routes, not the last destination used in this browser
+  res.cookies.delete('dest') // every sign-in starts on All destinations, not the last destination used in this browser
   return res
 }

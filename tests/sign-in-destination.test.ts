@@ -13,7 +13,7 @@ vi.mock('@/lib/security-log', () => ({ classifyProviderError: () => '', logRefus
 
 const signIn = async () => (await import('@/app/auth/callback/route')).GET(new NextRequest('http://localhost/auth/callback?code=x'))
 
-it('signing in forgets the last destination, so the dashboard opens on All Routes', async () => {
+it('signing in forgets the last destination, so the dashboard opens on All destinations', async () => {
   const res = await signIn()
   expect(res.headers.get('location')).toBe('http://localhost/dashboard')
   expect(res.cookies.get('dest')?.value).toBe('')

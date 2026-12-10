@@ -34,7 +34,7 @@ export function ClientMap({ bookings, routes, today, view, range, q, scope, focu
             <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"><MapPinned size={17} aria-hidden /></span>
             Where our clients are
           </h2>
-          <p className="mt-1 text-xs text-muted">{view === 'won' ? 'WON trips not yet finished' : 'WON trips starting this month'}. {focus ? `The map shows ${destinationName(focus)}; the table lists every destination.` : 'All Routes.'} Drag to spin; select a label to see its clients.</p>
+          <p className="mt-1 text-xs text-muted">{view === 'won' ? 'WON trips not yet finished' : 'WON trips starting this month'}. {focus ? `The map shows ${destinationName(focus)}; the table lists every destination.` : 'All destinations.'} Drag to spin; select a label to see its clients.</p>
         </div>
         <div className="flex gap-1" role="group" aria-label="Map view">
           {VIEWS.map((v) => <Link key={v.id} href={href(v.id)} scroll={false} aria-current={view === v.id ? 'true' : undefined} className={`chip max-sm:min-h-11 ${view === v.id ? 'chip-accent' : ''}`}>{v.label}</Link>)}

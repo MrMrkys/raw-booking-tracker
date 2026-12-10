@@ -96,7 +96,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <div className="full grid gap-3 text-sm">
               <p><strong>{leadName(b)}</strong> · <span className="font-mono">{b.vt_ref ?? 'no VT reference'}</span> · {route} · {fmtDate(b.trip_start_date)}</p>
               <p className="chip chip-bad !rounded-md !px-3 !py-2 !text-sm !whitespace-normal">This cannot be undone. It removes the booking with its {b.travellers.length} traveller{b.travellers.length === 1 ? '' : 's'}, checklist, notes, Ops and CS entries, change history and {issueRows.length === 0 ? 'any' : `its ${issueRows.length}`} linked client issue{issueRows.length === 1 ? '' : 's'}. CS messages sent for it stay on the CS desk as records, without the link to this booking.</p>
-              <p className="text-muted">If the trip is off, use <strong>Cancel booking</strong> instead. It keeps the record and the history.</p>
+              <p className="text-muted">If the trip is off, use <strong>Change status</strong> instead. It keeps the record and the history.</p>
             </div>
             <div className="full"><label className="label" htmlFor="confirm_text">Type <span className="font-mono font-semibold">DELETE</span> to confirm</label><input id="confirm_text" name="confirm_text" autoComplete="off" required pattern="DELETE" title="Type DELETE in capital letters" className="input" /></div>
             <div className="modal-actions"><ModalCancel /><button className="btn btn-danger">Delete booking</button></div>
