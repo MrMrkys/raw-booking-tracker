@@ -59,18 +59,16 @@
   --accent-mid: color-mix(in srgb, var(--accent) 55%, var(--surface));
   --accent-low: color-mix(in srgb, var(--accent) 25%, var(--surface));
 
-  /* globe, and one muted colour per destination (map and its pop-up only); --d-ink is the count on the pin */
-  --globe-sea: light-dark(#eef3fb, #141a24);
-  --globe-land: light-dark(#c9d1df, #343b48);
-  --globe-grid: light-dark(#dbe2ee, #202835);
-  --d-camino: light-dark(#7a6a1e, #d6c27c);
-  --d-uk: light-dark(#3b5f9a, #9dbbe6);
-  --d-au: light-dark(#8a5a3e, #dbb094);
-  --d-nz: light-dark(#3a7350, #9acaa8);
-  --d-alps: light-dark(#665694, #beb0e2);
-  --d-it: light-dark(#8f4668, #e0a3c0);
-  --d-jp: light-dark(#2a7076, #8ccbcf);
-  --d-ink: light-dark(#ffffff, #101215);
+  /* globe: sea and land stay soft so the countries we work in are the strongest colour. One colour per continent, also the key. */
+  --globe-sea: light-dark(#d9ebf8, #1d4160);
+  --globe-sea-deep: light-dark(#9cc4e4, #0c1f33);
+  --globe-land: light-dark(#f4f2ec, #3d4654);
+  --globe-line: light-dark(#8fb4d3, #2a4a66);
+  --globe-shade: light-dark(rgba(17, 35, 105, 0.26), rgba(0, 0, 0, 0.55));
+  --globe-glow: light-dark(rgba(90, 160, 220, 0.38), rgba(110, 180, 255, 0.26));
+  --cont-oceania: light-dark(#7a5c06, #e3c262);
+  --cont-asia: light-dark(#a63c68, #f09cbd);
+  --cont-europe: light-dark(#3f4aa8, #aab2ff);
 
   /* depth: navy-tinted shadows */
   --shadow-ink-sm: light-dark(rgba(17, 35, 105, 0.06), rgba(0, 0, 0, 0.35));

@@ -160,7 +160,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <h1 className="page-title">Dashboard <HelpLink topic="dashboard" label="Dashboard" /></h1>
         <DashboardDestination dest={dest} scope={scope} hrefs={{ one: dashHref(mapState), all: dashHref({ ...mapState, scope: 'all' }) }} />
       </header>
-      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} focus={all ? null : dest} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
+      <ClientMap bookings={allBookings} routes={allRoutes} today={today} view={mapView} range={range} q={q} scope={scope} canFixEndDates={perms.has('admin.settings')} />
 
       <div className="bento">
         {/* 1. At a glance: four numbers, each opening the list behind it. */}

@@ -10,13 +10,13 @@ import { plural } from '@/lib/format'
 import { destinationColour } from '@/lib/world-map'
 
 // Browser only: the outline loads separately, and its coordinates can differ in the last digit between server and browser.
-const GlobeView = dynamic(() => import('./GlobeView'), { ssr: false, loading: () => <div className="aspect-[640/440]" /> })
+const GlobeView = dynamic(() => import('./GlobeView'), { ssr: false, loading: () => <div className="aspect-[640/490]" /> })
 
 /** The globe, the table of destinations and the pop-up client list. The open destination is kept in the address, so Back returns to it. */
-export function MapExplorer({ counts, rows, focus }: { counts: RegionCount[]; rows: ClientRow[]; focus: DestinationId | null }) {
+export function MapExplorer({ counts, rows }: { counts: RegionCount[]; rows: ClientRow[] }) {
   const params = useSearchParams()
   const open = counts.find((c) => c.id === params.get('region'))
-  const [target, setTarget] = useState<DestinationId | null>(open?.id ?? focus)
+  const [target, setTarget] = useState<DestinationId | null>(open?.id ?? null)
   const href = (id: DestinationId | null) => {
     const q = new URLSearchParams(params.toString())
     if (id) q.set('region', id)
