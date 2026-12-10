@@ -7,7 +7,7 @@ import { IDLE_MS, MAX_MS } from '@/lib/session-timeout'
 export function Shell({ name, perms, collapsed, signedAt, children }: { name: string; perms: Set<string>; collapsed: boolean; signedAt: number | null; children: React.ReactNode }) {
   const items: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { href: '/bookings', label: 'Bookings', icon: 'bookings' },
+    { href: '/bookings', label: 'Opportunities', icon: 'bookings' },
     { href: '/complaints', label: 'Client issues', icon: 'issues' },
     { href: '/bulletin', label: 'Bulletin', icon: 'bulletin' },
     { href: '/tasks', label: 'Tasks', icon: 'tasks' },

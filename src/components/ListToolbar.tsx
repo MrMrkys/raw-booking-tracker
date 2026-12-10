@@ -3,7 +3,7 @@ import { Search, SlidersHorizontal } from 'lucide-react'
 import Link from 'next/link'
 import { HelpLink } from '@/components/HelpLink'
 
-const HELP: Record<string, string> = { Bookings: 'bookings', 'Client issues': 'issues', Tasks: 'tasks', 'Destination bulletin': 'bulletin', Bulletin: 'bulletin' }
+const HELP: Record<string, string> = { Opportunities: 'bookings', 'Client issues': 'issues', Tasks: 'tasks', 'Destination bulletin': 'bulletin', Bulletin: 'bulletin' }
 import { useId, useState } from 'react'
 
 /**

@@ -28,7 +28,7 @@ export function Shortcuts() {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
   useEffect(() => { const d = dlg.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close() }, [open])
-  const rows: [string, string][] = [['/', 'Search the list on this page'], ['N', 'New booking or new issue'], ['G then D', 'Go to Dashboard'], ['G then B', 'Go to Bookings'], ['G then I', 'Go to Client issues'], ['G then T', 'Go to Tasks'], ['Esc', 'Close a window or clear ticked bookings'], ['?', 'Show this list']]
+  const rows: [string, string][] = [['/', 'Search the list on this page'], ['N', 'New booking or new issue'], ['G then D', 'Go to Dashboard'], ['G then B', 'Go to Opportunities'], ['G then I', 'Go to Client issues'], ['G then T', 'Go to Tasks'], ['Esc', 'Close a window or clear ticked bookings'], ['?', 'Show this list']]
   return (
     <dialog id="shortcuts" ref={dlg} className="modal !w-[min(26rem,calc(100%-2rem))]" onClose={() => setOpen(false)} aria-labelledby="sc-t">
       <div className="p-5">

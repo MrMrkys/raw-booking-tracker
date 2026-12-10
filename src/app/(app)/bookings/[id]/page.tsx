@@ -95,7 +95,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </form>
         </Modal>
       )}
-      <div><Link href={backHref} className="btn !min-h-9 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link></div>
+      <div><Link href={backHref} className="btn !min-h-9 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to opportunities</Link></div>
 
       {/* Bento summary: who and what (Identity), when (Departure), what to be careful about (Alerts),
           what to do next (Outstanding), who owns it (People), how far along it is (Trail). Same facts as before, grouped. */}

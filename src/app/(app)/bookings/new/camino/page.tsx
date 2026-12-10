@@ -16,7 +16,7 @@ export default async function NewBooking() {
   const routes = allRoutes.filter((r) => r.destination === dest)
   return (
     <div className="max-w-5xl">
-      <Link href="/bookings" className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to bookings</Link>
+      <Link href="/bookings" className="btn !min-h-9 mb-3 inline-flex items-center gap-1"><ChevronLeft size={16} aria-hidden />Back to opportunities</Link>
       <h1 className="page-title mt-1">New {destinationName(dest).replace(/ Route$/, '')} booking</h1>
       <BookingForm action={createBooking} canOverride={perms.has('admin.override_dates')} className="mt-4">
         <Tabs tabs={[{ id: 'travellers', label: 'Travellers' }, { id: 'booking', label: 'Booking details' }, { id: 'requests', label: 'Special requests' }, { id: 'notes', label: 'Notes' }]}>

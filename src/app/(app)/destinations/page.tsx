@@ -22,7 +22,7 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
     <div className="mx-auto w-full max-w-5xl py-4 md:py-10">
       <div className="text-center">
         <h1 className="text-2xl md:text-3xl font-semibold">Which walk are you working on?</h1>
-        <p className="mt-2 text-muted">Pick a destination. Bookings, client issues, the bulletin and tasks will all show that destination until you change it.</p>
+        <p className="mt-2 text-muted">Pick a destination. Opportunities, client issues, the bulletin and tasks will all show that destination until you change it.</p>
       </div>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {DESTINATIONS.map((d) => {

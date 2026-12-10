@@ -62,7 +62,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <ListToolbar title="Bookings" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
+      <ListToolbar title="Opportunities" action="/bookings" q={sp.q} searchLabel="Search name, VT reference or trip code" placeholder="Search name, VT reference or trip code" activeFilters={filterCount}
           hidden={{ view: validView, month, dest: sp.dest, fix: sp.fix }}
           newButton={perms.has('bookings.write') && !view ? <NewButton href="/bookings/new/camino" label="New booking" /> : undefined}>
           <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
