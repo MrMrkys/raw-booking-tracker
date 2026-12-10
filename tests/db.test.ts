@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { matchRoute } from '@/lib/routes'
 import { BACKUP_ORDER, BACKUP_TABLES, backupName, expiredBackups, restoreSql, takeBackup } from '@/lib/backup'
 
@@ -17,6 +17,7 @@ const STUB = `
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `
 
+const EVERY_TEAM = ['camino', 'uk', 'au', 'nz', 'alps', 'it', 'jp']
 let db: PGlite
 const ids: Record<string, string> = {}
 
@@ -28,6 +29,7 @@ async function as<T>(who: string, fn: () => Promise<T>): Promise<T> {
 async function addUser(key: string, email: string, role: string | null) {
   const r = await db.query<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email])
   ids[key] = r.rows[0].id
+  await db.query(`update app_users set destinations = $1 where id = $2`, [EVERY_TEAM, ids[key]])
   if (role) await db.query(`update app_users set role = $1 where id = $2`, [role, ids[key]])
 }
 
@@ -304,6 +306,56 @@ describe('complaints, bulletin, tasks', () => {
     const t = await as('sales', () => db.query<{ id: string }>(`insert into tasks (priority,assigned_by,assigned_to,task,due_date) values (1,$1,$2,'Call hotel','2027-01-05') returning id`, [ids.sales, ids.admin]))
     expect((await as('admin', () => db.query(`update tasks set status = 'done' where id = $1 returning id`, [t.rows[0].id]))).rows).toHaveLength(1)
     expect((await as('sales', () => db.query(`delete from tasks where id = $1 returning id`, [t.rows[0].id]))).rows).toHaveLength(1)
+  })
+})
+
+describe('teams and tagged notes (0025)', () => {
+  const team = (who: string, d: string[]) => db.query(`update app_users set destinations = $1 where id = $2`, [d, ids[who]])
+  const addTask = (dest: string, to: string) => as('sales', () => db.query<{ id: string }>(
+    `insert into tasks (assigned_by,assigned_to,task,due_date,destination) values ($1,$2,'Call hotel','2027-01-05',$3) returning id`, [ids.sales, ids[to], dest]))
+  const tag = (booking: string, who: string, people: string[]) => as(who, () => db.query<{ d: string }>(
+    `select add_tagged_note($1,'ops','Chase the hotel',$2::uuid[],'2027-01-05') d`, [booking, people]))
+  const count = async (table: 'notes' | 'tasks', booking: string) =>
+    (await db.query(`select 1 from ${table} where booking_id = $1`, [booking])).rows.length
+  const ukBooking = async (vt: string) => {
+    const { id } = (await newBooking(vt)).rows[0]
+    await db.query(`update bookings set destination = 'uk' where id = $1`, [id])
+    return id
+  }
+  afterEach(async () => { await team('admin', EVERY_TEAM); await team('sales', EVERY_TEAM) })
+
+  it('only a destination\'s team can be assigned its tasks', async () => {
+    await team('admin', ['camino'])
+    await expect(addTask('uk', 'admin')).rejects.toThrow(/team/)
+    const { id } = (await addTask('camino', 'admin')).rows[0]
+    await team('admin', ['uk'])   // left the Camino team: can still finish the task, cannot be given it again
+    expect((await as('sales', () => db.query(`update tasks set status = 'done', assigned_to = assigned_to where id = $1 returning id`, [id]))).rows).toHaveLength(1)
+    await as('sales', () => db.query(`update tasks set assigned_to = $1 where id = $2`, [ids.sales, id]))
+    await expect(as('sales', () => db.query(`update tasks set assigned_to = $1 where id = $2`, [ids.admin, id]))).rejects.toThrow(/team/)
+  })
+
+  it('a tagged note saves with a task per person, or not at all', async () => {
+    const b = await ukBooking('T900')
+    expect((await tag(b, 'sales', [ids.admin, ids.sales, ids.sales])).rows[0].d).toBe('uk')
+    expect((await db.query<{ body: string }>(`select body from notes where booking_id = $1`, [b])).rows[0].body).toMatch(/^Chase the hotel\n\n@.+, due 5 Jan 2027$/)
+    const t = await db.query<{ task: string; destination: string; assigned_by: string }>(`select task, destination, assigned_by from tasks where booking_id = $1`, [b])
+    expect(t.rows).toHaveLength(2)
+    expect(t.rows[0]).toEqual({ task: 'Chase the hotel', destination: 'uk', assigned_by: ids.sales })
+    await team('admin', ['camino'])
+    await expect(tag(b, 'sales', [ids.sales, ids.admin])).rejects.toThrow(/team/)
+    await expect(tag(b, 'norole', [ids.sales])).rejects.toThrow()
+    expect([await count('notes', b), await count('tasks', b)]).toEqual([1, 2])
+  })
+
+  it('tasks follow their booking, and outlive it', async () => {
+    const b = await ukBooking('T901')
+    await tag(b, 'sales', [ids.admin])
+    const { id } = (await db.query<{ id: string }>(`select id from tasks where booking_id = $1`, [b])).rows[0]
+    const task = async () => (await db.query(`select destination, booking_id from tasks where id = $1`, [id])).rows[0]
+    await db.query(`update bookings set destination = 'it' where id = $1`, [b])
+    expect(await task()).toEqual({ destination: 'it', booking_id: b })
+    await db.query(`delete from bookings where id = $1`, [b])
+    expect(await task()).toEqual({ destination: 'it', booking_id: null })
   })
 })
 
