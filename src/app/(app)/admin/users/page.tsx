@@ -1,6 +1,7 @@
 import { HelpLink } from '@/components/HelpLink'
 import { ROLES, ROLE_LABEL } from '@/lib/domain'
 import { fetchRefs } from '@/lib/data'
+import { DESTINATIONS } from '@/lib/destination'
 import { fmtDateTime } from '@/lib/format'
 import { requirePerm } from '@/lib/session'
 import { IconSubmit } from '@/components/IconActions'
@@ -33,7 +34,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           <a href="/admin/users?add=1" className="btn btn-primary">Add user</a>
         </span>
       </div>
-      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role. Change as many roles, initials and On boxes as you need, then press Save all (or Save changes in the bar at the bottom).</p>
+      <p className="text-muted">Add a person here to give them a role before they first sign in with their rawtravel.com account. Anyone who signs in without being added sees nothing until you give them a role. Teams are the destinations where someone can be given tasks or tagged in notes. A new person has none until you tick one. Change as many roles, initials, teams and On boxes as you need, then press Save all (or Save changes in the bar at the bottom).</p>
       {add && (
         <Modal title="Add user" closeHref="/admin/users">
           <form action={inviteUser} className="modal-form">
@@ -49,7 +50,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       <ActionForm id="users-all" action={saveAllUsers} bar className="contents">{null}</ActionForm>
       <div className="card overflow-x-auto">
         <table className="stack-table w-full">
-          <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Active</th><th className="th text-right">Actions</th></tr></thead>
+          <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Initials</th><th className="th">Teams</th><th className="th">Active</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
             {users.map((u) => {
               const f = 'users-all'
@@ -65,6 +66,15 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
                     </select>
                   </td>
                   <td className="td"><input form={f} name={`initials_${u.id}`} defaultValue={u.initials ?? ''} maxLength={4} aria-label={`Initials for ${u.display_name}`} className="input !w-20" /></td>
+                  <td className="td stack-full">
+                    <span role="group" aria-label={`Teams for ${u.display_name}`} className="flex flex-wrap gap-x-3 gap-y-1">
+                      {DESTINATIONS.map((d) => (
+                        <label key={d.id} className="flex items-center gap-1.5 whitespace-nowrap">
+                          <input form={f} type="checkbox" name={`dest_${u.id}`} value={d.id} defaultChecked={u.destinations.includes(d.id)} />{d.name}
+                        </label>
+                      ))}
+                    </span>
+                  </td>
                   <td className="td"><label className="flex items-center gap-2"><input form={f} type="checkbox" name={`active_${u.id}`} defaultChecked={u.active} />On</label></td>
                   <td className="td whitespace-nowrap text-right">
                     <span className="inline-flex gap-1">

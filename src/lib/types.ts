@@ -89,4 +89,5 @@ export type StaffUser = {
   initials: string | null
   role: string | null
   active: boolean
+  destinations: string[]
 }

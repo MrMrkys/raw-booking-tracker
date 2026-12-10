@@ -8,7 +8,7 @@ export const getSession = cache(async () => {
   const { data: { user } } = await sb.auth.getUser()
   if (!user) return null
   const [{ data: me }, { data: perms }] = await Promise.all([
-    sb.from('app_users').select('id,email,display_name,initials,role,active').eq('id', user.id).maybeSingle<StaffUser>(),
+    sb.from('app_users').select('id,email,display_name,initials,role,active,destinations').eq('id', user.id).maybeSingle<StaffUser>(),
     sb.rpc('my_permissions'),
   ])
   return { sb, user, me, perms: new Set<string>((perms as string[] | null) ?? []) }
