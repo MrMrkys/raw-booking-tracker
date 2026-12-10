@@ -1,7 +1,8 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { uploadSheet, type UploadResult } from '../actions'
+import type { UploadResult } from '@/lib/cs-import'
+import { uploadSheet } from '../actions'
 
 const LABEL: Record<string, string> = { cs_list: 'Welcome, Thank you and Camino', cs_log: 'Notification log', cs_triage: 'Triage', cs_work: 'Daily productivity' }
 const KEY = 'cs-upload-names' // who each sheet name is, remembered in this browser for the next upload

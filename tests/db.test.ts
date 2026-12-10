@@ -729,6 +729,12 @@ describe('CS desk rebuild (0027)', () => {
     await as('cs1', () => db.query(`insert into cs_triage (raised_on, reference, issue) values ('2026-12-01', 'A1', 'Cold room')`))
   })
 
+  it('the folder import can upload with the service key', async () => {
+    await db.exec('set role service_role')
+    try { await db.query(`select cs_upload($1::jsonb, true)`, [JSON.stringify({ cs_log: [{ sent_on: '2026-12-01', reference: 'FOLDER', source_key: 'folder:0' }] })]) } finally { await db.exec('reset role') }
+    expect((await db.query(`select 1 from cs_log where source_key = 'folder:0'`)).rows).toHaveLength(1)
+  })
+
   it('counts, routes and reports add up, past 1,000 rows', async () => {
     await db.query(`insert into cs_work (person, task, source_key) select 'Bulk', 'T', 'bulk' || g from generate_series(1, 1200) g`)
     const one = async <T,>(sql: string) => (await as('cs1', () => db.query<{ r: T }>(sql))).rows[0].r

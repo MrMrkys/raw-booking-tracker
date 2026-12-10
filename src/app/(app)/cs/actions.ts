@@ -1,9 +1,8 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import readXlsxFile from 'read-excel-file/node'
-import { messageRows, parseItemKey, sheetKey, STATUS_LABEL, takenMessage, taskType, UUID, WORK_STATUS, type CsTemplate, type DailyStatus, type DueItem } from '@/lib/cs'
-import { parseCsSheets, suggestNames, type Sheet } from '@/lib/cs-sheet'
+import { messageRows, parseItemKey, sheetKey, STATUS_LABEL, takenMessage, taskType, UUID, WORK_STATUS, type DailyStatus, type DueItem } from '@/lib/cs'
+import { importSheet, type UploadResult } from '@/lib/cs-import'
 import { fmtDate, fmtShortTime, plural } from '@/lib/format'
 import { isoDate, manilaToday, str } from '@/lib/issues'
 import { pageUrl } from '@/lib/return-to'
@@ -189,30 +188,15 @@ export async function saveWork(fd: FormData) {
   return finish(id ? sb.from('cs_work').update(row).eq('id', id).select('id') : sb.from('cs_work').insert(row).select('id'), id ? 'Saved' : 'Task added')
 }
 
-export type UploadResult = { error: string } | { saved: boolean; counts: Record<string, { total: number; new: number; changed: number; kept: number }>; missing: string[]; unreadable: string[]; names: Record<string, string>; users: string[] }
-
-/** Reads the CS team's spreadsheet. Without "save" it only reports what would change. The file itself is not kept. */
+/** Reads an uploaded spreadsheet. The file itself is not kept. */
 export async function uploadSheet(fd: FormData): Promise<UploadResult> {
   const { sb } = await requirePerm('cs.manage')
   const file = fd.get('file'), save = str(fd, 'save') === '1'
   if (!(file instanceof File) || !file.size) return { error: 'Choose the spreadsheet' }
   if (file.size > 4_000_000) return { error: 'That file is too big (4 MB at most)' }
-  let sheets: Sheet[], given: Record<string, string>
-  try {
-    given = JSON.parse(str(fd, 'names') || '{}')
-    sheets = (await readXlsxFile(Buffer.from(await file.arrayBuffer()))) as unknown as Sheet[]
-  } catch { return { error: 'That file could not be read. In Google Sheets, choose File, Download, Microsoft Excel (.xlsx)' } }
-  const [t, u] = await Promise.all([sb.from('cs_templates').select('kind,town').eq('active', true), sb.from('app_users').select('display_name').eq('active', true).order('display_name')])
-  if (t.error || u.error) return { error: 'Could not load the letters or the staff names. Try again' }
-  const users = [...new Set(u.data.map((x) => x.display_name as string).filter(Boolean))]
-  const ctx = { today: manilaToday(), templates: t.data as Pick<CsTemplate, 'kind' | 'town'>[] }
-  const first = parseCsSheets(sheets, ctx)
-  if (!first.found.length) return { error: 'None of the tracker’s tabs were found in that file' }
-  const names = { ...suggestNames(first.names, users), ...Object.fromEntries(Object.entries(given).filter(([k, v]) => first.names.includes(k) && typeof v === 'string' && v)) }
-  const { rows, missing, unreadable } = parseCsSheets(sheets, { ...ctx, names })
-  const { data, error } = await sb.rpc('cs_upload', { p_rows: rows, p_save: save })
-  if (error) return { error: `Nothing was saved. ${error.message}` }
+  let given: Record<string, string>
+  try { given = JSON.parse(str(fd, 'names') || '{}') } catch { return { error: 'The names could not be read. Reload the page and try again' } }
+  const r = await importSheet(sb, Buffer.from(await file.arrayBuffer()), save, given)
   if (save) revalidatePath('/cs')
-  const counts = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, { total: v.length, ...data[k] }]))
-  return { saved: save, counts, missing, unreadable, names, users }
+  return r
 }

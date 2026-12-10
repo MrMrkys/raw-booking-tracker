@@ -177,3 +177,9 @@ Supersedes, for these points only, older lines above: migrations 0022 and 0023 a
 - **What was built.** The CS desk now has six filter cards: Daily tasks, Notification log, Triage, Daily productivity, Templates and Reports, plus an admin-only Upload sheet page. Tables `cs_list`, `cs_log`, `cs_triage` and `cs_work` come from migration `0027_cs_desk_rebuild.sql`. Spec: `docs/superpowers/specs/2026-12-10-cs-desk-rebuild-design.md`.
 - **To go live, in order.** Run migration 0027, merge to `main` (deploys itself), then an admin uploads the tracker spreadsheet. The spreadsheet is never committed.
 - **Uploading again.** Any row edited in RAW, including one marked done and then undone, no longer takes changes from the sheet.
+
+### Importing the CS tracker from the folder
+
+- **Once:** run migration `0028_cs_import.sql`, then put the service key in `.env.import` (git-ignored, and not read by the app): `NEXT_PUBLIC_SUPABASE_URL` and `APP_SERVICE_ROLE_KEY`.
+- **Each time:** `npm run cs:import` reads every `.xlsx` in `../booking-tracker/CS Tracker`, oldest first. Add `-- --preview` to save nothing, or `-- "/another/folder"` to read elsewhere.
+- It shares `src/lib/cs-import.ts` with the Upload sheet page, so both follow the same rules. It runs on the owner's Mac only: the live app cannot see that folder, and the spreadsheet must not go in this public repository.
