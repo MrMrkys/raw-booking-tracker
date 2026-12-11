@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pairNights, period, readFilters, taskType, townKey } from '@/lib/cs'
+import { pairNights, period, readFilters, taskType, townKey, workPeriods } from '@/lib/cs'
 import { logReport, overTime, sendReport, triageReport, workReport } from '@/lib/cs-report'
 import { opportunityParts, parseCsSheets, sheetDate, suggestNames, type Sheet } from '@/lib/cs-sheet'
 
@@ -63,6 +63,7 @@ describe('CS desk rules', () => {
   it('keeps only valid filters', () => expect(readFilters({ q: ' a ', from: '2026-02-30', person: 'X', type: ['a'] }, { q: 'text', from: 'day', person: ['Y'], type: 'text' })).toEqual({ q: 'a' }))
   it('knows the month, across a year end', () => {
     expect(period('last', '2027-01-09')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(workPeriods('2027-01-01').map((p) => [p.from, p.to])).toEqual([['2027-01-01', '2027-01-01'], ['2026-12-31', '2026-12-31'], ['2026-12-26', '2027-01-01'], ['2027-01-01', '2027-01-01']])
     expect(period('month', '2028-02-09')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
   })
   it('guesses the task type', () => expect([taskType('Sent Push Notification - Welcome Letter'), taskType('zzz')]).toEqual(['Push notifications', 'Other']))

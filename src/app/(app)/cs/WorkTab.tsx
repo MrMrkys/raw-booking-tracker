@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import Link from 'next/link'
+import { CardNumber } from '@/components/CardNumber'
 import { IconLink } from '@/components/IconActions'
 import { FilterDateRange, FilterGrid, FilterSelect, ListToolbar, NewButton } from '@/components/ListToolbar'
 import { Modal, ModalCancel } from '@/components/Modal'
-import { orLike, pageNumber, readFilters, UUID, WORK_STATUS } from '@/lib/cs'
+import { orLike, pageNumber, readFilters, UUID, WORK_STATUS, workPeriods } from '@/lib/cs'
 import { fmtDateTime } from '@/lib/format'
+import type { WorkRow } from '@/lib/cs-report'
 import { saveWork } from './actions'
 import type { Options } from './page'
 import { asOptions, Combo, csHref, Empty, LoadError, merge, Pager, Pills, SIZE, type Sp } from './parts'
@@ -13,7 +15,7 @@ const COLS = 'id,logged_at,person,task,type,status,notes'
 const CHIP = { done: 'chip-ok', in_progress: 'chip-accent', not_started: 'chip-warn' } as const
 type Row = { id: string; logged_at: string; person: string; task: string; type: string | null; status: keyof typeof WORK_STATUS; notes: string | null }
 
-export async function WorkTab({ sb, sp, options, users, me }: { sb: SupabaseClient; sp: Sp; options: Options; users: string[]; me: string }) {
+export async function WorkTab({ sb, sp, options, users, today, me }: { sb: SupabaseClient; sp: Sp; options: Options; users: string[]; today: string; me: string }) {
   const f = readFilters(sp, { q: 'text', person: 'text', status: Object.keys(WORK_STATUS), type: 'text', from: 'day', to: 'day' })
   const query = (head: boolean) => {
     let q = sb.from('cs_work').select(COLS, head ? { count: 'exact', head } : undefined)
@@ -23,7 +25,12 @@ export async function WorkTab({ sb, sp, options, users, me }: { sb: SupabaseClie
     if (f.to) q = q.lte('logged_at', `${f.to}T23:59:59.999999+08:00`)
     return q
   }
-  const [countRes, editRes] = await Promise.all([query(true), sp.edit && UUID.test(sp.edit) ? sb.from('cs_work').select(COLS).eq('id', sp.edit).maybeSingle() : null])
+  const periods = workPeriods(today), dated = !!(f.from || f.to)
+  const first = periods.map((p) => p.from).sort()[0]
+  const [countRes, cardRes, peopleRes, editRes] = await Promise.all([query(true),
+    sb.rpc('cs_report', { p_report: 'work', p_from: first, p_to: today }),
+    dated ? sb.rpc('cs_report', { p_report: 'work', p_from: f.from ?? null, p_to: f.to ?? null }) : null,
+    sp.edit && UUID.test(sp.edit) ? sb.from('cs_work').select(COLS).eq('id', sp.edit).maybeSingle() : null])
   const total = countRes.error ? null : countRes.count
   const page = pageNumber(sp.page, total ?? 0, SIZE)
   const listRes = total ? await query(false).order('open', { ascending: false }).order('logged_at', { ascending: false }).order('id').range((page - 1) * SIZE, page * SIZE - 1) : null
@@ -32,7 +39,11 @@ export async function WorkTab({ sb, sp, options, users, me }: { sb: SupabaseClie
   const editing = editRes?.data as Row | null | undefined
   const clear = csHref({ tab: 'work' })
   const href = (p: Sp) => csHref({ tab: 'work', ...f, page: page > 1 ? String(page) : undefined, ...p })
-  const people = options.work_person ?? []
+  const recent = (cardRes.data ?? []) as WorkRow[]
+  const inDates = peopleRes && !peopleRes.error ? (peopleRes.data as WorkRow[]) : null
+  // The counts follow the dates chosen; if that failed, the names show without counts.
+  const people = (options.work_person ?? []).map(([p, n]) => [p, inDates ? inDates.filter((r) => r[2] === p).length : dated ? null : n] as const)
+  const everyone = people.some(([, n]) => n === null) ? null : people.reduce((sum, [, n]) => sum + n!, 0)
   const form = (r?: Row) => (
     <form action={saveWork} className="modal-form">
       <input type="hidden" name="id" value={r?.id ?? ''} />
@@ -46,7 +57,19 @@ export async function WorkTab({ sb, sp, options, users, me }: { sb: SupabaseClie
 
   return (
     <>
-      {people.length > 0 && <Pills label="Person" items={[{ text: 'Everyone', href: csHref({ tab: 'work', ...f, person: undefined }), on: !f.person, n: people.reduce((n, p) => n + p[1], 0) }, ...people.map(([p, n]) => ({ text: p, href: csHref({ tab: 'work', ...f, person: p }), on: f.person === p, n }))]} />}
+      <nav aria-label="Dates" className="grid grid-cols-2 gap-2 md:grid-cols-4 sm:gap-[var(--gap-bento)]">
+        {periods.map((p) => {
+          const on = f.from === p.from && f.to === p.to
+          const mine = recent.filter((r) => r[0] >= p.from && r[0] <= p.to && (!f.person || r[2] === f.person)), undone = mine.filter((r) => r[4] !== 'done').length
+          return (
+            <Link key={p.label} href={csHref({ tab: 'work', ...f, from: on ? undefined : p.from, to: on ? undefined : p.to })} scroll={false} prefetch={false} aria-current={on ? 'true' : undefined} className="tile dash-card grid content-start gap-1 max-sm:!px-3 max-sm:!py-2.5">
+              <span className="text-sm">{p.label}</span>
+              {cardRes.error ? <span className="text-sm text-bad">Could not load</span> : <CardNumber n={mine.length} text={undone ? `logged, ${undone} not done` : 'logged'} />}
+            </Link>
+          )
+        })}
+      </nav>
+      {people.length > 0 && <Pills label="Person" items={[{ text: 'Everyone', href: csHref({ tab: 'work', ...f, person: undefined }), on: !f.person, n: everyone }, ...people.map(([p, n]) => ({ text: p, href: csHref({ tab: 'work', ...f, person: p }), on: f.person === p, n }))]} />}
       <ListToolbar action="/cs" hidden={{ tab: 'work', person: f.person }} q={f.q} searchLabel="Search tasks or notes" placeholder="Search tasks or notes" activeFilters={['status', 'type', 'from', 'to'].filter((k) => f[k]).length}
         newButton={<NewButton href={href({ add: '1' })} label="Add task" />}>
         <FilterGrid>

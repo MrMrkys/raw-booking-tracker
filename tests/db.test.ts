@@ -671,6 +671,7 @@ describe('CS desk rebuild (0027)', () => {
     for (const [kind, n] of [['welcome', [1, 1]], ['thanks', [1, 0]], ['camino', [1, 1]]] as const) {
       const id = await list({ kind })
       await set('cs1', id, 'done')
+      expect((await db.query(`select edited_at is not null edited from cs_list where id = $1`, [id])).rows).toEqual([{ edited: true }]) // runs before any upload, when the upload setting is unset
       expect(await made(id)).toEqual(n)
       await set('cs1', id, 'todo')
       expect(await made(id)).toEqual([0, 0])
@@ -727,6 +728,28 @@ describe('CS desk rebuild (0027)', () => {
     await expect(as('sales', () => db.query(`insert into cs_work (person, task) values ('S', 'T')`))).rejects.toThrow(/row-level security/)
     await as('cs1', () => db.query(`insert into cs_work (person, task) values ('C', 'T')`))
     await as('cs1', () => db.query(`insert into cs_triage (raised_on, reference, issue) values ('2026-12-01', 'A1', 'Cold room')`))
+  })
+
+  it('a triage issue is open until someone resolves it, whatever its notes say', async () => {
+    const id = (await as('cs1', () => db.query<{ id: string }>(`insert into cs_triage (raised_on, reference, issue, resolution) values ('2026-12-01', 'T1', 'Cold room', 'Waiting for the hotel') returning id`))).rows[0].id
+    const now = async () => (await db.query<{ open: boolean; resolved_by: string | null; dated: boolean; resolution: string }>(`select open, resolved_by, resolved_on is not null dated, resolution from cs_triage where id = $1`, [id])).rows[0]
+    expect(await now()).toMatchObject({ open: true, resolved_by: null, dated: false })
+    await as('cs1', () => db.query(`update cs_triage set open = false where id = $1`, [id]))
+    const closed = await now()
+    expect(closed).toMatchObject({ open: false, dated: true, resolution: 'Waiting for the hotel' })
+    expect(closed.resolved_by).toBeTruthy()
+    await as('cs1', () => db.query(`update cs_triage set resolution = null where id = $1`, [id]))
+    expect(await now()).toMatchObject({ open: false, resolved_by: closed.resolved_by })
+    await as('cs1', () => db.query(`update cs_triage set open = true where id = $1`, [id]))
+    expect(await now()).toMatchObject({ open: true, resolved_by: null, dated: false })
+    await expect(as('cs1', () => db.query(`update cs_triage set resolved_by = 'Forged' where id = $1`, [id]))).rejects.toThrow(/permission denied/)
+    const row = (k: string, resolution: string | null) => ({ raised_on: '2026-12-01', reference: k, issue: 'X', resolution, source_key: k })
+    await upload('admin', { cs_triage: [row('t:a', null), row('t:b', 'Refunded')] })
+    const sheet = async () => (await db.query(`select source_key k, open from cs_triage where source_key like 't:%' order by 1`)).rows
+    expect(await sheet()).toEqual([{ k: 't:a', open: true }, { k: 't:b', open: false }])
+    await as('cs1', () => db.query(`update cs_triage set open = true where source_key = 't:b'`))
+    await upload('admin', { cs_triage: [row('t:a', 'Fixed'), row('t:b', 'Refunded again')] })
+    expect(await sheet()).toEqual([{ k: 't:a', open: false }, { k: 't:b', open: true }]) // reopened in RAW stays open
   })
 
   it('the folder import can upload with the service key', async () => {

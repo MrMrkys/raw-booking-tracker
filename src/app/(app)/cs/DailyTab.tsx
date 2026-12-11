@@ -7,13 +7,13 @@ import { Modal, ModalCancel } from '@/components/Modal'
 import { DAILY_LABEL, dailyKey, fillText, lettersFor, orLike, pageNumber, pairNights, parseItemKey, readFilters, sheetKey, STATUS_LABEL, subjectsOf, type CsTemplate, type DailyKind, type DailyRow } from '@/lib/cs'
 import { daysBetween } from '@/lib/dates'
 import { fmtDate, leadName, plural } from '@/lib/format'
-import { markSent, putBack, saveListRow, skipItem } from './actions'
+import { markSent, putBack, saveListRow, skipItem, undoList } from './actions'
 import { LetterText } from './LetterText'
 import type { Counts, Options } from './page'
 import { asOptions, Combo, csHref, Empty, LoadError, merge, Pager, Pills, SIZE, type Sp } from './parts'
 
 const LINKS = 50 // bookings listed under "no end date"
-const WHEN = [['today', 'Today'], ['overdue', 'Overdue'], ['all', 'All dates']] as const
+const WHEN = [['today', 'Today'], ['overdue', 'Overdue'], ['done', 'Completed'], ['all', 'All dates']] as const
 const CHIP: Record<string, string> = { todo: 'chip-accent', done: 'chip-ok' }
 const isOpen = (r: DailyRow) => r.status === 'todo' || r.status === 'unrecorded'
 type NoEnd = { id: string; trip_code: string | null; travellers: { is_lead: boolean; first_name: string; surname: string }[] }
@@ -21,11 +21,11 @@ type NoEnd = { id: string; trip_code: string | null; travellers: { is_lead: bool
 export async function DailyTab({ sb, sp, options, users, today, end, me, counts }: { sb: SupabaseClient; sp: Sp; options: Options; users: string[]; today: string; end: string; me: string; counts: Counts | null }) {
   const kind = (Object.hasOwn(DAILY_LABEL, sp.kind ?? '') ? sp.kind : 'welcome') as DailyKind
   const when = WHEN.find(([k]) => k === sp.when)?.[0] ?? 'today'
-  const all = when === 'all'
-  const f = readFilters(sp, { q: 'text', route: 'text', person: 'text', ...(all ? { status: Object.keys(STATUS_LABEL), from: 'day', to: 'day' } as const : {}) })
+  const all = when === 'all', dated = all || when === 'done'
+  const f = readFilters(sp, { q: 'text', route: 'text', person: 'text', ...(all ? { status: Object.keys(STATUS_LABEL) } : {}), ...(dated ? { from: 'day', to: 'day' } as const : {}) })
   const base = { tab: 'daily', kind, when }
   const before = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10)
-  const range = all ? { from: f.from ?? null, to: f.to ?? null, status: f.status ?? null } : { from: when === 'today' ? today : null, to: when === 'today' ? end : before, status: 'todo' }
+  const range = dated ? { from: f.from ?? null, to: f.to ?? null, status: all ? f.status ?? null : 'done' } : { from: when === 'today' ? today : null, to: when === 'today' ? end : before, status: 'todo' }
 
   const query = (head: boolean) => {
     let q = sb.rpc('cs_daily', {}, head ? { count: 'exact', head } : undefined).eq('kind', kind)
@@ -50,7 +50,7 @@ export async function DailyTab({ sb, sp, options, users, today, end, me, counts 
   ])
   const total = countRes.error ? null : countRes.count
   const page = pageNumber(sp.page, total ?? 0, SIZE)
-  const listRes = total ? await query(false).order('due').order('client').order('id').range((page - 1) * SIZE, page * SIZE - 1) : null
+  const listRes = total ? await query(false).order('due', { ascending: when !== 'done' }).order('client').order('id').range((page - 1) * SIZE, page * SIZE - 1) : null
   const rows = (listRes?.data ?? []) as DailyRow[]
   const refs = [...new Set(rows.flatMap((r) => (r.kind === 'camino' && r.reference ? [r.reference] : [])))]
   const nightRes = refs.length ? await sb.from('cs_list').select('id,reference,due,status,town').eq('kind', 'camino').in('reference', refs) : null
@@ -70,16 +70,16 @@ export async function DailyTab({ sb, sp, options, users, today, end, me, counts 
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Pills label="Kind of message" items={(Object.keys(DAILY_LABEL) as DailyKind[]).map((k) => ({ text: DAILY_LABEL[k], href: csHref({ tab: 'daily', kind: k, when }), on: k === kind, n: all ? null : counts?.daily[k][when] }))} />
+      <div className="flex flex-wrap items-end gap-3">
+        <Pills label="Kind of message" items={(Object.keys(DAILY_LABEL) as DailyKind[]).map((k) => ({ text: DAILY_LABEL[k], href: csHref({ tab: 'daily', kind: k, when }), on: k === kind, n: when === 'today' || when === 'overdue' ? counts?.daily[k][when] : null }))} />
         <Pills label="When" items={WHEN.map(([k, text]) => ({ text, href: csHref({ ...base, when: k, q: f.q, person: f.person }), on: k === when, n: k === 'overdue' ? counts?.daily[kind].overdue : undefined }))} />
+        <DateForm base={base} f={f} all={all} dated={dated} />
       </div>
       {(routes.length > 1 || f.route) && <Pills label="Route" items={[{ text: 'All routes', href: pick({ route: undefined }), on: !f.route }, ...routes.map((r) => ({ text: r.route || 'No route', href: pick({ route: r.route || 'none' }), on: f.route === (r.route || 'none'), n: r.n }))]} />}
-      <ListToolbar action="/cs" hidden={{ ...base, route: f.route }} q={f.q} searchLabel="Search client, reference or tour" placeholder="Search client, reference or tour" activeFilters={['person', 'status', 'from', 'to'].filter((k) => f[k]).length}>
+      <ListToolbar action="/cs" hidden={{ ...base, route: f.route, from: f.from, to: f.to }} q={f.q} searchLabel="Search client, reference or tour" placeholder="Search client, reference or tour" activeFilters={['person', 'status'].filter((k) => f[k]).length}>
         <FilterGrid>
           <FilterSelect name="person" label="Person" value={f.person} options={asOptions(options.list_person ?? [])} />
           {all && <FilterSelect name="status" label="Status" value={f.status} options={Object.entries(STATUS_LABEL)} />}
-          {all && <FilterDateRange label="Date" from={f.from} to={f.to} className="col-span-2" />}
           <div className="flex gap-2"><button className="btn btn-primary">Apply</button><Link href={csHref(base)} className="btn">Clear</Link></div>
         </FilterGrid>
       </ListToolbar>
@@ -122,6 +122,9 @@ export async function DailyTab({ sb, sp, options, users, today, end, me, counts 
                       <div className="flex flex-wrap items-center justify-end gap-1 md:flex-nowrap">
                         {r.status !== 'none' && <Link href={href({ msg: k })} scroll={false} prefetch={false} aria-label={`View message for ${r.client}`} className="btn whitespace-nowrap">View message</Link>}
                         {isOpen(r) && <form action={markSent}><input type="hidden" name="key" value={k} /><button aria-label={`Mark done for ${r.client}`} className="btn whitespace-nowrap">Mark done</button></form>}
+                        {r.status === 'done' && (r.src === 'sheet' || r.message_id) && <form>
+                          <input type="hidden" name={r.src === 'sheet' ? 'token' : 'id'} value={r.src === 'sheet' ? `list:${r.id}:todo:` : r.message_id!} />
+                          <ConfirmButton formAction={r.src === 'sheet' ? undoList : putBack} className="btn whitespace-nowrap" confirm={`Move ${r.client} back to To do?${r.due < today ? ' It will show under Overdue.' : ''} What RAW recorded when it was marked done, including any reply, is deleted.`}>Move back to To do</ConfirmButton></form>}
                         <IconLink href={href({ edit: k })} label={`Edit ${r.client}`} icon="edit" />
                       </div>
                     </td>
@@ -130,7 +133,7 @@ export async function DailyTab({ sb, sp, options, users, today, end, me, counts 
               })}
               {!rows.length && (filtered ? <Empty cols={7} text="" clear={csHref(base)} /> : (
                 <tr><td className="td empty" colSpan={7}>
-                  <p>{when === 'today' ? 'Nothing due today.' : when === 'overdue' ? 'Nothing overdue.' : 'Nothing here yet.'}</p>
+                  <p>{when === 'today' ? 'Nothing due today.' : when === 'overdue' ? 'Nothing overdue.' : when === 'done' ? 'Nothing completed yet.' : 'Nothing here yet.'}</p>
                   {next && <p>Next: {fmtDate(next.due)}.</p>}
                   {when === 'today' && overdue > 0 && <p><Link href={pick({ when: 'overdue' })} className="underline text-accent">{overdue} overdue</Link></p>}
                 </td></tr>
@@ -141,6 +144,19 @@ export async function DailyTab({ sb, sp, options, users, today, end, me, counts 
       )}
       {total !== null && <Pager page={page} total={total} what="row" href={(p) => href({ page: p })} />}
     </>
+  )
+}
+
+/** Due dates, always in view. Today and Overdue have their own dates, so choosing some there shows All dates. */
+function DateForm({ base, f, all, dated }: { base: { tab: string; kind: string; when: string }; f: Record<string, string>; all: boolean; dated: boolean }) {
+  const keep = { ...base, when: dated ? base.when : 'all', q: f.q, route: f.route, person: f.person, status: all ? f.status : undefined }
+  return (
+    <form method="get" action="/cs" aria-label="Filter by due date" className="flex flex-wrap items-end gap-2">
+      {Object.entries(keep).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
+      <FilterDateRange label="Due date" from={f.from} to={f.to} className="max-w-full" />
+      <button className="btn">Show dates</button>
+      {(f.from || f.to) && <Link href={csHref(keep)} scroll={false} className="btn">Clear dates</Link>}
+    </form>
   )
 }
 

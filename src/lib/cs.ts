@@ -151,6 +151,12 @@ export function readFilters(sp: Record<string, string | string[] | undefined>, r
   }))
 }
 
+/** The quick date ranges on Daily productivity. Each ends on a day that has started. */
+export function workPeriods(today: string): { label: string; from: string; to: string }[] {
+  const ago = (n: number) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10)
+  return [{ label: 'Today', from: today, to: today }, { label: 'Yesterday', from: ago(1), to: ago(1) }, { label: 'Last 7 days', from: ago(6), to: today }, { label: 'This month', from: `${today.slice(0, 8)}01`, to: today }]
+}
+
 /** The first and last day of this or last month; null means all time. */
 export function period(p: string, today: string): { from: string; to: string } | null {
   if (p === 'all') return null

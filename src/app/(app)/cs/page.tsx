@@ -64,7 +64,7 @@ export default async function CsDesk({ searchParams }: { searchParams: Promise<S
       {(optionRes?.error || userRes?.error) && <LoadError what="the filter choices" />}
       {tab === 'daily' && <DailyTab {...props} end={end} counts={counts} />}
       {tab === 'log' && <LogTab {...props} />}
-      {tab === 'triage' && <TriageTab {...props} />}
+      {tab === 'triage' && <TriageTab {...props} openCount={counts?.triage} />}
       {tab === 'work' && <WorkTab {...props} />}
       {tab === 'templates' && <TemplatesTab sb={sb} sp={sp} canManage={perms.has('cs.manage')} />}
       {tab === 'reports' && <ReportsTab sb={sb} sp={sp} today={today} />}

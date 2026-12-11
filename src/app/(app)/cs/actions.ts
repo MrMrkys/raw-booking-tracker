@@ -3,8 +3,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { messageRows, parseItemKey, sheetKey, STATUS_LABEL, takenMessage, taskType, UUID, WORK_STATUS, type DailyStatus, type DueItem } from '@/lib/cs'
 import { importSheet, type UploadResult } from '@/lib/cs-import'
-import { fmtDate, fmtShortTime, plural } from '@/lib/format'
-import { isoDate, manilaToday, str } from '@/lib/issues'
+import { fmtShortTime, plural } from '@/lib/format'
+import { isoDate, str } from '@/lib/issues'
 import { pageUrl } from '@/lib/return-to'
 import { requirePerm } from '@/lib/session'
 
@@ -89,7 +89,7 @@ export async function putBack(fd: FormData) {
   const { data, error } = await sb.from('cs_messages').delete().eq('id', id).select('id,kind')
   if (error) return done('error', error.message)
   if (!data?.length) return done('error', 'Could not remove this. It may already be gone, or you may not be allowed to')
-  return done('saved', data[0].kind === 'other' ? 'Deleted' : 'Put back')
+  return done('saved', data[0].kind === 'other' ? 'Deleted' : 'Moved back to To do')
 }
 
 export async function saveTemplate(fd: FormData) {
@@ -127,7 +127,7 @@ export async function undoList(fd: FormData) {
   if (!id || !UUID.test(id)) return done('error', 'That row is not valid')
   const { data, error } = await sb.from('cs_list').update({ status, person: person || null }).eq('id', id).eq('status', 'done').select('id')
   if (error) return done('error', error.message)
-  return data?.length ? done('saved', 'Put back') : done('error', 'This was already changed')
+  return data?.length ? done('saved', 'Moved back to To do') : done('error', 'This was already changed')
 }
 
 export async function saveListRow(fd: FormData) {
@@ -170,11 +170,11 @@ export async function saveTriage(fd: FormData) {
   return finish(id ? sb.from('cs_triage').update(row).eq('id', id).select('id') : sb.from('cs_triage').insert(row).select('id'), id ? 'Saved' : 'Issue added')
 }
 
-export async function resolveTriage(fd: FormData) {
+export async function setTriageOpen(fd: FormData) {
   const { sb } = await requirePerm('cs.desk')
-  const id = str(fd, 'id')
+  const id = str(fd, 'id'), open = str(fd, 'open') === '1'
   if (!UUID.test(id)) return done('error', 'That row is not valid')
-  return finish(sb.from('cs_triage').update({ resolution: `Resolved ${fmtDate(manilaToday())}` }).eq('id', id).eq('open', true).select('id'), 'Marked as resolved')
+  return finish(sb.from('cs_triage').update({ open }).eq('id', id).eq('open', !open).select('id'), open ? 'Reopened' : 'Marked as resolved')
 }
 
 export async function saveWork(fd: FormData) {

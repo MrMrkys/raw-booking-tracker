@@ -19,7 +19,7 @@ export const BACKUP_ORDER: Partial<Record<BackupTable, string[]>> = {
 }
 
 /** Computed by the database, so never written back. */
-const GENERATED: Partial<Record<BackupTable, string[]>> = { bookings: ['net_price_pp'], cs_triage: ['open'], cs_work: ['open'] }
+const GENERATED: Partial<Record<BackupTable, string[]>> = { bookings: ['net_price_pp'], cs_work: ['open'] }
 /** Tables whose id comes from a sequence, which must be moved past the restored ids. */
 const IDENTITY: Partial<Record<BackupTable, string>> = { change_history: 'id', audit_events: 'id' }
 
